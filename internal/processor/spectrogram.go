@@ -271,20 +271,12 @@ func setupSpectrumGraph(decCtx *ffmpeg.AVCodecContext, spec string) (
 // wireSpectrumGraph parses spec linking src→sink and configures the graph,
 // mirroring setupFilterGraph's inout wiring in frame_processor.go.
 func wireSpectrumGraph(graph *ffmpeg.AVFilterGraph, src, sink *ffmpeg.AVFilterContext, spec string) error {
-	outputs := ffmpeg.AVFilterInoutAlloc()
-	inputs := ffmpeg.AVFilterInoutAlloc()
+	inputs, outputs, err := allocFilterInOuts(src, sink)
+	if err != nil {
+		return err
+	}
 	defer ffmpeg.AVFilterInoutFree(&outputs)
 	defer ffmpeg.AVFilterInoutFree(&inputs)
-
-	outputs.SetName(ffmpeg.ToCStr("in"))
-	outputs.SetFilterCtx(src)
-	outputs.SetPadIdx(0)
-	outputs.SetNext(nil)
-
-	inputs.SetName(ffmpeg.ToCStr("out"))
-	inputs.SetFilterCtx(sink)
-	inputs.SetPadIdx(0)
-	inputs.SetNext(nil)
 
 	specC := ffmpeg.ToCStr(spec)
 	defer specC.Free()

@@ -198,20 +198,13 @@ func setupFilterGraph(decCtx *ffmpeg.AVCodecContext, filterSpec string) (
 		return nil, nil, nil, err
 	}
 
-	outputs := ffmpeg.AVFilterInoutAlloc()
-	inputs := ffmpeg.AVFilterInoutAlloc()
+	inputs, outputs, err := allocFilterInOuts(bufferSrcCtx, bufferSinkCtx)
+	if err != nil {
+		ffmpeg.AVFilterGraphFree(&filterGraph)
+		return nil, nil, nil, err
+	}
 	defer ffmpeg.AVFilterInoutFree(&outputs)
 	defer ffmpeg.AVFilterInoutFree(&inputs)
-
-	outputs.SetName(ffmpeg.ToCStr("in"))
-	outputs.SetFilterCtx(bufferSrcCtx)
-	outputs.SetPadIdx(0)
-	outputs.SetNext(nil)
-
-	inputs.SetName(ffmpeg.ToCStr("out"))
-	inputs.SetFilterCtx(bufferSinkCtx)
-	inputs.SetPadIdx(0)
-	inputs.SetNext(nil)
 
 	filterSpecC := ffmpeg.ToCStr(filterSpec)
 	defer filterSpecC.Free()
@@ -227,6 +220,51 @@ func setupFilterGraph(decCtx *ffmpeg.AVCodecContext, filterSpec string) (
 	}
 
 	return filterGraph, bufferSrcCtx, bufferSinkCtx, nil
+}
+
+// allocFilterInOuts allocates and populates the inputs ("out" -> sink) and
+// outputs ("in" -> src) AVFilterInOut descriptors for AVFilterGraphParsePtr.
+//
+// avfilter_inout_free frees each descriptor's name with av_freep, so names
+// MUST be allocated with FFmpeg's allocator (AVStrdup), never ToCStr/C.CString:
+// on Windows av_malloc uses _aligned_malloc and av_free calls _aligned_free,
+// which corrupts the heap (STATUS_HEAP_CORRUPTION / 0xc0000374) on a malloc'd pointer.
+func allocFilterInOuts(src, sink *ffmpeg.AVFilterContext) (inputs, outputs *ffmpeg.AVFilterInOut, err error) {
+	outputs = ffmpeg.AVFilterInoutAlloc()
+	inputs = ffmpeg.AVFilterInoutAlloc()
+	if outputs == nil || inputs == nil {
+		if outputs != nil {
+			ffmpeg.AVFilterInoutFree(&outputs)
+		}
+		if inputs != nil {
+			ffmpeg.AVFilterInoutFree(&inputs)
+		}
+		return nil, nil, fmt.Errorf("failed to allocate filter inout")
+	}
+
+	outName := ffmpeg.AVStrdup(ffmpeg.GlobalCStr("in"))
+	if outName == nil {
+		ffmpeg.AVFilterInoutFree(&outputs)
+		ffmpeg.AVFilterInoutFree(&inputs)
+		return nil, nil, fmt.Errorf("failed to allocate filter inout name %q", "in")
+	}
+	outputs.SetName(outName)
+	outputs.SetFilterCtx(src)
+	outputs.SetPadIdx(0)
+	outputs.SetNext(nil)
+
+	inName := ffmpeg.AVStrdup(ffmpeg.GlobalCStr("out"))
+	if inName == nil {
+		ffmpeg.AVFilterInoutFree(&outputs)
+		ffmpeg.AVFilterInoutFree(&inputs)
+		return nil, nil, fmt.Errorf("failed to allocate filter inout name %q", "out")
+	}
+	inputs.SetName(inName)
+	inputs.SetFilterCtx(sink)
+	inputs.SetPadIdx(0)
+	inputs.SetNext(nil)
+
+	return inputs, outputs, nil
 }
 
 // createBufferSource creates and configures the abuffer source filter

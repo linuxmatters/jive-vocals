@@ -4,9 +4,16 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 )
 
-var processorRename = os.Rename
+const (
+	windowsRenameMaxAttempts  = 25
+	windowsRenameInitialDelay = 2 * time.Millisecond
+	windowsRenameMaxDelay     = 50 * time.Millisecond
+)
+
+var processorRename = renameFile
 
 // createSiblingTempPath creates a hidden, same-directory temp path whose basename
 // includes the marker and ends in .tmp.flac; tests pin the exact naming pattern.
@@ -50,4 +57,29 @@ func publishOutput(src, dst string) error {
 	}
 
 	return nil
+}
+
+// renameWithRetry retries transient rename failures (used on Windows when
+// concurrent MoveFileExW calls collide on the same target) with capped
+// exponential backoff, returning non-retryable errors immediately.
+func renameWithRetry(
+	src, dst string,
+	rename func(oldpath, newpath string) error,
+	isRetryable func(error) bool,
+	sleep func(time.Duration),
+) error {
+	delay := windowsRenameInitialDelay
+	var err error
+	for attempt := range windowsRenameMaxAttempts {
+		err = rename(src, dst)
+		if err == nil || !isRetryable(err) {
+			return err
+		}
+		if attempt == windowsRenameMaxAttempts-1 {
+			break
+		}
+		sleep(delay)
+		delay = min(delay*2, windowsRenameMaxDelay)
+	}
+	return err
 }
