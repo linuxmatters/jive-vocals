@@ -34,7 +34,7 @@ Website: [linuxmatters.sh/jive/vocals](https://linuxmatters.sh/jive/vocals/)
 - **Parallel multi-presenter processing**: processes multiple files at once with live terminal progress, filter status panels, and Recording and Processed star ratings.
 - **Empirical Markdown reports**: writes every measurement and adapted filter setting beside each output file.
 - **Analysis-only and diagnostics modes**: check recordings before committing to a take (`-a`), or emit before/after spectrograms and interval sidecars (`--diagnostics`).
-- **Self-contained binary**: embeds static FFmpeg libraries with zero runtime dependencies.
+- **Self-contained binary**: embeds static FFmpeg libraries with zero runtime dependencies for Linux (`amd64`, `arm64`), macOS (`x86_64`, Apple Silicon), and Windows (`amd64`).
 
 <!-- tailor:social-stats:start -->
 <p align="center">
@@ -44,7 +44,7 @@ Website: [linuxmatters.sh/jive/vocals](https://linuxmatters.sh/jive/vocals/)
 
 ## Install
 
-First-party signed package repositories are published for Linux and macOS through [wimpys.world](https://wimpys.world/). Choose your platform below for setup instructions and automatic updates.
+First-party signed package repositories are published for Linux, macOS, and Windows through [wimpys.world](https://wimpys.world/). Choose your platform below for setup instructions and automatic updates.
 
 <!-- tailor:social-packages:start -->
 <p align="center">
@@ -53,11 +53,12 @@ First-party signed package repositories are published for Linux and macOS throug
   <a href="https://pkg.wimpys.world/#jive-vocals"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/pkg-pkg-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/pkg-pkg-light.svg" alt="Arch Linux"></picture></a>
   <br>
   <a href="https://brew.wimpys.world/#jive-vocals"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/pkg-brew-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/pkg-brew-light.svg" alt="macOS (Homebrew)"></picture></a>
+  <a href="https://scoop.wimpys.world/#jive-vocals"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/pkg-scoop-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/pkg-scoop-light.svg" alt="Windows (Scoop)"></picture></a>
   <a href="https://nix.wimpys.world/#jive-vocals"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/pkg-nix-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/pkg-nix-light.svg" alt="Nix and NixOS"></picture></a>
 </p>
 <!-- tailor:social-packages:end -->
 
-The Linux packages and binaries need glibc 2.38 or later, for example Ubuntu 24.04, Debian 13, or Fedora 39.
+The Linux packages and binaries need glibc 2.39 or later, for example Ubuntu 24.04, Debian 13, or Fedora 40.
 
 <details>
 <summary><strong>Any platform (<code>bin</code>)</strong> - install and update the release binary directly</summary>

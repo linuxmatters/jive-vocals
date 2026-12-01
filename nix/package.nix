@@ -9,29 +9,29 @@ let
 
   # github: flakes omit submodules, so fetch ffmpeg-statigo at the commit that
   # third_party/ffmpeg-statigo pins, and the static library that its
-  # lib.Version selects.
+  # lib.LibRelease selects.
   ffmpeg-statigo = pkgs.fetchFromGitHub {
     owner = "linuxmatters";
     repo = "ffmpeg-statigo";
-    rev = "47ba8e8d26bcace3020c2d58ea684ff6677798a8";
-    hash = "sha256-AvjIUkfJk/4i65265och/j4x6y9ss0taULjwT7Z5gsA=";
+    rev = "be64a644da808f433d03b56b24b7d094ec39f3c5";
+    hash = "sha256-U+QYeX6ws02k1kQp8vsxM9K1lmv2IUGsg3RFLGz9aFQ=";
   };
   libraries = {
     x86_64-linux = {
       target = "linux-amd64";
-      hash = "sha256-R/CFjAAq4JWgFhcnauQMcZK8fQa/IDmzfXUE39vE6b0=";
+      hash = "sha256-5mOdqEufHJHEF3ZVipeo3D/zSLR233HLWCs4crtq9dQ=";
     };
     aarch64-linux = {
       target = "linux-arm64";
-      hash = "sha256-kTbh4dYxhbZX2/tr8ZWuV6LxMBgSd0OvxGh1ocwogDc=";
+      hash = "sha256-iWIkrPz+h1Dq01ngBKlOzthRkJcZd66p7FcZnsHlsJ0=";
     };
   };
   library = libraries.${pkgs.stdenv.hostPlatform.system} or libraries.x86_64-linux;
-  libffmpeg = pkgs.runCommand "libffmpeg-8.1.2.1-${library.target}" { } ''
+  libffmpeg = pkgs.runCommand "libffmpeg-8.1.3.0-${library.target}" { } ''
     mkdir -p $out
     tar -xzf ${
       pkgs.fetchurl {
-        url = "https://github.com/linuxmatters/ffmpeg-statigo/releases/download/lib-8.1.2.1/ffmpeg-${library.target}.tar.gz";
+        url = "https://github.com/linuxmatters/ffmpeg-statigo/releases/download/lib-8.1.3.0/ffmpeg-${library.target}.tar.gz";
         inherit (library) hash;
       }
     } -C $out
@@ -44,7 +44,7 @@ pkgs.buildGo126Module {
   # Build from the module cache, so cgo reads the headers in the replaced
   # ffmpeg-statigo directory.
   proxyVendor = true;
-  vendorHash = "sha256-nixsPY/TTC5r9C2obZOihwPap5U3Ws3dax6izmGHz4g=";
+  vendorHash = "sha256-sun9hGs8eUYr/TQG74YtTz6KrXaHcOypmCfWqHd211I=";
   subPackages = [ "cmd/jive-vocals" ];
   # Link libffmpeg.a from the store, because the sandbox cannot download it.
   env = {

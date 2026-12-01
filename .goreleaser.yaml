@@ -40,6 +40,13 @@ builds:
     targets:
       - darwin_arm64_v8.0
     skip: '{{ ne (index .Env "TARGET") "darwin_arm64" }}'
+  - <<: *build
+    id: windows_amd64
+    targets:
+      - windows_amd64_v1
+    skip: '{{ ne (index .Env "TARGET") "windows_amd64" }}'
+    ldflags:
+      - '-s -w -X main.version={{ .Version }} -extldflags "-static"'
 
 archives:
   - id: bare
@@ -62,21 +69,21 @@ nfpms:
     archlinux:
       packager: "Martin Wimpress <code@wimpress.io>"
     # The static FFmpeg library is built on Ubuntu 24.04, so the binaries
-    # need glibc 2.38 and GLIBCXX_3.4.29 (GCC 11) or later.
+    # need glibc 2.39 and GLIBCXX_3.4.29 (GCC 11) or later.
     overrides:
       deb:
         dependencies:
-          - libc6 (>= 2.38)
+          - libc6 (>= 2.39)
           - libstdc++6 (>= 11)
           - libgcc-s1
       rpm:
         dependencies:
-          - libc.so.6(GLIBC_2.38)(64bit)
+          - libc.so.6(GLIBC_2.39)(64bit)
           - libstdc++.so.6(GLIBCXX_3.4.29)(64bit)
           - libgcc_s.so.1()(64bit)
       archlinux:
         dependencies:
-          - glibc>=2.38
+          - glibc>=2.39
           - gcc-libs
 
 checksum:
@@ -104,10 +111,11 @@ release:
     - Fedora and openSUSE: [rpm.wimpys.world](https://rpm.wimpys.world/#jive-vocals)
     - Arch Linux: [pkg.wimpys.world](https://pkg.wimpys.world/#jive-vocals)
     - macOS (Homebrew): [brew.wimpys.world](https://brew.wimpys.world/#jive-vocals)
+    - Windows (Scoop): [scoop.wimpys.world](https://scoop.wimpys.world/#jive-vocals)
     - Nix and NixOS: [nix.wimpys.world](https://nix.wimpys.world/#jive-vocals)
-    - Linux and macOS, with [bin](https://github.com/marcosnils/bin): `bin install github.com/linuxmatters/jive-vocals`
+    - Any platform, with [bin](https://github.com/marcosnils/bin): `bin install github.com/linuxmatters/jive-vocals`
 
-    The packages need glibc 2.38 or later, for example Ubuntu 24.04, Debian 13, or Fedora 39.
+    The Linux packages and binaries need glibc 2.39 or later, for example Ubuntu 24.04, Debian 13, or Fedora 40.
 
 retry:
   attempts: 5

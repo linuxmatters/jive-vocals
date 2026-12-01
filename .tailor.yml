@@ -71,6 +71,7 @@ social:
       - rpm
       - pkg
       - brew
+      - scoop
       - nix
     stats: true
     star_history:

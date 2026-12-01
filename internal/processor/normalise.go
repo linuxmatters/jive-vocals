@@ -840,6 +840,11 @@ func executeAndPublishLoudnormApplication(
 		return failPublish(nil, fmt.Errorf("failed to close encoder: %w", err))
 	}
 
+	// Close input reader before rename so Windows does not reject replacing an open file handle
+	if prep.reader != nil {
+		prep.reader.Close()
+	}
+
 	// Atomic rename: temp file → original file (in-place update)
 	if err := deps.rename(prep.tempPath, request.inputPath); err != nil {
 		return failPublish(nil, fmt.Errorf("failed to rename output: %w", err))

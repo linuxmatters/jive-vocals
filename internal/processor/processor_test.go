@@ -32,8 +32,9 @@ func TestGenerateLUFSOutputPath(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			got := generateLUFSOutputPath(tc.input, 16)
-			if got != tc.want {
-				t.Errorf("generateLUFSOutputPath(%q, 16) = %q, want %q", tc.input, got, tc.want)
+			want := filepath.FromSlash(tc.want)
+			if got != want {
+				t.Errorf("generateLUFSOutputPath(%q, 16) = %q, want %q", tc.input, got, want)
 			}
 		})
 	}

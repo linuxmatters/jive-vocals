@@ -105,16 +105,59 @@ jobs:
           - os: darwin
             arch: arm64
             runner: macos-15
+          - os: windows
+            arch: amd64
+            runner: windows-2025
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
+    defaults:
+      run:
+        shell: bash
     steps:
+      - name: Preserve LF line endings
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: git config --global core.autocrlf input
       - uses: actions/checkout@v7
         with:
           submodules: recursive
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      - name: Capture Go binary directory
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: |
+          $goBin = Split-Path (Get-Command go).Source
+          "GO_BIN=$goBin" | Out-File -Append $env:GITHUB_ENV -Encoding utf8
+      - name: Set up MSYS2
+        if: matrix.os == 'windows'
+        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+        with:
+          msystem: UCRT64
+          update: true
+          cache: true
+          path-type: minimal
+          install: >-
+            mingw-w64-ucrt-x86_64-binutils
+            mingw-w64-ucrt-x86_64-gcc
+      - name: Configure Windows toolchain
+        if: matrix.os == 'windows'
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          ucrt_win="$(cygpath -w /ucrt64/bin)"
+          printf '%s\n%s\n' "$GO_BIN" "$ucrt_win" >> "$GITHUB_PATH"
+          CC="$(cygpath -m /ucrt64/bin/gcc.exe)"
+          CXX="$(cygpath -m /ucrt64/bin/g++.exe)"
+          printf 'CC=%s\nCXX=%s\n' "$CC" "$CXX" >> "$GITHUB_ENV"
+          go_bin="$(cygpath -u "$GO_BIN")"
+          PATH="/ucrt64/bin:$go_bin:$PATH"
+          export PATH CC CXX
+          go version
+          "$CC" --version
+          test "$("$CC" -dumpmachine)" = "x86_64-w64-mingw32"
       - name: Get ffmpeg-statigo submodule SHA
         id: ffmpeg-statigo
         run: echo "sha=$(git -C third_party/ffmpeg-statigo rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -125,13 +168,16 @@ jobs:
           key: ffmpeg-statigo-${{ matrix.os }}-${{ matrix.arch }}-${{ steps.ffmpeg-statigo.outputs.sha }}
       - name: Download ffmpeg-statigo libraries
         env:
+          CGO_ENABLED: "1"
           GITHUB_TOKEN: ${{ github.token }}
+          TARGET: ${{ matrix.os }}_${{ matrix.arch }}
         run: |
           cd third_party/ffmpeg-statigo
           go run ./cmd/download-lib
+          test -s "lib/${TARGET}/libffmpeg.a"
       - name: Test
         env:
-          CGO_ENABLED: 1
+          CGO_ENABLED: "1"
         run: go test ./...
 
   security:
@@ -205,10 +251,20 @@ jobs:
           - os: darwin
             arch: arm64
             runner: macos-15
+          - os: windows
+            arch: amd64
+            runner: windows-2025
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
+    defaults:
+      run:
+        shell: bash
     steps:
+      - name: Preserve LF line endings
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: git config --global core.autocrlf input
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -216,6 +272,39 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      - name: Capture Go binary directory
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: |
+          $goBin = Split-Path (Get-Command go).Source
+          "GO_BIN=$goBin" | Out-File -Append $env:GITHUB_ENV -Encoding utf8
+      - name: Set up MSYS2
+        if: matrix.os == 'windows'
+        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+        with:
+          msystem: UCRT64
+          update: true
+          cache: true
+          path-type: minimal
+          install: >-
+            mingw-w64-ucrt-x86_64-binutils
+            mingw-w64-ucrt-x86_64-gcc
+      - name: Configure Windows toolchain
+        if: matrix.os == 'windows'
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          ucrt_win="$(cygpath -w /ucrt64/bin)"
+          printf '%s\n%s\n' "$GO_BIN" "$ucrt_win" >> "$GITHUB_PATH"
+          CC="$(cygpath -m /ucrt64/bin/gcc.exe)"
+          CXX="$(cygpath -m /ucrt64/bin/g++.exe)"
+          printf 'CC=%s\nCXX=%s\n' "$CC" "$CXX" >> "$GITHUB_ENV"
+          go_bin="$(cygpath -u "$GO_BIN")"
+          PATH="/ucrt64/bin:$go_bin:$PATH"
+          export PATH CC CXX
+          go version
+          "$CC" --version
+          test "$("$CC" -dumpmachine)" = "x86_64-w64-mingw32"
       - name: Get ffmpeg-statigo submodule SHA
         id: ffmpeg-statigo
         run: echo "sha=$(git -C third_party/ffmpeg-statigo rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -226,26 +315,39 @@ jobs:
           key: ffmpeg-statigo-${{ matrix.os }}-${{ matrix.arch }}-${{ steps.ffmpeg-statigo.outputs.sha }}
       - name: Download ffmpeg-statigo libraries
         env:
+          CGO_ENABLED: "1"
           GITHUB_TOKEN: ${{ github.token }}
+          TARGET: ${{ matrix.os }}_${{ matrix.arch }}
         run: |
           cd third_party/ffmpeg-statigo
           go run ./cmd/download-lib
+          test -s "lib/${TARGET}/libffmpeg.a"
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           version: "v2.18.0"
-          args: release --clean ${{ startsWith(github.ref, 'refs/tags/') && '--skip=publish,announce' || '--snapshot' }} ${{ matrix.os == 'darwin' && '--skip=nfpm' || '' }}
+          args: release --clean ${{ startsWith(github.ref, 'refs/tags/') && '--skip=publish,announce' || '--snapshot' }} ${{ matrix.os != 'linux' && '--skip=nfpm' || '' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TARGET: ${{ matrix.os }}_${{ matrix.arch }}
       - name: Collect release files
         run: |
           mkdir -p artifacts
-          jq -r '.[] | select(.type == "Linux Package" or (.type == "Binary" and (.name | test("-(linux|darwin)-(amd64|arm64)$")))) | [.path, .name] | @tsv' dist/artifacts.json |
+          jq -r '.[] | select(.type == "Linux Package" or (.type == "Binary" and (.name | test("-(linux|darwin|windows)-(amd64|arm64)(\\.exe)?$")))) | [(.path | gsub("\\\\"; "/")), .name] | @tsv' dist/artifacts.json |
+            tr -d '\r' |
             while IFS=$'\t' read -r path name; do
               cp "${path}" "artifacts/${name}"
             done
           ls -l artifacts
+      - name: Smoke test Windows binary
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: |
+          $env:PATH = 'C:\Windows\System32;C:\Windows'
+          & .\artifacts\jive-vocals-windows-amd64.exe --version
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
