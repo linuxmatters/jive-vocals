@@ -162,7 +162,7 @@ func defaultLoudnormDeps() loudnormDeps {
 		createEncoder: func(outputPath string, bufferSinkCtx *ffmpeg.AVFilterContext) (loudnormOutputEncoder, error) {
 			return createOutputEncoder(outputPath, bufferSinkCtx)
 		},
-		rename: os.Rename,
+		rename: renameFile,
 	}
 }
 
