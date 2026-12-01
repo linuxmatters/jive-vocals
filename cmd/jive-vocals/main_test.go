@@ -130,7 +130,7 @@ func TestProgressCallbackBoundariesUseProcessorEvent(t *testing.T) {
 }
 
 func TestRunAnalysisOnlyWithDeps_NonTTYOmitsBenchPath(t *testing.T) {
-	inputPath := ".bench/analysis/input/sample.wav"
+	inputPath := filepath.FromSlash(".bench/analysis/input/sample.wav")
 	config := processor.DefaultFilterConfig()
 	var output bytes.Buffer
 
@@ -182,7 +182,7 @@ func TestRunAnalysisOnlyWithDeps_NonTTYOmitsBenchPath(t *testing.T) {
 	if strings.Contains(got, "# Audio Processing Report") {
 		t.Fatalf("report body leaked to stdout instead of the report file:\n%s", got)
 	}
-	if strings.Contains(got, ".bench/") {
+	if strings.Contains(got, ".bench") {
 		t.Fatalf("analysis-only stdout leaked benchmark path:\n%s", got)
 	}
 	for _, want := range []string{
@@ -195,7 +195,7 @@ func TestRunAnalysisOnlyWithDeps_NonTTYOmitsBenchPath(t *testing.T) {
 	}
 
 	// The full report lands in <source-name>-analysis.md beside the source.
-	reportPath := ".bench/analysis/input/sample-wav-analysis.md"
+	reportPath := filepath.FromSlash(".bench/analysis/input/sample-wav-analysis.md")
 	report, ok := reports.content(reportPath)
 	if !ok {
 		t.Fatalf("no analysis report written at %q (have %v)", reportPath, reports.reports)
