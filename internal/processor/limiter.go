@@ -22,7 +22,7 @@ const (
 	// `limit` option is capped at 1.0 (0 dBFS), so any higher derived ceiling
 	// makes AVFilterGraphParsePtr fail with AVERROR(ERANGE). Engine ceiling,
 	// not a tuning constant. Reached when the filtered signal is louder than
-	// target_I + (target_TP - 0) (i.e. loudnorm will attenuate) yet its
+	// target_I - target_TP (i.e. loudnorm will attenuate) yet its
 	// peak-to-loudness spread still exceeds the crest budget.
 	maxLimiterCeilingDB = 0.0 // dBTP
 
