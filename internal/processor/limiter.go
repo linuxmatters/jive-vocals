@@ -72,9 +72,9 @@ type limiterDerivation struct {
 // clamped down to it WITHOUT setting clamped: that flag drives the pre-gain /
 // target-adjustment path, which only applies to the low clamp. The high clamp
 // is delivery-safe: it only occurs when gainRequired < 0 (loudnorm attenuates),
-// so peaks limited to 0 dBFS land at gainRequired dBTP, which is below targetTP
-// exactly when the unclamped ceiling exceeded 0; the downstream brickwall still
-// owns the final true peak.
+// so the post-limiter sample peak is bounded at 0 dBFS and attenuated by
+// gainRequired; inter-sample true peaks can still exceed targetTP after gain,
+// and the downstream brickwall owns final true-peak delivery.
 // See docs/Normalisation-Tuning.md for the minLimiterCeilingDB derivation.
 //
 // Parameters:
