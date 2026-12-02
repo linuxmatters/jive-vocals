@@ -9,7 +9,7 @@
 - [FLAC SHA-256 versus decoded PCM MD5](#flac-sha-256-versus-decoded-pcm-md5)
 - [Spectrogram three-tier interpretation](#spectrogram-three-tier-interpretation)
 - [Batch wall-clock and report timing fields](#batch-wall-clock-and-report-timing-fields)
-- [66-file corpus breakdown and torture-test roster](#66-file-corpus-breakdown-and-torture-test-roster)
+- [63-file corpus breakdown and torture-test roster](#63-file-corpus-breakdown-and-torture-test-roster)
 
 ## Hard invariants
 
@@ -17,7 +17,7 @@ Enforce these checks strictly in both `neutral` and `dsp` modes. Any new violati
 
 | Check | Field or source | Requirement |
 | --- | --- | --- |
-| Corpus completeness | Input stem inventory | All 66 expected stems present in both runs with `.flac`, `.json`, and `.md` (plus matching spectrogram PNGs when both runs use `--diagnostics`). |
+| Corpus completeness | Input stem inventory | All 63 expected stems present in both runs with `.flac`, `.json`, and `.md` (plus matching spectrogram PNGs when both runs use `--diagnostics`). |
 | Schema version | `schema_version` | Equal to `1`. |
 | Finite values | All numeric `RunRecord` leaves | No new `null` (marshalled from `NaN` or `±Inf`) where the baseline had a finite number. |
 | Linear normalisation | `normalisation.loudnorm_measured.normalization_type` | Equal to `"linear"`. |
@@ -131,7 +131,7 @@ Performance comparisons use two complementary timing sources:
 
 `just process-corpus` writes `$OUT_DIR/TIMING.txt` alongside the processed outputs with `key=value` metadata for the whole batch:
 
-- `wall_seconds`: total elapsed wall-clock seconds for the 66-file batch
+- `wall_seconds`: total elapsed wall-clock seconds for the 63-file batch
 - `files`: number of input recordings processed in the batch
 - `flags`: CLI flags passed to `jive-vocals` (for example, `--diagnostics`)
 
@@ -156,19 +156,18 @@ Because `jive-vocals` processes multiple files concurrently, per-file Pass 1 thr
 - Without `--max-slowdown-pct`, flag any slowdown above 10% in batch wall time or any single pass on comparable host load.
 - For small speedups (under 10%), repeat an A/B/A sequence (baseline, candidate, baseline) on an idle host to separate genuine gains from thermal throttling, frequency scaling, or background scheduler noise.
 
-## 66-file corpus breakdown and torture-test roster
+## 63-file corpus breakdown and torture-test roster
 
-`just fetch-corpus` populates 66 recordings across two manifests (`just/project/testdata.sha256` and `just/project/corpus.sha256`). `fixture-5m.flac` is excluded by `process-corpus` because it is a test fixture rather than a corpus recording.
+`just fetch-corpus` populates 63 full-length recordings from `just/project/corpus.sha256`. The three short `LMP-81s-*` demo and integration clips (`just/project/testdata.sha256`, fetched by `just fetch-testdata`) and `fixture-5m.flac` are excluded from `process-corpus` because short excerpts lack full-podcast statistics.
 
 | Group | Pattern | Count | Notes |
 | --- | --- | --- | --- |
 | Linux Matters full episodes 68 to 85 | `LMP-{68..85}-{mark,martin,popey}.flac` | 54 | 18 full-length episodes, 3 presenters each. |
-| Linux Matters short clips | `LMP-81s-{mark,martin,popey}.flac` | 3 | 81-second integration and demo clips (`testdata.sha256`). `martin` and `popey` exercise low-separation white fallback for `afftdn`. |
 | Linux Matters episode 89 | `LMP-89-{mark,martin,popey}.flac` | 3 | Additional 3-presenter full episode. |
 | Torture tests (TT-202) | `TT-202-{anna,marius,patrick}.flac` | 3 | External multi-speaker stress recordings. |
 | Torture tests (TT-203) | `TT-203-{marius,patrick}.flac` | 2 | External stress recordings. |
 | Torture test (BF-08) | `BF-08-stephen.flac` | 1 | High-noise-floor recording where custom `afftdn` lowers the floor by ~7 dB. |
-| **Total** | | **66** | 3.28 GiB total input size. |
+| **Total** | | **63** | 3.26 GiB total input size. |
 
 ### Torture-test roster (6 stems)
 

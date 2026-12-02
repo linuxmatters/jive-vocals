@@ -1,6 +1,6 @@
 ---
 name: corpus-ab-test
-description: "Runs full-corpus A/B regression and performance benchmarks for jive-vocals against a baseline release or build. Use when validating FFmpeg or ffmpeg-statigo upgrades, DSP changes, or pipeline speed optimisations across the 66-file audio corpus."
+description: "Runs full-corpus A/B regression and performance benchmarks for jive-vocals against a baseline release or build. Use when validating FFmpeg or ffmpeg-statigo upgrades, DSP changes, or pipeline speed optimisations across the 63-file audio corpus."
 ---
 
 # Corpus A/B Test
@@ -19,7 +19,7 @@ Classify the change before running the comparison:
 Confirm all five prerequisites before running the corpus:
 
 1. **Initialise the FFmpeg submodule (fresh clones):** verify `third_party/ffmpeg-statigo/lib/$(go env GOOS)_$(go env GOARCH)/libffmpeg.a` exists; on a fresh clone, run `just setup` first so `just build` succeeds.
-2. **Fetch the corpus:** run `just fetch-corpus` to download and SHA-256 verify all 66 FLAC recordings (3.28 GiB) from `https://jive-testdata.wimpys.world/jive-vocals`.
+2. **Fetch the corpus:** run `just fetch-corpus` to download and SHA-256 verify all 63 full-length FLAC recordings (3.26 GiB) from `https://jive-testdata.wimpys.world/jive-vocals`.
 3. **Check disk space:** ensure at least 6 GiB of free space is available. Two `--diagnostics` corpus runs write processed FLACs, `.md` and `.json` reports, `.jsonl` sidecars, and up to 6 PNG spectrograms per file (~3 GiB per run).
 4. **Check host tools:** `just process-corpus` requires `script` (GNU/util-linux or macOS/BSD, to allocate a pseudo-terminal for the processing TUI) and `curl` (already in `flake.nix`, downloads public GitHub release binaries with no authentication required). The supported release floor is `0.5.0`. Releases above `0.5.0` and source builds pass `--diagnostics` automatically (release `0.5.0` passes no report flag).
 5. **NixOS fallback for release binaries:** when a downloaded GitHub release binary cannot execute on NixOS without `nix-ld`, build the baseline tag with Nix and place it at the cache path that `just process-corpus <ver>` checks:
@@ -76,9 +76,9 @@ go run .agents/skills/corpus-ab-test/scripts/compare_corpus.go \
   testdata/corpus-source/out
 ```
 
-The script verifies four layers across all 66 input stems:
+The script verifies four layers across all 63 input stems:
 
-1. **Hard invariants (strict in both modes):** complete 66-stem pairing, `schema_version: 1`, no new `null` (non-finite) metrics, linear normalisation (`normalization_type == "linear"`, `actual_norm_dynamic == false`), integrated loudness within target around `-16.0 LUFS`, and final true peak at or below `-1.0 dBTP`. Pre-existing baseline exceedances (such as an unchanged torture-test true-peak overshoot) are reported separately from new regressions.
+1. **Hard invariants (strict in both modes):** complete 63-stem pairing, `schema_version: 1`, no new `null` (non-finite) metrics, linear normalisation (`normalization_type == "linear"`, `actual_norm_dynamic == false`), integrated loudness within target around `-16.0 LUFS`, and final true peak at or below `-1.0 dBTP`. Pre-existing baseline exceedances (such as an unchanged torture-test true-peak overshoot) are reported separately from new regressions.
 2. **RunRecord metrics and FLAC/PCM parity:** checks loudness, dynamics, spectral, noise, region, filter, and normalisation deltas against mode tolerances. Compares `.flac` SHA-256 hashes first, then decodes mismatches to raw PCM MD5 so container metadata differences do not mask bit-identical audio.
 3. **Batch wall-clock and pass timings:** compares `TIMING.txt` batch wall-clock duration (`wall_seconds`) when present alongside per-file `Pass 1` through `Pass 4` durations and `Real-time factor` from each `.md` report, gated by `--max-slowdown-pct` when supplied.
 4. **Three-tier spectrogram comparison:** pairs `<kind>-<stage>` PNGs by input stem and escalates through (a) PNG SHA-256 exact match, (b) `ffmpeg` `ssim` and `psnr` to separate metadata-only changes (`PSNR = inf`, `SSIM = 1.0`) from real pixel changes, and (c) amplified `blend=all_mode=difference` diff PNGs written to `--diff-dir`.

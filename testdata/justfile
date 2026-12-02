@@ -210,7 +210,6 @@ process-corpus ver="": fetch-corpus
     files=()
     for f in \
         {{ testdata }}/LMP-{68..85}-{mark,martin,popey}.flac \
-        {{ testdata }}/LMP-81s-{mark,martin,popey}.flac \
         {{ testdata }}/LMP-89-{mark,martin,popey}.flac \
         {{ testdata }}/TT-202-{anna,marius,patrick}.flac \
         {{ testdata }}/TT-203-{marius,patrick}.flac \

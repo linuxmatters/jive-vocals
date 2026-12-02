@@ -110,7 +110,7 @@ _fetch-manifest manifest label:
 fetch-testdata: (_fetch-manifest "just/project/testdata.sha256" "Test fixtures")
 
 # Fetch and verify the full validation audio corpus from Cloudflare R2
-fetch-corpus: fetch-testdata (_fetch-manifest "just/project/corpus.sha256" "Corpus fixtures")
+fetch-corpus: (_fetch-manifest "just/project/corpus.sha256" "Corpus fixtures")
 
 # Run Go integration tests and end-to-end CLI smoke tests
 integrationtest: build fetch-testdata

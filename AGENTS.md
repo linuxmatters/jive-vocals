@@ -16,7 +16,7 @@ Go CLI tool for podcast audio preprocessing using embedded FFmpeg. Transforms ra
 - **Build binary:** `just build` (never use `go build` directly - requires CGO + version injection)
 - **Run tests:** `just test`
 - **Fetch R2 test fixtures:** `just fetch-testdata` (downloads and verifies the 3 short `LMP-81s-*` clips listed in `just/project/testdata.sha256` for `integrationtest` and `record`)
-- **Fetch full validation corpus:** `just fetch-corpus` (runs `fetch-testdata` then fetches the 63 full-length recordings listed in `just/project/corpus.sha256` for `testdata/justfile` corpus and A/B recipes)
+- **Fetch full validation corpus:** `just fetch-corpus` (fetches the 63 full-length recordings listed in `just/project/corpus.sha256` for `testdata/justfile` corpus and A/B recipes)
 - **Run integration tests:** `just integrationtest` (builds, fetches demo fixtures, runs `go test -tags integration -race`, and runs end-to-end CLI processing and analysis-only smoke tests)
 - **Full-corpus A/B regression tests:** use the repository-local `corpus-ab-test` skill (`.agents/skills/corpus-ab-test/`, symlinked at `.claude/skills/corpus-ab-test`) with `just process-corpus` and `scripts/compare_corpus.go`
 - **Run linters:** `just lint` (read-only module, formatting, `golangci-lint`, `govulncheck`, `gocyclo`, and `actionlint` checks). Use `just lint correct` only when changes are intended.
