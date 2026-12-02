@@ -225,9 +225,21 @@ process-corpus ver="": fetch-corpus
     # --- Single PTY-wrapped run over the whole corpus -------------------------
     # One invocation so the native numCPU pool parallelises. Capture exit code
     # without set -e aborting, so collect always runs.
+    now_ms() {
+        local t
+        t="$(date +%s%3N 2>/dev/null || true)"
+        if [[ "$t" =~ ^[0-9]+$ ]]; then
+            printf '%s\n' "$t"
+        else
+            printf '%s000\n' "$(date +%s)"
+        fi
+    }
     cmd="$(printf '%q ' "$BIN" "${REPORT_FLAGS[@]}" "${files[@]}")"
     rc=0
+    t_start_ms="$(now_ms)"
     script -qefc "$cmd" "$outdir/run.tui.log" || rc=$?
+    t_end_ms="$(now_ms)"
+    wall_seconds="$(awk -v s="$t_start_ms" -v e="$t_end_ms" 'BEGIN { d = (e - s) / 1000.0; if (d < 0) d = 0; printf "%.2f", d }')"
 
     # --- Collect artefacts into out/ (always) ---------------------------------
     # <stem>-LUFS-*-processed.* catches 0.5.1 .log and newer .md/.json/.jsonl/.png.
@@ -246,4 +258,9 @@ process-corpus ver="": fetch-corpus
     else
         echo "$ver" > "$outdir/VERSION.txt"
     fi
+    {
+        printf 'wall_seconds=%s\n' "$wall_seconds"
+        printf 'files=%s\n' "${#files[@]}"
+        printf 'flags=%s\n' "${REPORT_FLAGS[*]:-}"
+    } > "$outdir/TIMING.txt"
     exit "$rc"
