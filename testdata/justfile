@@ -133,18 +133,18 @@ process-corpus ver="": fetch-corpus
     #   `just process-corpus`        -> source build (./jive-vocals), label "source", --diagnostics
     #   `just process-corpus 0.5.0`  -> fetch release 0.5.0, no report flag
     #   `just process-corpus 0.6.0`  -> fetch release 0.6.0, --diagnostics
-    # Floor 0.5.1 (inclusive). Needs util-linux `script` (GNU/util-linux flags
-    # -qefc); macOS/BSD `script` differs and is out of scope. Release path needs an
-    # authenticated `gh` on PATH.
+    # Floor 0.5.0 (inclusive). Uses `script` (GNU/util-linux or macOS/BSD) to
+    # allocate a PTY for the processing TUI and `curl` to download public GitHub
+    # release binaries with no authentication required.
     die() { echo "ERROR: $*" >&2; exit 1; }
 
     ver="{{ ver }}"
 
     # --- Preflight: tools -----------------------------------------------------
     # PTY wrap is unconditional (the processing TUI has no no-TTY fallback).
-    command -v script >/dev/null 2>&1 || die "util-linux 'script' not found; needed to allocate a PTY for the processing TUI"
+    command -v script >/dev/null 2>&1 || die "'script' not found on PATH; needed to allocate a PTY for the processing TUI"
     if [[ -n "$ver" ]]; then
-        command -v gh >/dev/null 2>&1 || die "gh CLI not found on PATH; needed to download release $ver"
+        command -v curl >/dev/null 2>&1 || die "curl not found on PATH; needed to download release $ver"
     fi
 
     # --- Version gate (inclusive floor 0.5.1) ---------------------------------
@@ -179,11 +179,14 @@ process-corpus ver="": fetch-corpus
         if [[ -x "$BIN" ]] && "$BIN" --version 2>&1 | grep -q "$ver"; then
             echo "cached binary already reports $ver: $BIN"
         else
-            gh release download "$ver" -R linuxmatters/jive-vocals \
-                --pattern "jive-vocals-$GOOS-$GOARCH" \
-                --output "$BIN" \
-                --clobber
-            chmod +x "$BIN"
+            url="https://github.com/linuxmatters/jive-vocals/releases/download/${ver}/jive-vocals-${GOOS}-${GOARCH}"
+            echo "Downloading ${url}..."
+            if ! curl -fsSL "$url" -o "${BIN}.tmp"; then
+                rm -f "${BIN}.tmp"
+                die "failed to download release binary from ${url}"
+            fi
+            chmod +x "${BIN}.tmp"
+            mv "${BIN}.tmp" "$BIN"
             "$BIN" --version 2>&1 | grep -q "$ver" || die "fetched binary != $ver"
         fi
     fi
@@ -234,10 +237,14 @@ process-corpus ver="": fetch-corpus
             printf '%s000\n' "$(date +%s)"
         fi
     }
-    cmd="$(printf '%q ' "$BIN" "${REPORT_FLAGS[@]}" "${files[@]}")"
     rc=0
     t_start_ms="$(now_ms)"
-    script -qefc "$cmd" "$outdir/run.tui.log" || rc=$?
+    if script --version >/dev/null 2>&1; then
+        cmd="$(printf '%q ' "$BIN" "${REPORT_FLAGS[@]}" "${files[@]}")"
+        script -qefc "$cmd" "$outdir/run.tui.log" || rc=$?
+    else
+        script -q "$outdir/run.tui.log" "$BIN" "${REPORT_FLAGS[@]}" "${files[@]}" || rc=$?
+    fi
     t_end_ms="$(now_ms)"
     wall_seconds="$(awk -v s="$t_start_ms" -v e="$t_end_ms" 'BEGIN { d = (e - s) / 1000.0; if (d < 0) d = 0; printf "%.2f", d }')"
 

@@ -16,12 +16,13 @@ Classify the change before running the comparison:
 
 ## Pre-flight checks
 
-Confirm all four prerequisites before running the corpus:
+Confirm all five prerequisites before running the corpus:
 
-1. **Fetch the corpus:** run `just fetch-corpus` to download and SHA-256 verify all 66 FLAC recordings (3.28 GiB) from `https://jive-testdata.wimpys.world/jive-vocals`.
-2. **Check disk space:** ensure at least 6 GiB of free space is available. Two `--diagnostics` corpus runs write processed FLACs, `.md` and `.json` reports, `.jsonl` sidecars, and up to 6 PNG spectrograms per file (~3 GiB per run).
-3. **Check host tools:** `just process-corpus` requires util-linux `script` (to allocate a pseudo-terminal for the processing TUI) and, when fetching a tagged release baseline, an authenticated `gh` binary on `PATH`. The supported release floor is `0.5.0`. Releases above `0.5.0` and source builds pass `--diagnostics` automatically (release `0.5.0` passes no report flag).
-4. **NixOS fallback for release binaries:** when a downloaded GitHub release binary cannot execute on NixOS without `nix-ld`, build the baseline tag with Nix and place it at the cache path that `just process-corpus <ver>` checks:
+1. **Initialise the FFmpeg submodule (fresh clones):** verify `third_party/ffmpeg-statigo/lib/$(go env GOOS)_$(go env GOARCH)/libffmpeg.a` exists; on a fresh clone, run `just setup` first so `just build` succeeds.
+2. **Fetch the corpus:** run `just fetch-corpus` to download and SHA-256 verify all 66 FLAC recordings (3.28 GiB) from `https://jive-testdata.wimpys.world/jive-vocals`.
+3. **Check disk space:** ensure at least 6 GiB of free space is available. Two `--diagnostics` corpus runs write processed FLACs, `.md` and `.json` reports, `.jsonl` sidecars, and up to 6 PNG spectrograms per file (~3 GiB per run).
+4. **Check host tools:** `just process-corpus` requires `script` (GNU/util-linux or macOS/BSD, to allocate a pseudo-terminal for the processing TUI) and `curl` (already in `flake.nix`, downloads public GitHub release binaries with no authentication required). The supported release floor is `0.5.0`. Releases above `0.5.0` and source builds pass `--diagnostics` automatically (release `0.5.0` passes no report flag).
+5. **NixOS fallback for release binaries:** when a downloaded GitHub release binary cannot execute on NixOS without `nix-ld`, build the baseline tag with Nix and place it at the cache path that `just process-corpus <ver>` checks:
 
 ```sh
 nix build github:linuxmatters/jive-vocals/<ver>
@@ -30,7 +31,7 @@ cp result/bin/jive-vocals testdata/corpus-<ver>/bin/jive-vocals
 chmod +x testdata/corpus-<ver>/bin/jive-vocals
 ```
 
-When `testdata/corpus-<ver>/bin/jive-vocals` is executable and `--version` reports `<ver>`, `just process-corpus <ver>` uses it without calling `gh`.
+When `testdata/corpus-<ver>/bin/jive-vocals` is executable and `--version` reports `<ver>`, `just process-corpus <ver>` uses it without downloading from GitHub.
 
 ## Run baseline and candidate sequentially
 
