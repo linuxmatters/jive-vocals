@@ -8,8 +8,8 @@ const (
 // tuneBandlimitLowPass sets the band-limit low-pass filter to a 20.5 kHz
 // ceiling whenever the source Nyquist sits above it.
 //
-// The low-pass sits in circuit at a fixed 20.5 kHz ceiling (12 dB/oct) regardless
-// of content or measurements. 20.5 kHz is at the top of human hearing, so the
+// The low-pass sits in circuit at a fixed 20.5 kHz ceiling (12 dB/oct) when
+// enabled. 20.5 kHz is at the top of human hearing, so the
 // band-limit is audibly transparent on voice, music, and singing; it only removes
 // inaudible ultrasonics that downstream lossy encoders discard anyway.
 //
