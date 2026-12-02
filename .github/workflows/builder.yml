@@ -178,7 +178,7 @@ jobs:
       - name: Test
         env:
           CGO_ENABLED: "1"
-        run: go test ./...
+        run: go test -v ./...
 
   security:
     name: Security 🔒

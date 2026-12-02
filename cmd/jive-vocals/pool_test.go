@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -262,7 +263,7 @@ func runPoolCapture(t *testing.T, jobs int, files []string, processAudio func(co
 
 	var mu sync.Mutex
 	model := recordingModel{mu: &mu, fileComplete: &fileComplete, allComplete: &allComplete}
-	p := tea.NewProgram(model, tea.WithoutRenderer(), tea.WithInput(nil))
+	p := tea.NewProgram(model, tea.WithoutRenderer(), tea.WithInput(nil), tea.WithOutput(io.Discard), tea.WithoutSignalHandler())
 
 	base := processor.DefaultFilterConfig()
 	reportWarnings := make(chan string, len(files))
@@ -433,7 +434,7 @@ func TestRunWorkerPool_FailureIsolation(t *testing.T) {
 	erroredIdx := map[int]bool{}
 	allComplete := false
 	model := isolationModel{mu: &mu, completed: &completed, erroredIdx: &erroredIdx, allComplete: &allComplete}
-	p := tea.NewProgram(model, tea.WithoutRenderer(), tea.WithInput(nil))
+	p := tea.NewProgram(model, tea.WithoutRenderer(), tea.WithInput(nil), tea.WithOutput(io.Discard), tea.WithoutSignalHandler())
 
 	base := processor.DefaultFilterConfig()
 	reportWarnings := make(chan string, n)
@@ -631,8 +632,10 @@ func TestLaunchWorkerPool_DoneClosesAfterPoolUnwinds(t *testing.T) {
 	}}
 
 	model := recordingModel{mu: &sync.Mutex{}, fileComplete: new(int), allComplete: new(bool)}
-	p := tea.NewProgram(model, tea.WithoutRenderer(), tea.WithInput(nil))
+	p := tea.NewProgram(model, tea.WithoutRenderer(), tea.WithInput(nil), tea.WithOutput(io.Discard), tea.WithoutSignalHandler())
+	runDone := make(chan struct{})
 	go func() {
+		defer close(runDone)
 		if _, err := p.Run(); err != nil {
 			t.Errorf("p.Run() error = %v", err)
 		}
@@ -666,7 +669,11 @@ func TestLaunchWorkerPool_DoneClosesAfterPoolUnwinds(t *testing.T) {
 	}
 
 	p.Quit()
-	p.Wait()
+	select {
+	case <-runDone:
+	case <-time.After(5 * time.Second):
+		t.Fatal("p.Run() did not return after Quit")
+	}
 }
 
 // TestLaunchWorkerPool_DoneClosesOnPreCancelledContext proves the wait main()
@@ -683,8 +690,10 @@ func TestLaunchWorkerPool_DoneClosesOnPreCancelledContext(t *testing.T) {
 	}}
 
 	model := recordingModel{mu: &sync.Mutex{}, fileComplete: new(int), allComplete: new(bool)}
-	p := tea.NewProgram(model, tea.WithoutRenderer(), tea.WithInput(nil))
+	p := tea.NewProgram(model, tea.WithoutRenderer(), tea.WithInput(nil), tea.WithOutput(io.Discard), tea.WithoutSignalHandler())
+	runDone := make(chan struct{})
 	go func() {
+		defer close(runDone)
 		if _, err := p.Run(); err != nil {
 			t.Errorf("p.Run() error = %v", err)
 		}
@@ -708,5 +717,9 @@ func TestLaunchWorkerPool_DoneClosesOnPreCancelledContext(t *testing.T) {
 	}
 
 	p.Quit()
-	p.Wait()
+	select {
+	case <-runDone:
+	case <-time.After(5 * time.Second):
+		t.Fatal("p.Run() did not return after Quit")
+	}
 }
