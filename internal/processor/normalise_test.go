@@ -1315,10 +1315,11 @@ func TestCalculateLinearModeTarget(t *testing.T) {
 	}
 }
 
-// refLimiterCeiling and refPreGain are verbatim copies of the arithmetic the
-// former calculateLimiterCeiling and calculatePreGain carried. They are the
-// reference oracle for TestDeriveLimiterAndPreGainEquivalence, so the grid keeps
-// proving bit-identity after the production helpers were merged and deleted.
+// refLimiterCeiling and refPreGain are reference oracles for
+// TestDeriveLimiterAndPreGainEquivalence: refPreGain mirrors the former
+// calculatePreGain arithmetic verbatim, and refLimiterCeiling adds the 0 dBFS
+// upper clamp (high-clamp behaviour is pinned directly in
+// TestDeriveLimiterAndPreGainPinned and TestApplyNormalisationHotInputHighCeilingClamp).
 func refLimiterCeiling(measuredI, measuredTP, targetI, targetTP float64) (ceiling float64, needed, clamped bool) {
 	gainRequired := targetI - measuredI
 	projectedTP := measuredTP + gainRequired
