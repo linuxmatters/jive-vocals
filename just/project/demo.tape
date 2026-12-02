@@ -7,7 +7,7 @@ Set Shell "/bin/sh"
 Set FontFamily "Fira Code"
 Set FontSize 14
 Set Columns 116
-Set Rows 32
+Set Rows 42
 Set Padding 16
 Set Framerate 8
 Set TypingSpeed 40ms
@@ -21,9 +21,9 @@ Sleep 200ms
 Show
 
 Sleep 400ms
-Type "jive-vocals LMP-81s-mark.flac LMP-81s-popey.flac"
+Type "jive-vocals LMP-81s-mark.flac LMP-81s-martin.flac LMP-81s-popey.flac"
 Enter
 Sleep 7s
 Screenshot pages/demo-still.png
-Wait+Screen@60s /2 complete/
+Wait+Screen@90s /3 complete/
 Sleep 2.5s

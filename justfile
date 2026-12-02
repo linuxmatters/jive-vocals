@@ -28,6 +28,8 @@ clean:
     @rm -fv jive-vocals 2>/dev/null || true
     @rm -fv testdata/*-processed.* 2>/dev/null || true
     @rm -fv testdata/*-analysis.* 2>/dev/null || true
+    @rm -fv testdata/.processing-*.tmp.* 2>/dev/null || true
+    @rm -fv testdata/.loudnorm-*.tmp.* 2>/dev/null || true
     @rm -fv testdata/LMP-*-stashed.* 2>/dev/null || true
     @rm -fv testdata/*.png 2>/dev/null || true
     @rm -fv testdata/*.txt 2>/dev/null || true
@@ -182,8 +184,58 @@ integrationtest: build fetch-testdata
     echo "PASS: analysis-only (report $(basename "$analysis_md"))"
     echo "All integration tests passed."
 
-# Record demo animation (pages/demo.webp) and still frame (pages/demo-still.png)
-record: build fetch-testdata
+# Capture README quality ratings screenshot (pages/quality-ratings.png)
+screenshot-ratings: build fetch-testdata
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    for tool in ntrecord ffprobe oxipng; do
+        command -v "$tool" >/dev/null || {
+            printf "just screenshot-ratings: %s not found; enter the Nix shell with 'nix develop'\n" "$tool" >&2
+            exit 1
+        }
+    done
+
+    repo_root="$PWD"
+    tmpdir="$(mktemp -d)"
+    work_dir="${tmpdir}/work"
+    trap 'rm -rf -- "$tmpdir"' EXIT
+
+    mkdir -p pages "$work_dir"
+    cp -- testdata/LMP-81s-mark.flac testdata/LMP-81s-martin.flac testdata/LMP-81s-popey.flac "$work_dir/"
+
+    tape="just/project/quality-ratings.tape"
+    PATH="$repo_root:$PATH" ntrecord validate "$tape"
+
+    run_tape="${tmpdir}/quality-ratings.tape"
+    sed "s|^Output .*|Output ${tmpdir}/quality-ratings.mp4|" "$tape" > "$run_tape"
+
+    font_env=()
+    if command -v fc-list >/dev/null 2>&1; then
+        cjk_font="$(fc-list :charset=33c8 -f '%{file}\n' 2>/dev/null | head -n 1 || true)"
+        if [[ -n "$cjk_font" ]]; then
+            base_font_path="$(sed -n "s/^export NTRECORD_FONT_PATH=\${NTRECORD_FONT_PATH-'\([^']*\)'}$/\1/p" "$(command -v ntrecord)" 2>/dev/null || true)"
+            if [[ -n "$base_font_path" ]]; then
+                font_env=(NTRECORD_FONT_PATH="${base_font_path}:$(dirname "$cjk_font")")
+            fi
+        fi
+    fi
+
+    env -u DIRENV_DIR -u DIRENV_FILE -u DIRENV_DIFF -u DIRENV_WATCHES \
+        -u PROMPT_COMMAND -u BASH_ENV \
+        PATH="$repo_root:$PATH" \
+        JIVE_VOCALS_DEMO_DIR="$work_dir" \
+        "${font_env[@]}" \
+        ntrecord -mode deterministic "$run_tape"
+
+    oxipng -o 4 --strip safe --quiet pages/quality-ratings.png
+
+    ratings_bytes="$(wc -c < pages/quality-ratings.png | tr -d ' ')"
+    ratings_dims="$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=x pages/quality-ratings.png)"
+    echo "pages/quality-ratings.png: ${ratings_dims}, ${ratings_bytes} bytes"
+
+# Record demo animation (pages/demo.webp), still frame (pages/demo-still.png), and ratings screenshot
+record: build fetch-testdata screenshot-ratings
     #!/usr/bin/env bash
     set -euo pipefail
 
@@ -200,7 +252,7 @@ record: build fetch-testdata
     trap 'rm -rf -- "$tmpdir"' EXIT
 
     mkdir -p pages "$work_dir"
-    cp -- testdata/LMP-81s-mark.flac testdata/LMP-81s-popey.flac "$work_dir/"
+    cp -- testdata/LMP-81s-mark.flac testdata/LMP-81s-martin.flac testdata/LMP-81s-popey.flac "$work_dir/"
 
     tape="just/project/demo.tape"
     PATH="$repo_root:$PATH" ntrecord validate "$tape"
@@ -228,11 +280,11 @@ record: build fetch-testdata
 
     ffmpeg -y -v warning \
         -i "${tmpdir}/demo.mp4" \
-        -vf "setpts=0.6*PTS,fps=8" \
+        -vf "setpts=0.5*PTS,fps=6" \
         -c:v libwebp_anim \
         -lossless 0 \
         -compression_level 6 \
-        -q:v 70 \
+        -q:v 62 \
         -preset text \
         -loop 0 \
         pages/demo.webp

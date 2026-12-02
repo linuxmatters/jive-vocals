@@ -22,7 +22,8 @@ Go CLI tool for podcast audio preprocessing using embedded FFmpeg. Transforms ra
 - Keep the versioned root binary build in `just/project/build.sh`, after the managed build. Keep setup explicitly invoked and outside quality commands.
 - **Clean artifacts:** `just clean`
 - **Install to ~/.local/bin:** `just install`
-- **Terminal demo recording:** `just record` (fetches demo fixtures, validates and records `just/project/demo.tape` with `ntrecord`)
+- **Terminal demo recording:** `just record` (fetches demo fixtures, captures `pages/quality-ratings.png` via `just screenshot-ratings`, and records `just/project/demo.tape` with `ntrecord` for all three `LMP-81s-*` clips)
+- **Quality ratings screenshot:** `just screenshot-ratings` (fetches demo fixtures and captures `pages/quality-ratings.png` via `just/project/quality-ratings.tape`)
 
 ## Architecture
 
