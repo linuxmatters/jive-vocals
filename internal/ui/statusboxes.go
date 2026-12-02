@@ -280,10 +280,15 @@ func renderChainBox(s AdaptedSummary, height int) string {
 		}
 	}
 
+	loPass := offRow("Lo-pass", w, "OFF")
+	if s.LowPassHz > 0 {
+		loPass = activeRow("Lo-pass", w, formatHz(s.LowPassHz))
+	}
+
 	rows := []string{
 		activeRow("Downmix", w, mix),
 		activeRow("Hi-pass", w, formatHz(s.HighPassHz)),
-		activeRow("Lo-pass", w, formatHz(s.LowPassHz)),
+		loPass,
 		activeRow("Denoise", w, denoise),
 		activeRow("Gate", w, fmt.Sprintf("%.1f %s", s.GateThreshDB, unitDB)),
 		activeRow("Comp", w, fmt.Sprintf("%.1f %s", s.CompThreshDB, unitDB)),

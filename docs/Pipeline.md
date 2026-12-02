@@ -231,11 +231,12 @@ measurements.
 
 ### resample
 
-**What:** Standardises the output format: 44.1 kHz, 16-bit, mono.
+**What:** Standardises the output format: source sample rate, 16-bit, mono.
 
 **Why last:** Format conversion is the final housekeeping step, after every
 filter and measurement has run at the source rate. Doing it last keeps the whole
-chain working at full fidelity and only converts once, on the way out.
+chain working at full fidelity and preserves the source sample rate instead of
+resampling on the way out.
 
 ## How Pass 1 finds speech and room tone
 

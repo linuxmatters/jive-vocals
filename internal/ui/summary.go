@@ -68,7 +68,9 @@ func NewAdaptedSummary(cfg *processor.EffectiveFilterConfig, diag *processor.Ada
 	s.DownmixMono = cfg.Downmix.Enabled
 	s.SampleRate = cfg.Resample.SampleRate
 	s.HighPassHz = cfg.RumbleHighPass.Frequency
-	s.LowPassHz = cfg.BandlimitLowPass.Frequency
+	if cfg.BandlimitLowPass.Enabled {
+		s.LowPassHz = cfg.BandlimitLowPass.Frequency
+	}
 	s.DenoiseNLM = cfg.NoiseReduction.Enabled
 	s.DenoiseFFT = cfg.NoiseReduction.AfftdnEnabled
 	s.GateThreshDB = processor.LinearToDb(cfg.SpeechGate.Threshold)
