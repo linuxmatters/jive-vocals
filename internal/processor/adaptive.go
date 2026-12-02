@@ -20,7 +20,7 @@ func AdaptConfig(config *BaseFilterConfig, measurements *AudioMeasurements) (*Ef
 	// Tune each filter adaptively based on measurements
 	// Order matters: gate threshold calculated BEFORE denoise filters
 	// The rumble highpass is fixed (80 Hz, 12 dB/oct) from defaultRumbleHighPassConfig; no tuning step.
-	tuneBandlimitLowPass(effectiveConfig, diagnostics, measurements) // Unconditional 20.5 kHz band-limit
+	tuneBandlimitLowPass(effectiveConfig, diagnostics, measurements) // 20.5 kHz band-limit (guarded at source Nyquist)
 
 	// NoiseReduction (anlmdn + afftdn): anlmdn is fixed from spike validation.
 	// afftdn caps nr at 12 dB to avoid warble and adapts four behaviours: it is
@@ -33,12 +33,25 @@ func AdaptConfig(config *BaseFilterConfig, measurements *AudioMeasurements) (*Ef
 	tuneSpeechGate(effectiveConfig, diagnostics, measurements) // Soft expander gate cleaning inter-speech gaps
 	tuneDeesser(effectiveConfig, measurements)
 	tuneLevellingCompressor(effectiveConfig, measurements)
+	tuneResample(effectiveConfig, measurements) // Preserve detected source sample rate
 	// The limiter lives in Pass 4 and is tuned from Pass 3 measurements, not here.
 
 	// Final safety checks
 	sanitiseConfig(effectiveConfig)
 
 	return effectiveConfig, diagnostics
+}
+
+// tuneResample preserves the detected source sample rate in the output format
+// stage (Pass 2 and Pass 4) instead of resampling everything to 44.1 kHz. When
+// measurements carry no positive sample rate (synthetic/unit-test calls), the
+// base config's fallback rate stands (or defaults to 44.1 kHz if unset).
+func tuneResample(config *EffectiveFilterConfig, measurements *AudioMeasurements) {
+	if measurements != nil && measurements.SampleRate > 0 {
+		config.Resample.SampleRate = measurements.SampleRate
+	} else if config.Resample.SampleRate <= 0 {
+		config.Resample.SampleRate = defaultResampleConfig().SampleRate
+	}
 }
 
 // afftdn's nf parameter accepts a noise floor in [-80, -20] dB. The measured

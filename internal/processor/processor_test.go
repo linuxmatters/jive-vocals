@@ -443,6 +443,64 @@ func TestProcessorSeedAndProgressCallbackBoundaries(t *testing.T) {
 	}
 }
 
+// TestProcessAudioPreservesSourceSampleRate verifies that ProcessAudio detects
+// and preserves non-44.1 kHz input sample rates through Pass 1-4 into the
+// encoded FLAC output (including disabling the 20.5 kHz low-pass when source
+// Nyquist sits at or below 20.5 kHz).
+func TestProcessAudioPreservesSourceSampleRate(t *testing.T) {
+	tests := []struct {
+		name          string
+		sampleRate    int
+		wantLowPassOn bool
+	}{
+		{name: "48kHz", sampleRate: 48000, wantLowPassOn: true},
+		{name: "32kHz_nyquist_guard", sampleRate: 32000, wantLowPassOn: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			testFile := generateTestAudio(t, TestAudioOptions{
+				DurationSecs: 3.0,
+				SampleRate:   tt.sampleRate,
+				ToneFreq:     440.0,
+				ToneLevel:    -18.0,
+				NoiseLevel:   -55.0,
+				SilenceGap: struct {
+					Start    float64
+					Duration float64
+				}{
+					Start:    1.0,
+					Duration: 0.3,
+				},
+			})
+			defer cleanupTestAudio(t, testFile)
+
+			config := DefaultFilterConfig()
+			result, err := ProcessAudio(context.Background(), testFile, config, nil)
+			if err != nil {
+				t.Fatalf("ProcessAudio(%d Hz) failed: %v", tt.sampleRate, err)
+			}
+			defer os.Remove(result.OutputPath)
+
+			reader, outputMetadata, err := audio.OpenAudioFile(result.OutputPath)
+			if err != nil {
+				t.Fatalf("Failed to reopen output file: %v", err)
+			}
+			defer reader.Close()
+
+			if outputMetadata.SampleRate != tt.sampleRate {
+				t.Errorf("encoded output SampleRate = %d, want %d", outputMetadata.SampleRate, tt.sampleRate)
+			}
+			if result.Config.Resample.SampleRate != tt.sampleRate {
+				t.Errorf("result.Config.Resample.SampleRate = %d, want %d", result.Config.Resample.SampleRate, tt.sampleRate)
+			}
+			if result.Config.BandlimitLowPass.Enabled != tt.wantLowPassOn {
+				t.Errorf("result.Config.BandlimitLowPass.Enabled = %v, want %v", result.Config.BandlimitLowPass.Enabled, tt.wantLowPassOn)
+			}
+		})
+	}
+}
+
 // TestProcessAudio tests the complete three-pass processing pipeline
 func TestProcessAudio(t *testing.T) {
 	// Generate synthetic test audio: 3-second 440Hz tone at -18 dBFS input level

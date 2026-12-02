@@ -242,6 +242,11 @@ type AudioMeasurements struct {
 	// Duration is the total audio length in seconds, captured at file open. It is
 	// in-memory UI plumbing only and excluded from the report JSON contract.
 	Duration float64 `json:"-"`
+
+	// SampleRate is the input sample rate in Hz, captured at file open. Used by
+	// AdaptConfig to preserve the source sample rate through Pass 2/4 and guard
+	// Nyquist-sensitive filters; excluded from the report JSON contract.
+	SampleRate int `json:"-"`
 }
 
 // OutputLoudnessMetrics is the Filtered/Final-stage loudness domain block: the
@@ -384,7 +389,8 @@ func buildInputMeasurements(filename string, collection *analysisFrameCollection
 	}
 
 	measurements := &AudioMeasurements{
-		Duration: collection.totalDuration,
+		Duration:   collection.totalDuration,
+		SampleRate: collection.sampleRate,
 	}
 	measurements.Noise.FloorPrescan = noiseFloorEstimate
 	measurements.Noise.RoomToneDetectLevel = silenceThreshold
@@ -538,6 +544,7 @@ type analysisFrameCollection struct {
 	silenceIntervals []IntervalSample
 	silenceMedians   silenceMedians
 	totalDuration    float64 // total audio length, seconds (from input metadata)
+	sampleRate       int     // input sample rate, Hz (from input metadata)
 }
 
 func collectAnalysisFrames(ctx stdcontext.Context, filename string, config *BaseFilterConfig, pass PassNumber, progressCallback ProgressCallback) (*analysisFrameCollection, error) {
@@ -652,6 +659,7 @@ func collectAnalysisFrames(ctx stdcontext.Context, filename string, config *Base
 		silenceIntervals: intervals,
 		silenceMedians:   computeSilenceMedians(intervals),
 		totalDuration:    totalDuration,
+		sampleRate:       metadata.SampleRate,
 	}, nil
 }
 

@@ -17,6 +17,7 @@ func TestNewAdaptedSummaryFromConfig(t *testing.T) {
 	cfg.Downmix.Enabled = true
 	cfg.Resample.SampleRate = 44100
 	cfg.RumbleHighPass.Frequency = 80
+	cfg.BandlimitLowPass.Enabled = true
 	cfg.BandlimitLowPass.Frequency = 20500
 	cfg.NoiseReduction.Enabled = true
 	cfg.NoiseReduction.AfftdnEnabled = true

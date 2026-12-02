@@ -362,6 +362,56 @@ func TestTuneBandlimitLowPass(t *testing.T) {
 	}
 }
 
+func TestAdaptConfigPreservesSourceSampleRate(t *testing.T) {
+	tests := []struct {
+		name           string
+		sourceRate     int
+		wantSampleRate int
+		wantLowPassOn  bool
+	}{
+		{
+			name:           "48 kHz preserves source rate and keeps band-limit active",
+			sourceRate:     48000,
+			wantSampleRate: 48000,
+			wantLowPassOn:  true,
+		},
+		{
+			name:           "32 kHz preserves source rate and disables band-limit above Nyquist",
+			sourceRate:     32000,
+			wantSampleRate: 32000,
+			wantLowPassOn:  false,
+		},
+		{
+			name:           "unmeasured rate falls back to 44.1 kHz default",
+			sourceRate:     0,
+			wantSampleRate: 44100,
+			wantLowPassOn:  true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			base := DefaultFilterConfig()
+			m := &AudioMeasurements{SampleRate: tt.sourceRate}
+
+			effective, diagnostics := AdaptConfig(base, m)
+			if effective == nil || diagnostics == nil {
+				t.Fatal("AdaptConfig returned nil config or diagnostics")
+			}
+			if effective.Resample.SampleRate != tt.wantSampleRate {
+				t.Errorf("Resample.SampleRate = %d, want %d", effective.Resample.SampleRate, tt.wantSampleRate)
+			}
+			if effective.BandlimitLowPass.Enabled != tt.wantLowPassOn {
+				t.Errorf("BandlimitLowPass.Enabled = %v, want %v (reason=%q)",
+					effective.BandlimitLowPass.Enabled, tt.wantLowPassOn, diagnostics.BandlimitLPReason)
+			}
+			if base.Resample.SampleRate != 44100 {
+				t.Errorf("base Resample.SampleRate mutated to %d, want 44100", base.Resample.SampleRate)
+			}
+		})
+	}
+}
+
 func TestSibilanceExcessDB(t *testing.T) {
 	tests := []struct {
 		name string
