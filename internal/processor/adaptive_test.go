@@ -1972,10 +1972,13 @@ func TestTuneNoiseReduction(t *testing.T) {
 		}{
 			{"zero separation sits at the floor", 0.0, afftdnMinNoiseReductionWhiteFallback},
 			{"negative separation clamps to the floor", -3.0, afftdnMinNoiseReductionWhiteFallback},
-			{"issue #155 case (0.88 dB)", 0.88, afftdnMinNoiseReductionWhiteFallback + (0.88/afftdnCustomMinSeparationDB)*(12.0-afftdnMinNoiseReductionWhiteFallback)},
-			{"halfway to the custom-profile threshold", afftdnCustomMinSeparationDB / 2, (afftdnMinNoiseReductionWhiteFallback + 12.0) / 2},
+			{"issue #155 case (0.88 dB) rounds to 1 decimal place", 0.88, 6.4},
+			{"halfway to the custom-profile threshold", afftdnCustomMinSeparationDB / 2, 9.0},
 			{"at the custom-profile threshold reaches full nr", afftdnCustomMinSeparationDB, 12.0},
 			{"above the custom-profile threshold stays at full nr", afftdnCustomMinSeparationDB + 5, 12.0},
+			{"NaN separation falls back to default nr", math.NaN(), 12.0},
+			{"negative Inf separation falls back to default nr", math.Inf(-1), 12.0},
+			{"positive Inf separation falls back to default nr", math.Inf(1), 12.0},
 		}
 
 		for _, tt := range cases {
@@ -1996,7 +1999,7 @@ func TestTuneNoiseReduction(t *testing.T) {
 					t.Fatalf("AfftdnNoiseType = %q, want w (no NoiseProfile means custom can't qualify)", config.NoiseReduction.AfftdnNoiseType)
 				}
 				const epsilon = 1e-9
-				if got := config.NoiseReduction.AfftdnNoiseReduction; math.Abs(got-tt.want) > epsilon {
+				if got := config.NoiseReduction.AfftdnNoiseReduction; math.IsNaN(got) || math.Abs(got-tt.want) > epsilon {
 					t.Errorf("AfftdnNoiseReduction = %.4f, want %.4f", got, tt.want)
 				}
 			})
@@ -2045,30 +2048,6 @@ func TestTuneNoiseReduction(t *testing.T) {
 			t.Errorf("AfftdnNoiseReduction = %.2f, want 12.0 on the custom path", got)
 		}
 	})
-}
-
-// TestScaleAfftdnNoiseReductionForSeparation covers the ramp function directly.
-func TestScaleAfftdnNoiseReductionForSeparation(t *testing.T) {
-	tests := []struct {
-		name         string
-		separationDB float64
-		want         float64
-	}{
-		{"zero", 0.0, afftdnMinNoiseReductionWhiteFallback},
-		{"negative clamps to zero", -10.0, afftdnMinNoiseReductionWhiteFallback},
-		{"threshold", afftdnCustomMinSeparationDB, 12.0},
-		{"above threshold", afftdnCustomMinSeparationDB * 2, 12.0},
-		{"midpoint", afftdnCustomMinSeparationDB / 2, (afftdnMinNoiseReductionWhiteFallback + 12.0) / 2},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := scaleAfftdnNoiseReductionForSeparation(tt.separationDB)
-			const epsilon = 1e-9
-			if math.Abs(got-tt.want) > epsilon {
-				t.Errorf("scaleAfftdnNoiseReductionForSeparation(%.2f) = %.4f, want %.4f", tt.separationDB, got, tt.want)
-			}
-		})
-	}
 }
 
 // TestBuildAfftdnBandNoise covers the bn mean-subtraction and clip maths.
