@@ -1,14 +1,13 @@
-# Jive Vocals demo tape. Record with `just record`.
-
-Output .demo.mp4
+# Terminal demo for Jive Vocals (recorded with ntrecord via `just record`)
+Output /tmp/jive-vocals-demo.mp4
 
 Require jive-vocals
 
 Set Shell "/bin/sh"
-Set Columns 116
-Set Rows 32
 Set FontFamily "Fira Code"
 Set FontSize 14
+Set Columns 116
+Set Rows 32
 Set Padding 16
 Set Framerate 8
 Set TypingSpeed 40ms

@@ -12,7 +12,7 @@ ep := "85"
 presenters := "mark martin popey"
 
 # Episodes processed by the `*-all` recipes
-episodes_list := "68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85"
+episodes_list := "68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 89"
 
 # Set diagnostics=1 (any non-empty value) to add --diagnostics: emit the .jsonl
 # sidecars + before/after spectrogram PNGs. Off by default. Works on every
@@ -20,15 +20,6 @@ episodes_list := "68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85"
 # `just ep=82 diagnostics=1 process-presenters`.
 diagnostics := ""
 diag := if diagnostics == "" { "" } else { "--diagnostics" }
-
-# Run the expensive integration tests (decode testdata/ audio + race detector;
-# excluded from `just test`). Needs the gitignored testdata/ audio present.
-test-integration:
-    go test -tags integration -race ./cmd/jive-vocals/ ./internal/processor/
-
-# End-to-end spectrogram validation (runs the binary: gating, .md links, FLAC bit-exact)
-validate-spectrograms:
-    testdata/validation-0.3.1-vs-0.5.x/bin/spectrogram-validate.sh
 
 # Analyse one presenter for the current episode
 _analyse-one presenter:
@@ -40,16 +31,16 @@ _process-one presenter:
     @./jive-vocals --debug {{ diag }} {{ testdata }}/LMP-{{ ep }}-{{ presenter }}.flac
 
 # Analyse Mark's audio for the current episode
-analyse-mark: (_analyse-one "mark")
+analyse-mark: fetch-corpus (_analyse-one "mark")
 
 # Analyse Martin's audio for the current episode
-analyse-martin: (_analyse-one "martin")
+analyse-martin: fetch-corpus (_analyse-one "martin")
 
 # Analyse popey's audio for the current episode
-analyse-popey: (_analyse-one "popey")
+analyse-popey: fetch-corpus (_analyse-one "popey")
 
 # Analyse all presenters for the current episode in one operation
-analyse-presenters:
+analyse-presenters: fetch-corpus
     #!/usr/bin/env bash
     set -euo pipefail
     files=()
@@ -65,7 +56,7 @@ analyse-presenters:
     ./jive-vocals -a {{ diag }} "${files[@]}"
 
 # Analyse all presenters for every episode in batch mode
-analyse-all:
+analyse-all: fetch-corpus
     #!/usr/bin/env bash
     set -euo pipefail
     files=()
@@ -87,16 +78,16 @@ analyse-all:
     ./jive-vocals -a {{ diag }} "${files[@]}"
 
 # Process Mark's audio for the current episode
-process-mark: (_process-one "mark")
+process-mark: fetch-corpus (_process-one "mark")
 
 # Process Martin's audio for the current episode
-process-martin: (_process-one "martin")
+process-martin: fetch-corpus (_process-one "martin")
 
 # Process popey's audio for the current episode
-process-popey: (_process-one "popey")
+process-popey: fetch-corpus (_process-one "popey")
 
 # Process all presenters for the current episode in one operation
-process-presenters:
+process-presenters: fetch-corpus
     #!/usr/bin/env bash
     set -euo pipefail
     rm -f {{ testdata }}/LMP-{{ ep }}-*-processed.*
@@ -113,7 +104,7 @@ process-presenters:
     ./jive-vocals --debug {{ diag }} "${files[@]}"
 
 # Process all presenters for every episode in batch mode
-process-all:
+process-all: fetch-corpus
     #!/usr/bin/env bash
     set -euo pipefail
     files=()
@@ -135,7 +126,7 @@ process-all:
     ./jive-vocals --debug {{ diag }} "${files[@]}"
 
 # Run the whole corpus through one binary version, collect artefacts for A/B analysis
-process-corpus ver="":
+process-corpus ver="": fetch-corpus
     #!/usr/bin/env bash
     set -euo pipefail
     # Collects artefacts into testdata/corpus-<label>/out/ for later LLM A/B analysis.
@@ -217,6 +208,7 @@ process-corpus ver="":
     for f in \
         {{ testdata }}/LMP-{68..85}-{mark,martin,popey}.flac \
         {{ testdata }}/LMP-81s-{mark,martin,popey}.flac \
+        {{ testdata }}/LMP-89-{mark,martin,popey}.flac \
         {{ testdata }}/TT-202-{anna,marius,patrick}.flac \
         {{ testdata }}/TT-203-{marius,patrick}.flac \
         {{ testdata }}/BF-08-stephen.flac; do
