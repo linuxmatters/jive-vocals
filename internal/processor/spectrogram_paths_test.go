@@ -34,7 +34,7 @@ func assertImages(t *testing.T, got []SpectrogramImage, stemBase string, want []
 		if img.Path != wantPath {
 			t.Errorf("image %d: got path %q, want %q", i, img.Path, wantPath)
 		}
-		if strings.ContainsRune(img.Path, '/') {
+		if strings.ContainsAny(img.Path, "/\\") {
 			t.Errorf("image %d: path %q is not relative (contains a separator)", i, img.Path)
 		}
 	}

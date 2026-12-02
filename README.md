@@ -1,20 +1,95 @@
-# Jive Vocals 🗣️
+<!-- tailor:social-header:start -->
+<p align="center">
+  <a href="https://linuxmatters.sh/jive/vocals/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/hero-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/hero-light.svg" alt="Jive Vocals"></picture></a>
+</p>
+<!-- tailor:social-header:end -->
+
+<!-- tailor:social-links:start -->
+<p align="center">
+  <a href="https://bsky.app/profile/wimpys.world"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/link-bluesky-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/link-bluesky-light.svg" alt="Bluesky"></picture></a>
+  <a href="https://wimpysworld.social/@martin"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/link-mastodon-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/link-mastodon-light.svg" alt="Mastodon"></picture></a>
+  <a href="https://linkedin.com/in/martinwimpress"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/link-linkedin-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/link-linkedin-light.svg" alt="LinkedIn"></picture></a>
+</p>
+<!-- tailor:social-links:end -->
+
+<!-- tailor:social-community:start -->
+<p align="center">
+  <a href="https://t.me/joinchat/Plfd07auVLayNLBD"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/community-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/community-light.svg" alt="Telegram community"></picture></a>
+</p>
+<!-- tailor:social-community:end -->
 
 > Formerly known as Jivetalking.
 
 Raw microphone recordings into broadcast-ready audio in one command. No configuration, and no surprises.
 
+Your files emerge at -16 LUFS / -1 dBTP, the loudness standard for spoken-word podcasts, with room rumble, background hiss, clicks, and harsh sibilance sorted automatically. Multiple files process in parallel, each with its own TUI progress row. Everything needed is embedded in the binary. This is not how audio tools usually work, and that is rather the point.
+
+Website: [linuxmatters.sh/jive/vocals](https://linuxmatters.sh/jive/vocals/)
+
+## Features
+
+- **Adaptive four-pass pipeline**: analyses each recording before setting compressor thresholds, noise reduction, speech gate, and de-esser parameters.
+- **Automatic spoken-word clean-up**: removes room rumble, background hiss, clicks, and harsh sibilance without manual tuning.
+- **Broadcast loudness normalisation**: outputs matched `-16 LUFS` / `-1 dBTP` masters for spoken-word podcasts.
+- **Parallel multi-presenter processing**: processes multiple files at once with live terminal progress, filter status panels, and Recording and Processed star ratings.
+- **Empirical Markdown reports**: writes every measurement and adapted filter setting beside each output file.
+- **Analysis-only and diagnostics modes**: check recordings before committing to a take (`-a`), or emit before/after spectrograms and interval sidecars (`--diagnostics`).
+- **Self-contained binary**: embeds static FFmpeg libraries with zero runtime dependencies for Linux (`amd64`, `arm64`), macOS (`x86_64`, Apple Silicon), and Windows (`amd64`).
+
+<!-- tailor:social-stats:start -->
+<p align="center">
+  <a href="https://github.com/linuxmatters/jive-vocals/pulse"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/stats-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/stats-light.svg" alt="Jive Vocals statistics"></picture></a>
+</p>
+<!-- tailor:social-stats:end -->
+
+## Install
+
+First-party signed package repositories are published for Linux, macOS, and Windows through [wimpys.world](https://wimpys.world/). Choose your platform below for setup instructions and automatic updates.
+
+<!-- tailor:social-packages:start -->
+<p align="center">
+  <a href="https://apt.wimpys.world/#jive-vocals"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/pkg-apt-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/pkg-apt-light.svg" alt="Debian and Ubuntu"></picture></a>
+  <a href="https://rpm.wimpys.world/#jive-vocals"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/pkg-rpm-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/pkg-rpm-light.svg" alt="Fedora and openSUSE"></picture></a>
+  <a href="https://pkg.wimpys.world/#jive-vocals"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/pkg-pkg-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/pkg-pkg-light.svg" alt="Arch Linux"></picture></a>
+  <br>
+  <a href="https://brew.wimpys.world/#jive-vocals"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/pkg-brew-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/pkg-brew-light.svg" alt="macOS (Homebrew)"></picture></a>
+  <a href="https://scoop.wimpys.world/#jive-vocals"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/pkg-scoop-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/pkg-scoop-light.svg" alt="Windows (Scoop)"></picture></a>
+  <a href="https://nix.wimpys.world/#jive-vocals"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/pkg-nix-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/pkg-nix-light.svg" alt="Nix and NixOS"></picture></a>
+</p>
+<!-- tailor:social-packages:end -->
+
+The Linux packages and binaries need glibc 2.39 or later, for example Ubuntu 24.04, Debian 13, or Fedora 40.
+
+<details>
+<summary><strong>Any platform (<code>bin</code>)</strong> - install and update the release binary directly</summary>
+
+[bin](https://github.com/marcosnils/bin) installs and updates the release binary:
+
+```shell
+bin install github.com/linuxmatters/jive-vocals
+```
+
+</details>
+
+<!-- tailor:social-sponsors:start -->
+<p align="center">
+  <a href="https://github.com/sponsors/flexiondotorg"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/sponsors-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/sponsors-light.svg" alt="Jive Vocals sponsors"></picture></a>
+</p>
+<!-- tailor:social-sponsors:end -->
+
+## Quick start
+
+Process one or more presenter recordings in a single command:
+
 ```bash
 jive-vocals LMP-81s-mark.flac LMP-81s-martin.flac LMP-81s-popey.flac
 ```
 
-Your files emerge at -16 LUFS / -1 dBTP, the loudness standard for spoken-word podcasts, with room rumble, background hiss, clicks, and harsh sibilance sorted automatically. Multiple files process in parallel, each with its own TUI progress row. Everything needed is embedded in the binary. This is not how audio tools usually work, and that is rather the point.
-
-## Example Output
-
-<div align="center"><img alt="Jive Vocals Demo" src=".github/jive-vocals.gif" width="620" /></div>
-
----
+<!-- tailor:social-demo:start -->
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/demo-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/demo-light.svg" alt="Jive Vocals demo"></picture>
+</p>
+<!-- tailor:social-demo:end -->
 
 ## The Typical Workflow
 
@@ -25,46 +100,6 @@ Your files emerge at -16 LUFS / -1 dBTP, the loudness standard for spoken-word p
 Each presenter records a separate FLAC file. Jive Vocals processes the files to
 matched -16 LUFS levels. Import them into Audacity to trim and edit, then export
 the finished episode.
-
----
-
-## Installation
-
-Single binary. Zero external dependencies. FFmpeg is embedded via ffmpeg-statigo.
-
-### bin (Recommended)
-
-Install with [bin](https://github.com/marcosnils/bin), a GitHub-aware binary manager:
-
-```bash
-bin install github.com/linuxmatters/jive-vocals
-```
-
-This picks the correct platform and architecture, drops the binary into `~/.local/bin/`, and handles updates via `bin update`. No root required, no path wrangling.
-
-### Manual Download
-
-Fetch from the [releases page](https://github.com/linuxmatters/jive-vocals/releases):
-
-```bash
-# Linux amd64
-chmod +x jive-vocals-linux-amd64
-mv jive-vocals-linux-amd64 ~/.local/bin/jive-vocals
-
-# Linux arm64
-chmod +x jive-vocals-linux-arm64
-mv jive-vocals-linux-arm64 ~/.local/bin/jive-vocals
-
-# macOS Intel
-chmod +x jive-vocals-darwin-amd64
-mv jive-vocals-darwin-amd64 ~/.local/bin/jive-vocals
-
-# macOS Apple Silicon
-chmod +x jive-vocals-darwin-arm64
-mv jive-vocals-darwin-arm64 ~/.local/bin/jive-vocals
-```
-
----
 
 ## The Four-Pass Pipeline
 
@@ -89,54 +124,13 @@ The Pass 2 filter chain has each stage hand the next a cleaner signal:
 
 For the full walkthrough, see **[docs/Pipeline.md](docs/Pipeline.md)**: what each stage does, why it sits where it does, how the adaptive tuning works, and how normalisation reaches -16 LUFS honestly, with a diagram.
 
----
-
 ## Quality Ratings
 
 When a file finishes, the completion box shows two star ratings: **Recording** (your source capture, the one that varies) and **Processed** (the output against the -16 LUFS target, almost always five stars). The pair tells the story: a two-star capture taken to a five-star master.
 
-```
-Jive Vocals 🗣️
-
-╭──────────────────────────────────────────╮
-│ Processing 3 files, 3 complete, 0 failed │
-╰──────────────────────────────────────────╯
-
- 🗸 LMP-83-mark-LUFS-16-processed.flac
-╭──────────────────────────────────────────╮
-│ Time        02:31  ·  ⚡ 19.0×           │
-│ Loudness    -35.2 → -16.1 LUFS  Δ +19.1  │
-│ True peak    -6.2 →  -1.7 ㏈TP  Δ  +4.5  │
-│ Dynamics     15.0 →  13.3 LU    Δ  -1.7  │
-│ Noise floor < -96 ㏈                     │
-│ Recording   ★★★★☆  Great                 │
-│ Processed   ★★★★★  Excellent             │
-╰──────────────────────────────────────────╯
- 🗸 LMP-83-martin-LUFS-16-processed.flac
-╭──────────────────────────────────────────╮
-│ Time        02:38  ·  ⚡ 18.1×           │
-│ Loudness    -27.8 → -16.0 LUFS  Δ +11.8  │
-│ True peak    -4.5 →  -1.8 ㏈TP  Δ  +2.7  │
-│ Dynamics     14.7 →  12.0 LU    Δ  -2.7  │
-│ Noise floor -91 ㏈                       │
-│ Recording   ★★★★☆  Great                 │
-│ Processed   ★★★★★  Excellent             │
-╰──────────────────────────────────────────╯
- 🗸 LMP-83-popey-LUFS-16-processed.flac
-╭──────────────────────────────────────────╮
-│ Time        02:43  ·  ⚡ 17.6×           │
-│ Loudness    -29.8 → -16.0 LUFS  Δ +13.8  │
-│ True peak    -0.1 →  -1.3 ㏈TP  Δ  -1.2  │
-│ Dynamics     12.3 →   8.9 LU    Δ  -3.4  │
-│ Noise floor -86 ㏈                       │
-│ Recording   ★★☆☆☆  Fair                  │
-│ Processed   ★★★★★  Excellent             │
-╰──────────────────────────────────────────╯
-```
+[![Jive Vocals completion summary showing Recording and Processed quality star ratings](pages/quality-ratings.png)](pages/quality-ratings.png)
 
 See **[docs/Usage.md](docs/Usage.md#quality-ratings)** for the three axes behind the Recording score and what a low star is telling you to fix.
-
----
 
 ## Usage
 
@@ -188,8 +182,6 @@ Pass `--analysis-only` to run Pass 1 only. It writes `<input>-analysis.md` next 
 
 See **[docs/Usage.md](docs/Usage.md#analysis-only-mode)** for what the report covers and how to read the gain-advice thermometer.
 
----
-
 ## Development
 
 Requires Go, Nix, and a tolerance for CGO.
@@ -237,3 +229,25 @@ Review and approve `.envrc` through the usual direnv process, then reload the de
 - [Levelator Comparison](docs/Levelator-Comparison-And-Gap-Analysis.md): how Jive Vocals compares to The Levelator, with capabilities and gaps
 - [Spectral Metrics Reference](docs/Spectral-Metrics-Reference.md): how measurements drive adaptation
 - [Normalisation Tuning](docs/Normalisation-Tuning.md): why the loudnorm and limiter constants hold their corpus-derived values
+
+## Support and contributing
+
+Read [Support](SUPPORT.md) for help and [Contributing](CONTRIBUTING.md) before submitting a change.
+
+<!-- tailor:social-stars:start -->
+<p align="center">
+  <a href="https://github.com/linuxmatters/jive-vocals"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/stars-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/stars-light.svg" alt="Jive Vocals star history"></picture></a>
+</p>
+<!-- tailor:social-stars:end -->
+
+<!-- tailor:social-contributors:start -->
+<p align="center">
+  <a href="https://github.com/linuxmatters/jive-vocals/graphs/contributors"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/contributors-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/contributors-light.svg" alt="Jive Vocals contributors"></picture></a>
+</p>
+<!-- tailor:social-contributors:end -->
+
+<!-- tailor:social-footer:start -->
+<p align="center">
+  <a href="https://tailor.wimpys.world"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/footer-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/footer-light.svg" alt="Fitted by Tailor"></picture></a>
+</p>
+<!-- tailor:social-footer:end -->

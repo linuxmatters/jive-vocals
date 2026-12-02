@@ -1315,10 +1315,11 @@ func TestCalculateLinearModeTarget(t *testing.T) {
 	}
 }
 
-// refLimiterCeiling and refPreGain are verbatim copies of the arithmetic the
-// former calculateLimiterCeiling and calculatePreGain carried. They are the
-// reference oracle for TestDeriveLimiterAndPreGainEquivalence, so the grid keeps
-// proving bit-identity after the production helpers were merged and deleted.
+// refLimiterCeiling and refPreGain are reference oracles for
+// TestDeriveLimiterAndPreGainEquivalence: refPreGain mirrors the former
+// calculatePreGain arithmetic verbatim, and refLimiterCeiling adds the 0 dBFS
+// upper clamp (high-clamp behaviour is pinned directly in
+// TestDeriveLimiterAndPreGainPinned and TestApplyNormalisationHotInputHighCeilingClamp).
 func refLimiterCeiling(measuredI, measuredTP, targetI, targetTP float64) (ceiling float64, needed, clamped bool) {
 	gainRequired := targetI - measuredI
 	projectedTP := measuredTP + gainRequired
@@ -1329,6 +1330,10 @@ func refLimiterCeiling(measuredI, measuredTP, targetI, targetTP float64) (ceilin
 	if ceiling < minLimiterCeilingDB {
 		ceiling = minLimiterCeilingDB
 		clamped = true
+	}
+	// alimiter limit max is 1.0 (0 dBFS): clamp down, not flagged as clamped.
+	if ceiling > maxLimiterCeilingDB {
+		ceiling = maxLimiterCeilingDB
 	}
 	return ceiling, true, clamped
 }
@@ -1355,8 +1360,8 @@ func refPreGain(measuredI, targetI, targetTP float64) (preGainDB, reDerivedCeili
 // helper zeroes the pre-gain pair (the old helpers leaked it), so the oracle
 // composition below applies the same zeroing.
 func TestDeriveLimiterAndPreGainEquivalence(t *testing.T) {
-	measuredIs := []float64{-55.0, -43.2, -40.0, -36.6, -33.5, -24.9, -20.0, -16.0, -12.0}
-	measuredTPs := []float64{-30.0, -20.0, -18.6, -15.0, -10.0, -6.0, -5.0, -3.0, -1.0}
+	measuredIs := []float64{-55.0, -43.2, -40.0, -36.6, -33.5, -24.9, -20.0, -16.0, -12.0, -8.0}
+	measuredTPs := []float64{-30.0, -20.0, -18.6, -15.0, -10.0, -6.0, -5.0, -3.0, -1.0, 6.0}
 	targetIs := []float64{-16.0, -14.0}
 	targetTPs := []float64{-2.0, -1.5, -1.0}
 
@@ -1420,6 +1425,22 @@ func TestDeriveLimiterAndPreGainPinned(t *testing.T) {
 			mI:   -36.6, mTP: -15.0, tI: -16.0, tTP: -2.0,
 			// gain 20.6, projectedTP 5.6 > -2.0, ceiling -22.6 (above -24.0), idealCeiling -22.6 >= -24.0
 			want: limiterDerivation{ceiling: -22.6, needed: true},
+		},
+		{
+			// Regression: hot, high-crest file (filtered I > -15 LUFS with TP > 0 dBTP).
+			// Unclamped ceiling +3.0 dBTP -> alimiter limit 1.41 > 1.0 -> AVERROR(ERANGE)
+			// "Numerical result out of range" from AVFilterGraphParsePtr in Pass 3.
+			name: "hot file - ceiling clamped to alimiter maximum (0 dBFS), not flagged clamped",
+			mI:   -12.0, mTP: 4.0, tI: -16.0, tTP: -1.0,
+			// gain -4.0 (attenuation), projectedTP 0.0 > -1.0 -> needed
+			// ceiling -1.0 - (-4.0) = +3.0 > maxLimiterCeilingDB -> 0.0; no pre-gain, clamped=false
+			want: limiterDerivation{ceiling: maxLimiterCeilingDB, needed: true},
+		},
+		{
+			name: "high clamp boundary - ceiling exactly 0 dBFS, unchanged",
+			mI:   -15.0, mTP: 1.0, tI: -16.0, tTP: -1.0,
+			// gain -1.0, projectedTP 0.0 > -1.0 -> needed, ceiling -1.0 - (-1.0) = 0.0 (== max)
+			want: limiterDerivation{ceiling: 0.0, needed: true},
 		},
 	}
 
@@ -2504,6 +2525,178 @@ func TestLoudnormPrefixAndFilterSpecParityRepresentativeCases(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestPlanLimiterForLoudnormHotFilePrefixWithinAlimiterRange is the regression
+// for the Pass 3 failure "failed to parse filter graph: averror -34: Numerical
+// result out of range". A hot, high-crest Pass 2 output (I > -15 LUFS with TP >
+// 0 dBTP) used to derive a ceiling above 0 dBFS, emitting alimiter limit > 1.0,
+// which FFmpeg rejects with AVERROR(ERANGE) (the option's range is 0.0625..1.0).
+// The prefix must now carry limit=1.000000 exactly, with no volume pre-gain.
+func TestPlanLimiterForLoudnormHotFilePrefixWithinAlimiterRange(t *testing.T) {
+	config := defaultNormalisationTestConfig()
+	config.Loudnorm.TargetI = -16.0
+	config.Loudnorm.TargetTP = -1.0
+
+	tests := []struct {
+		name     string
+		outputI  float64
+		outputTP float64
+	}{
+		// Near the reproduction point (filtered I just above -15 LUFS, TP just above 0 dBTP -> limit≈1.01).
+		{name: "just over 0 dBFS ceiling", outputI: -14.9, outputTP: 0.4},
+		{name: "well over 0 dBFS ceiling", outputI: -8.0, outputTP: 8.0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			output := &OutputMeasurements{
+				Loudness: OutputLoudnessMetrics{OutputI: tt.outputI, OutputTP: tt.outputTP},
+			}
+			plan := planLimiterForLoudnorm(output, config)
+
+			if !plan.needed {
+				t.Fatalf("limiter should be needed (projected TP %.2f > target %.2f)",
+					tt.outputTP+(config.Loudnorm.TargetI-tt.outputI), config.Loudnorm.TargetTP)
+			}
+			if plan.clamped {
+				t.Errorf("high clamp must not set clamped (pre-gain path is low-clamp only)")
+			}
+			if plan.preGainDB != 0 {
+				t.Errorf("preGainDB = %v, want 0", plan.preGainDB)
+			}
+			if plan.ceilingDB != maxLimiterCeilingDB {
+				t.Errorf("ceilingDB = %v, want %v", plan.ceilingDB, maxLimiterCeilingDB)
+			}
+			if !strings.Contains(plan.pass3Prefix, "alimiter=limit=1.000000:") {
+				t.Errorf("pass3Prefix must carry alimiter limit=1.000000, got %q", plan.pass3Prefix)
+			}
+			if strings.Contains(plan.pass3Prefix, "volume=") {
+				t.Errorf("pass3Prefix must not carry a volume pre-gain, got %q", plan.pass3Prefix)
+			}
+		})
+	}
+}
+
+// TestApplyNormalisationHotInputHighCeilingClamp exercises the real FFmpeg Pass
+// 3/4 pipeline end to end on a synthetic hot, high-crest WAV (I > -15 LUFS and
+// TP > 0 dBTP). Before maxLimiterCeilingDB clamped the derived ceiling to 0 dBFS,
+// Pass 3 emitted alimiter limit > 1.0 and AVFilterGraphParsePtr failed with
+// AVERROR(ERANGE).
+func TestApplyNormalisationHotInputHighCeilingClamp(t *testing.T) {
+	t.Parallel()
+
+	const (
+		sampleRate   = 44100
+		durationSecs = 4.0
+		toneFreq     = 1000.0
+	)
+
+	// Two-level 4s tone gives non-zero LRA (> 3s short-term window) so FFmpeg
+	// loudnorm stays eligible for linear mode, while integrated loudness stays
+	// above -15 LUFS.
+	totalSamples := int(durationSecs * sampleRate)
+	samples := make([]int16, totalSamples)
+	hotAmp := math.Pow(10.0, -11.5/20.0)
+	midAmp := math.Pow(10.0, -16.5/20.0)
+	maxInt16 := float64(math.MaxInt16)
+	half := totalSamples / 2
+	for i := range totalSamples {
+		amp := hotAmp
+		if i >= half {
+			amp = midAmp
+		}
+		phase := 2.0 * math.Pi * toneFreq * float64(i) / sampleRate
+		samples[i] = int16(amp * math.Sin(phase) * maxInt16)
+	}
+	// Inject one 8-sample full-scale phase-reversed transient so 4x-oversampled
+	// true peak exceeds 0 dBTP without skewing integrated loudness.
+	burst := []int16{math.MaxInt16, -math.MaxInt16, math.MaxInt16, -math.MaxInt16, -math.MaxInt16, math.MaxInt16, -math.MaxInt16, math.MaxInt16}
+	copy(samples[sampleRate:], burst)
+
+	testFile := filepath.Join(t.TempDir(), "hot-high-crest.wav")
+	f, err := os.Create(testFile)
+	if err != nil {
+		t.Fatalf("create synthetic hot WAV: %v", err)
+	}
+	if err := writeWAV(f, samples, sampleRate); err != nil {
+		_ = f.Close()
+		t.Fatalf("write synthetic hot WAV: %v", err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatalf("close synthetic hot WAV: %v", err)
+	}
+
+	config := defaultNormalisationTestConfig()
+	config.Loudnorm.Enabled = true
+	config.Loudnorm.TargetI = -16.0
+	config.Loudnorm.TargetTP = -1.0
+
+	// Measure the synthetic input with real FFmpeg loudnorm so Pass 2 output
+	// measurements match the audio and genuinely trigger the high-ceiling clamp.
+	baseline, err := measureWithLoudnorm(context.Background(), testFile, config, "", nil, defaultLoudnormDeps())
+	if err != nil {
+		t.Fatalf("baseline measureWithLoudnorm() error = %v", err)
+	}
+	if baseline.InputI <= config.Loudnorm.TargetI-config.Loudnorm.TargetTP {
+		t.Fatalf("synthetic input I = %.2f LUFS, want > %.2f LUFS to trigger high clamp",
+			baseline.InputI, config.Loudnorm.TargetI-config.Loudnorm.TargetTP)
+	}
+	if baseline.InputTP <= 0.0 {
+		t.Fatalf("synthetic input TP = %.2f dBTP, want > 0.0 dBTP", baseline.InputTP)
+	}
+	if projectedTP := baseline.InputTP + (config.Loudnorm.TargetI - baseline.InputI); projectedTP <= config.Loudnorm.TargetTP {
+		t.Fatalf("synthetic input projected TP = %.2f dBTP, want > %.2f dBTP to require limiting",
+			projectedTP, config.Loudnorm.TargetTP)
+	}
+
+	pass2Output := &OutputMeasurements{
+		Loudness: OutputLoudnessMetrics{
+			OutputI:  baseline.InputI,
+			OutputTP: baseline.InputTP,
+		},
+	}
+
+	result, err := ApplyNormalisation(context.Background(), testFile, config, pass2Output, nil, nil, nil)
+	if err != nil {
+		t.Fatalf("ApplyNormalisation() error = %v", err)
+	}
+
+	if !result.LimiterEnabled {
+		t.Errorf("LimiterEnabled = false, want true")
+	}
+	if result.LimiterClamped {
+		t.Errorf("LimiterClamped = true, want false for high clamp")
+	}
+	if result.PreGainDB != 0 {
+		t.Errorf("PreGainDB = %.2f, want 0", result.PreGainDB)
+	}
+	if result.LimiterCeiling != maxLimiterCeilingDB {
+		t.Errorf("LimiterCeiling = %.2f dBTP, want %.2f dBTP", result.LimiterCeiling, maxLimiterCeilingDB)
+	}
+	if !strings.Contains(result.Pass3FilterPrefix, "alimiter=limit=1.000000:") {
+		t.Errorf("Pass3FilterPrefix = %q, want alimiter=limit=1.000000:", result.Pass3FilterPrefix)
+	}
+	if strings.Contains(result.Pass3FilterPrefix, "volume=") {
+		t.Errorf("Pass3FilterPrefix = %q, must not include volume pre-gain", result.Pass3FilterPrefix)
+	}
+	if result.LoudnormStats == nil {
+		t.Fatal("LoudnormStats = nil, want populated Pass 4 loudnorm stats")
+	}
+	if !strings.EqualFold(strings.TrimSpace(result.LoudnormStats.NormalizationType), "linear") {
+		t.Errorf("NormalizationType = %q, want linear", result.LoudnormStats.NormalizationType)
+	}
+	if result.ActualNormDynamic {
+		t.Errorf("ActualNormDynamic = true, want false")
+	}
+	if result.OutputTP > config.Loudnorm.TargetTP {
+		t.Errorf("OutputTP = %.2f dBTP, want <= %.2f dBTP", result.OutputTP, config.Loudnorm.TargetTP)
+	}
+	if !result.WithinTarget {
+		t.Errorf("WithinTarget = false (OutputLUFS = %.2f, EffectiveTargetI = %.2f)", result.OutputLUFS, result.EffectiveTargetI)
+	}
+	requireNoLoudnormTempFiles(t, testFile)
+	requireNoLoudnormStatsFiles(t, testFile)
 }
 
 func TestPlanLimiterForLoudnormMatchesInlineCalculation(t *testing.T) {

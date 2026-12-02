@@ -178,8 +178,12 @@ type NoiseReductionConfig struct {
 	// noise under speech that anlmdn and the gate do not reach. It replaced the
 	// former compand residual-suppression stage, which resolved to its gentlest
 	// 4 dB expansion on every stem and added floor pumping. Reduction is fixed
-	// (nr=12) and validated; not adaptively tuned, because the noisiest voice
-	// must be capped at ~12 to avoid warble.
+	// at nr=12 on well-separated files (the noisiest voice must be capped at
+	// ~12 to avoid warble); on the white-noise fallback path it ramps down
+	// toward afftdnMinNoiseReductionWhiteFallback as GateSeparationDB approaches
+	// 0, since flat-spectrum suppression at full depth strips real high-frequency
+	// signal on files where noise and speech are barely distinguishable (see
+	// scaleAfftdnNoiseReductionForSeparation).
 	AfftdnEnabled        bool    `json:"afftdn_enabled"`
 	AfftdnNoiseReduction float64 `json:"afftdn_noise_reduction_db"`
 	// AfftdnNoiseType selects afftdn's noise model: "w" (white, the default) or
@@ -437,7 +441,8 @@ func defaultNoiseReductionConfig() NoiseReductionConfig {
 		PatchSec:    noiseReductionProductionPatchSec,
 		ResearchSec: noiseReductionProductionResearchSec,
 		Smooth:      noiseReductionProductionSmooth,
-		// Fixed afftdn FFT denoise tail; nr is not adaptively tuned.
+		// Default afftdn FFT denoise tail; nr defaults to 12 dB (capped there to
+		// avoid warble) and scales down toward 6 dB on low-separation white fallback.
 		AfftdnEnabled:        true,
 		AfftdnNoiseReduction: 12,
 		AfftdnNoiseType:      "w",
@@ -760,8 +765,9 @@ func (cfg *EffectiveFilterConfig) buildBandlimitLowPassFilter() string {
 // afftdn replaced the former compand residual-suppression stage. Sweeps on the
 // noisiest corpus stem showed anlmdn → afftdn matches or beats anlmdn → compand
 // on under-speech noise while keeping gaps clean with less floor modulation. nr
-// is FIXED at 12: a per-presenter sweep showed the noisiest voice must be capped
-// at ~12 to avoid warble, so adaptive nr would be counter-productive.
+// is capped at 12 dB (a per-presenter sweep showed the noisiest voice must stay
+// at or below ~12 to avoid warble) and only scales down toward 6 dB on
+// low-separation white fallback.
 func (cfg *EffectiveFilterConfig) buildNoiseReductionFilter() string {
 	noiseReduction := cfg.NoiseReduction
 	if !noiseReduction.Enabled {
@@ -777,7 +783,7 @@ func (cfg *EffectiveFilterConfig) buildNoiseReductionFilter() string {
 	))
 
 	// afftdn FFT spectral denoise tail, validated on the noisiest corpus stem.
-	// Fixed nr=12 (not adaptive); the nf/tn/nt adaptations live in tuneNoiseReduction.
+	// Default nr=12 (max); nf/tn/nt and white-fallback nr scaling live in tuneNoiseReduction.
 	if spec := noiseReduction.buildAfftdnFilter(); spec != "" {
 		filters = append(filters, spec)
 	}

@@ -22,11 +22,12 @@ func AdaptConfig(config *BaseFilterConfig, measurements *AudioMeasurements) (*Ef
 	// The rumble highpass is fixed (80 Hz, 12 dB/oct) from defaultRumbleHighPassConfig; no tuning step.
 	tuneBandlimitLowPass(effectiveConfig, diagnostics, measurements) // Unconditional 20.5 kHz band-limit
 
-	// NoiseReduction (anlmdn + afftdn): anlmdn is fixed from spike validation and
-	// afftdn nr is fixed at 12 to avoid warble. afftdn has three adaptations: it is
+	// NoiseReduction (anlmdn + afftdn): anlmdn is fixed from spike validation.
+	// afftdn caps nr at 12 dB to avoid warble and adapts four behaviours: it is
 	// dropped on voice-activated captures; otherwise its nf tracks the measured
-	// noise floor with track_noise off; and on a trustworthy room-tone region it
-	// runs a measured custom band-noise shape instead of the flat white model.
+	// noise floor with track_noise off; on a trustworthy room-tone region it runs
+	// a measured custom band-noise shape instead of the flat white model; and on
+	// low-separation white fallback it ramps nr down toward 6 dB.
 	tuneNoiseReduction(effectiveConfig, diagnostics, measurements)
 
 	tuneSpeechGate(effectiveConfig, diagnostics, measurements) // Soft expander gate cleaning inter-speech gaps
@@ -62,6 +63,38 @@ const (
 	// broadband, so a measured shape risks over-fitting tonal peaks.
 	afftdnCustomMinFlatness = 0.45
 )
+
+// afftdnMinNoiseReductionWhiteFallback is the nr floor used on the white-noise
+// fallback path (nt=w) when GateSeparationDB is near zero. afftdn's flat noise
+// model assumes equal noise energy at every frequency; real high-frequency
+// content naturally carries less speech energy than low/mid, so under that
+// assumption a fixed nr=12 subtracts real high-frequency signal along with
+// noise, far more at high frequencies than low (issue #155: measured -0.3 dB
+// at 80-250 Hz vs -7.9 dB at 9-12 kHz on a 0.88 dB-separation file). Below
+// afftdnCustomMinSeparationDB the room tone is already too speech-contaminated
+// to trust for the custom band-noise shape; in that same low-confidence band,
+// full-strength flat-white suppression does more harm than good, so nr ramps
+// down toward this floor as separation approaches 0.
+const afftdnMinNoiseReductionWhiteFallback = 6.0
+
+// scaleAfftdnNoiseReductionForSeparation ramps afftdn's nr linearly between
+// afftdnMinNoiseReductionWhiteFallback (at 0 dB separation) and the default 12
+// (at afftdnCustomMinSeparationDB and above) on the white-noise fallback path,
+// rounded to 1 decimal place. Non-finite separation (NaN/Inf) or values at or
+// above afftdnCustomMinSeparationDB return the unmodified 12, so well-separated
+// files see no change in behaviour.
+func scaleAfftdnNoiseReductionForSeparation(separationDB float64) float64 {
+	const fullNR = 12.0
+	if !isFinite(separationDB) || separationDB >= afftdnCustomMinSeparationDB {
+		return fullNR
+	}
+	if separationDB < 0 {
+		separationDB = 0
+	}
+	t := separationDB / afftdnCustomMinSeparationDB
+	nr := afftdnMinNoiseReductionWhiteFallback + t*(fullNR-afftdnMinNoiseReductionWhiteFallback)
+	return math.Round(nr*10) / 10
+}
 
 // afftdnBandShapeClipDB bounds each emitted bn value; afftdn clips bn to
 // [-24, +24] dB internally, so the builder matches that range.
@@ -126,13 +159,14 @@ func useCustomAfftdnProfile(measurements *AudioMeasurements) bool {
 }
 
 // tuneNoiseReduction adapts the afftdn FFT denoise tail to Pass 1 measurements.
-// Three behaviours: drop afftdn on voice-activated captures (the gated capture
+// Four behaviours: drop afftdn on voice-activated captures (the gated capture
 // floor is already 0 dB silence, so spectral denoise has nothing useful to do and
 // only risks warble); otherwise pin afftdn's nf to the measured noise floor with
 // track_noise off so it holds a static floor rather than adapting frame to frame;
-// and on a trustworthy room-tone region (useCustomAfftdnProfile) swap the flat
-// white noise model for the measured custom band-noise shape. anlmdn and the fixed
-// afftdn nr are untouched.
+// on a trustworthy room-tone region (useCustomAfftdnProfile) swap the flat white
+// noise model for the measured custom band-noise shape; and on low-separation
+// white fallback with an elected SpeechProfile, scale nr down from its 12 dB
+// default toward 6 dB (scaleAfftdnNoiseReductionForSeparation). anlmdn stays fixed.
 func tuneNoiseReduction(config *EffectiveFilterConfig, diagnostics *AdaptiveDiagnostics, measurements *AudioMeasurements) {
 	if measurements.Noise.VoiceActivated {
 		config.NoiseReduction.AfftdnEnabled = false
@@ -170,6 +204,13 @@ func tuneNoiseReduction(config *EffectiveFilterConfig, diagnostics *AdaptiveDiag
 			config.NoiseReduction.AfftdnNoiseType = "custom"
 			config.NoiseReduction.AfftdnBandNoise = bn
 		}
+	}
+	// GateSeparationDB degrades to a non-informative value when no SpeechProfile
+	// was elected (deriveGateStatistics' documented "no profile" case), so only
+	// scale nr down on the white path when there is a real profile behind the
+	// separation number.
+	if config.NoiseReduction.AfftdnNoiseType == "w" && measurements.Regions.SpeechProfile != nil {
+		config.NoiseReduction.AfftdnNoiseReduction = scaleAfftdnNoiseReductionForSeparation(measurements.Regions.GateSeparationDB)
 	}
 	if diagnostics != nil {
 		diagnostics.AfftdnNoiseType = config.NoiseReduction.AfftdnNoiseType
