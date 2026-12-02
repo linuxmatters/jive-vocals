@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/linuxmatters/jive-vocals/internal/audio"
 )
@@ -32,8 +33,9 @@ func TestGenerateLUFSOutputPath(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			got := generateLUFSOutputPath(tc.input, 16)
-			if got != tc.want {
-				t.Errorf("generateLUFSOutputPath(%q, 16) = %q, want %q", tc.input, got, tc.want)
+			want := filepath.FromSlash(tc.want)
+			if got != want {
+				t.Errorf("generateLUFSOutputPath(%q, 16) = %q, want %q", tc.input, got, want)
 			}
 		})
 	}
@@ -252,6 +254,92 @@ func TestPublishOutputWrapsRenameError(t *testing.T) {
 	if !strings.Contains(err.Error(), dst) {
 		t.Fatalf("publishOutput() error = %v, want destination path %q", err, dst)
 	}
+}
+
+func TestRenameWithRetry(t *testing.T) {
+	transientErr := errors.New("transient access denied")
+	fatalErr := errors.New("fatal invalid path")
+	isRetryable := func(err error) bool { return errors.Is(err, transientErr) }
+
+	t.Run("succeeds after transient failures", func(t *testing.T) {
+		var attempts int
+		var sleeps []time.Duration
+		err := renameWithRetry(
+			"src", "dst",
+			func(_, _ string) error {
+				attempts++
+				if attempts < 4 {
+					return transientErr
+				}
+				return nil
+			},
+			isRetryable,
+			func(d time.Duration) { sleeps = append(sleeps, d) },
+		)
+		if err != nil {
+			t.Fatalf("renameWithRetry() error = %v, want nil", err)
+		}
+		if attempts != 4 {
+			t.Errorf("attempts = %d, want 4", attempts)
+		}
+		wantSleeps := []time.Duration{
+			2 * time.Millisecond,
+			4 * time.Millisecond,
+			8 * time.Millisecond,
+		}
+		if !reflect.DeepEqual(sleeps, wantSleeps) {
+			t.Errorf("sleeps = %v, want %v", sleeps, wantSleeps)
+		}
+	})
+
+	t.Run("returns non-retryable error immediately", func(t *testing.T) {
+		var attempts int
+		var sleepCalls int
+		err := renameWithRetry(
+			"src", "dst",
+			func(_, _ string) error {
+				attempts++
+				return fatalErr
+			},
+			isRetryable,
+			func(time.Duration) { sleepCalls++ },
+		)
+		if !errors.Is(err, fatalErr) {
+			t.Fatalf("renameWithRetry() error = %v, want %v", err, fatalErr)
+		}
+		if attempts != 1 {
+			t.Errorf("attempts = %d, want 1", attempts)
+		}
+		if sleepCalls != 0 {
+			t.Errorf("sleepCalls = %d, want 0", sleepCalls)
+		}
+	})
+
+	t.Run("returns last error when attempts exhausted", func(t *testing.T) {
+		var attempts int
+		var sleeps []time.Duration
+		err := renameWithRetry(
+			"src", "dst",
+			func(_, _ string) error {
+				attempts++
+				return transientErr
+			},
+			isRetryable,
+			func(d time.Duration) { sleeps = append(sleeps, d) },
+		)
+		if !errors.Is(err, transientErr) {
+			t.Fatalf("renameWithRetry() error = %v, want %v", err, transientErr)
+		}
+		if attempts != windowsRenameMaxAttempts {
+			t.Errorf("attempts = %d, want %d", attempts, windowsRenameMaxAttempts)
+		}
+		if len(sleeps) != windowsRenameMaxAttempts-1 {
+			t.Errorf("sleep count = %d, want %d", len(sleeps), windowsRenameMaxAttempts-1)
+		}
+		if got := sleeps[len(sleeps)-1]; got != windowsRenameMaxDelay {
+			t.Errorf("final sleep = %v, want cap %v", got, windowsRenameMaxDelay)
+		}
+	})
 }
 
 func TestEffectiveConfigFilterOrderIsolation(t *testing.T) {
@@ -674,8 +762,10 @@ func TestAnalyseOnlyDetailedTimings(t *testing.T) {
 	if result.AnalysisDuration <= 0 {
 		t.Errorf("AnalysisDuration = %s, want > 0", result.AnalysisDuration)
 	}
-	if result.AdaptationDuration <= 0 {
-		t.Errorf("AdaptationDuration = %s, want > 0", result.AdaptationDuration)
+	// AdaptConfig is pure in-memory arithmetic that can complete within a
+	// single monotonic timer tick on Windows, so 0s is valid.
+	if result.AdaptationDuration < 0 {
+		t.Errorf("AdaptationDuration = %s, want >= 0", result.AdaptationDuration)
 	}
 }
 

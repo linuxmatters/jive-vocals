@@ -604,9 +604,8 @@ func getFloatMetadata(metadata *ffmpeg.AVDictionary, key *ffmpeg.CStr) (float64,
 // decimal numbers far below this cap.
 func cStringNoCopy(ptr unsafe.Pointer) string {
 	const maxMetadataValueLen = 256
-	bytes := unsafe.Slice((*byte)(ptr), maxMetadataValueLen)
 	n := 0
-	for n < maxMetadataValueLen && bytes[n] != 0 {
+	for n < maxMetadataValueLen && *(*byte)(unsafe.Add(ptr, n)) != 0 {
 		n++
 	}
 	return unsafe.String((*byte)(ptr), n)

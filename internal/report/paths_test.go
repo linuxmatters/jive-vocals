@@ -1,6 +1,9 @@
 package report
 
-import "testing"
+import (
+	"path/filepath"
+	"testing"
+)
 
 func TestAnalysisReportPath(t *testing.T) {
 	cases := []struct {
@@ -16,8 +19,9 @@ func TestAnalysisReportPath(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := AnalysisReportPath(tc.in); got != tc.want {
-				t.Fatalf("AnalysisReportPath(%q) = %q, want %q", tc.in, got, tc.want)
+			want := filepath.FromSlash(tc.want)
+			if got := AnalysisReportPath(tc.in); got != want {
+				t.Fatalf("AnalysisReportPath(%q) = %q, want %q", tc.in, got, want)
 			}
 		})
 	}
@@ -33,10 +37,12 @@ func TestAnalysisReportPath_CollidingStemsDistinct(t *testing.T) {
 	if flac == wav {
 		t.Fatalf("colliding stems produced the same report path: %q", flac)
 	}
-	if flac != "/batch/foo-flac-analysis.md" {
-		t.Errorf("foo.flac report = %q, want /batch/foo-flac-analysis.md", flac)
+	wantFlac := filepath.FromSlash("/batch/foo-flac-analysis.md")
+	if flac != wantFlac {
+		t.Errorf("foo.flac report = %q, want %q", flac, wantFlac)
 	}
-	if wav != "/batch/foo-wav-analysis.md" {
-		t.Errorf("foo.wav report = %q, want /batch/foo-wav-analysis.md", wav)
+	wantWav := filepath.FromSlash("/batch/foo-wav-analysis.md")
+	if wav != wantWav {
+		t.Errorf("foo.wav report = %q, want %q", wav, wantWav)
 	}
 }

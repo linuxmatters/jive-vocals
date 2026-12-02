@@ -105,16 +105,59 @@ jobs:
           - os: darwin
             arch: arm64
             runner: macos-15
+          - os: windows
+            arch: amd64
+            runner: windows-2025
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
+    defaults:
+      run:
+        shell: bash
     steps:
+      - name: Preserve LF line endings
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: git config --global core.autocrlf input
       - uses: actions/checkout@v7
         with:
           submodules: recursive
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      - name: Capture Go binary directory
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: |
+          $goBin = Split-Path (Get-Command go).Source
+          "GO_BIN=$goBin" | Out-File -Append $env:GITHUB_ENV -Encoding utf8
+      - name: Set up MSYS2
+        if: matrix.os == 'windows'
+        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+        with:
+          msystem: UCRT64
+          update: true
+          cache: true
+          path-type: minimal
+          install: >-
+            mingw-w64-ucrt-x86_64-binutils
+            mingw-w64-ucrt-x86_64-gcc
+      - name: Configure Windows toolchain
+        if: matrix.os == 'windows'
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          ucrt_win="$(cygpath -w /ucrt64/bin)"
+          printf '%s\n%s\n' "$GO_BIN" "$ucrt_win" >> "$GITHUB_PATH"
+          CC="$(cygpath -m /ucrt64/bin/gcc.exe)"
+          CXX="$(cygpath -m /ucrt64/bin/g++.exe)"
+          printf 'CC=%s\nCXX=%s\n' "$CC" "$CXX" >> "$GITHUB_ENV"
+          go_bin="$(cygpath -u "$GO_BIN")"
+          PATH="/ucrt64/bin:$go_bin:$PATH"
+          export PATH CC CXX
+          go version
+          "$CC" --version
+          test "$("$CC" -dumpmachine)" = "x86_64-w64-mingw32"
       - name: Get ffmpeg-statigo submodule SHA
         id: ffmpeg-statigo
         run: echo "sha=$(git -C third_party/ffmpeg-statigo rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -125,13 +168,16 @@ jobs:
           key: ffmpeg-statigo-${{ matrix.os }}-${{ matrix.arch }}-${{ steps.ffmpeg-statigo.outputs.sha }}
       - name: Download ffmpeg-statigo libraries
         env:
+          CGO_ENABLED: "1"
           GITHUB_TOKEN: ${{ github.token }}
+          TARGET: ${{ matrix.os }}_${{ matrix.arch }}
         run: |
           cd third_party/ffmpeg-statigo
           go run ./cmd/download-lib
+          test -s "lib/${TARGET}/libffmpeg.a"
       - name: Test
         env:
-          CGO_ENABLED: 1
+          CGO_ENABLED: "1"
         run: go test ./...
 
   security:
@@ -162,7 +208,7 @@ jobs:
           output-file: govulncheck.sarif
 
       - name: Upload SARIF
-        uses: github/codeql-action/upload-sarif@v4.38.2
+        uses: github/codeql-action/upload-sarif@v4.39.5
         if: always()
         with:
           sarif_file: govulncheck.sarif
@@ -205,10 +251,20 @@ jobs:
           - os: darwin
             arch: arm64
             runner: macos-15
+          - os: windows
+            arch: amd64
+            runner: windows-2025
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
+    defaults:
+      run:
+        shell: bash
     steps:
+      - name: Preserve LF line endings
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: git config --global core.autocrlf input
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
@@ -216,6 +272,39 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+      - name: Capture Go binary directory
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: |
+          $goBin = Split-Path (Get-Command go).Source
+          "GO_BIN=$goBin" | Out-File -Append $env:GITHUB_ENV -Encoding utf8
+      - name: Set up MSYS2
+        if: matrix.os == 'windows'
+        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+        with:
+          msystem: UCRT64
+          update: true
+          cache: true
+          path-type: minimal
+          install: >-
+            mingw-w64-ucrt-x86_64-binutils
+            mingw-w64-ucrt-x86_64-gcc
+      - name: Configure Windows toolchain
+        if: matrix.os == 'windows'
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          ucrt_win="$(cygpath -w /ucrt64/bin)"
+          printf '%s\n%s\n' "$GO_BIN" "$ucrt_win" >> "$GITHUB_PATH"
+          CC="$(cygpath -m /ucrt64/bin/gcc.exe)"
+          CXX="$(cygpath -m /ucrt64/bin/g++.exe)"
+          printf 'CC=%s\nCXX=%s\n' "$CC" "$CXX" >> "$GITHUB_ENV"
+          go_bin="$(cygpath -u "$GO_BIN")"
+          PATH="/ucrt64/bin:$go_bin:$PATH"
+          export PATH CC CXX
+          go version
+          "$CC" --version
+          test "$("$CC" -dumpmachine)" = "x86_64-w64-mingw32"
       - name: Get ffmpeg-statigo submodule SHA
         id: ffmpeg-statigo
         run: echo "sha=$(git -C third_party/ffmpeg-statigo rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -226,26 +315,45 @@ jobs:
           key: ffmpeg-statigo-${{ matrix.os }}-${{ matrix.arch }}-${{ steps.ffmpeg-statigo.outputs.sha }}
       - name: Download ffmpeg-statigo libraries
         env:
+          CGO_ENABLED: "1"
           GITHUB_TOKEN: ${{ github.token }}
+          TARGET: ${{ matrix.os }}_${{ matrix.arch }}
         run: |
           cd third_party/ffmpeg-statigo
           go run ./cmd/download-lib
-      - name: Get version
-        id: version
-        run: |
-          VERSION=$(git describe --tags --always --dirty 2>/dev/null || echo "dev")
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Building jive-vocals $VERSION for ${{ matrix.os }}/${{ matrix.arch }}"
-      - name: Build binary
+          test -s "lib/${TARGET}/libffmpeg.a"
+      - name: Run GoReleaser
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: "v2.18.0"
+          args: release --clean ${{ startsWith(github.ref, 'refs/tags/') && '--skip=publish,announce' || '--snapshot' }} ${{ matrix.os != 'linux' && '--skip=nfpm' || '' }}
         env:
-          CGO_ENABLED: 1
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET: ${{ matrix.os }}_${{ matrix.arch }}
+      - name: Collect release files
         run: |
-          go build -ldflags="-X main.version=${{ steps.version.outputs.version }}" -o jive-vocals-${{ matrix.os }}-${{ matrix.arch }} ./cmd/jive-vocals
+          mkdir -p artifacts
+          jq -r '.[] | select(.type == "Linux Package" or (.type == "Binary" and (.name | test("-(linux|darwin|windows)-(amd64|arm64)(\\.exe)?$")))) | [(.path | gsub("\\\\"; "/")), .name] | @tsv' dist/artifacts.json |
+            tr -d '\r' |
+            while IFS=$'\t' read -r path name; do
+              cp "${path}" "artifacts/${name}"
+            done
+          ls -l artifacts
+      - name: Smoke test Windows binary
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: |
+          $env:PATH = 'C:\Windows\System32;C:\Windows'
+          & .\artifacts\jive-vocals-windows-amd64.exe --version
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
           name: jive-vocals-${{ matrix.os }}-${{ matrix.arch }}
-          path: jive-vocals-${{ matrix.os }}-${{ matrix.arch }}
+          path: artifacts/*
+          if-no-files-found: error
 
   release:
     name: Release 📦
@@ -258,58 +366,35 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Get version from tag
-        id: version
-        run: echo "version=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
-      - name: Generate changelog
-        id: changelog
-        run: |
-          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
-
-          if [ -n "$PREV_TAG" ]; then
-            echo "## Changes since $PREV_TAG" > CHANGELOG.md
-            git log "$PREV_TAG"..HEAD --pretty=format:"* %s (%h)" >> CHANGELOG.md
-          else
-            echo "## Initial Release" > CHANGELOG.md
-            git log --pretty=format:"* %s (%h)" >> CHANGELOG.md
-          fi
-
-          cat >> CHANGELOG.md << 'NOTES'
-
-          ## Installation
-
-          Download the appropriate binary for your platform below, make it executable, and move it to `~/.local/bin` (on PATH for most shells, no root required):
-
-          ```bash
-          # Linux (amd64)
-          chmod +x jive-vocals-linux-amd64
-          mkdir -p ~/.local/bin && mv jive-vocals-linux-amd64 ~/.local/bin/jive-vocals
-
-          # macOS (Apple Silicon)
-          chmod +x jive-vocals-darwin-arm64
-          mkdir -p ~/.local/bin && mv jive-vocals-darwin-arm64 ~/.local/bin/jive-vocals
-          ```
-
-          ## Checksums
-
-          SHA256 checksums are provided below for verification.
-          NOTES
-
-          cat CHANGELOG.md
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
       - name: Download all artifacts
         uses: actions/download-artifact@v8
         with:
           path: artifacts
           pattern: jive-vocals-*
-          merge-multiple: false
-      - name: Create release
-        uses: softprops/action-gh-release@v3
+          merge-multiple: true
+      - name: Run GoReleaser
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: "v2.18.0"
+          args: release --clean --skip=nfpm
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tag_name: ${{ steps.version.outputs.version }}
-          name: Jive Vocals ${{ steps.version.outputs.version }}
-          body_path: CHANGELOG.md
-          draft: false
-          prerelease: false
-          files: artifacts/jive-vocals-*/jive-vocals-*
+      - name: Move latest tag
+        if: ${{ !contains(github.ref_name, '-') }}
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          # Nix cannot see the tag, so record the version in a commit on top of it.
+          git checkout --detach "${RELEASE_TAG}^{commit}"
+          if [[ -f nix/package.nix ]]; then
+            printf '%s\n' "${RELEASE_TAG#v}" > nix/version
+            git add nix/version
+            git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --message "chore(nix): set the package version to ${RELEASE_TAG#v}"
+          fi
+          git tag --force latest HEAD
+          git push --force origin refs/tags/latest
