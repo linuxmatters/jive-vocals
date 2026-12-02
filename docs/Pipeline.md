@@ -157,12 +157,16 @@ above. In testing the measured colour removed more background on the noisier
 recordings (the torture case dropped about 7 dB of floor under speech) with no
 change to the voice and no warble, and never made any recording worse.
 
-**What is fixed:** The FFT reduction strength is pinned at 12 dB and is
-deliberately *not* adaptive: a per-voice sweep showed the noisiest voice has to be
-capped near 12 dB to avoid musical "warble" artefacts, so a stronger setting would
-do harm. The time-domain denoiser runs at a fixed, validated strength too. What
-adapts is the FFT stage's on/off decision, the noise floor it works against, and
-the measured noise colour it subtracts, all described above.
+**What is fixed and what backs off:** The FFT reduction strength defaults to a
+maximum of 12 dB and never goes higher: a per-voice sweep showed the noisiest
+voice has to be capped near 12 dB to avoid musical "warble" artefacts, so a
+stronger setting would do harm. When the stage falls back to the generic flat
+white model on a low-separation recording (where speech and background noise sit
+close together), the reduction strength scales down linearly toward 6 dB so flat
+suppression does not strip real high-frequency voice detail. The time-domain
+denoiser runs at a fixed, validated strength too. What adapts is the FFT stage's
+on/off decision, the noise floor it works against, the measured noise colour it
+subtracts, and this white-fallback depth backoff.
 
 ### speech_gate
 

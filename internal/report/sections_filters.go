@@ -99,7 +99,7 @@ func renderFilters(rec *processor.RunRecord) string {
 			{"Research (s)", formatMetric(f.NoiseReduction.ResearchSec, 4)},
 			{"Smooth (m)", formatMetric(f.NoiseReduction.Smooth, 0)},
 			{"afftdn enabled", boolCell(f.NoiseReduction.AfftdnEnabled)},
-			{"afftdn noise reduction (dB)", formatMetric(f.NoiseReduction.AfftdnNoiseReduction, 0)},
+			{"afftdn noise reduction (dB)", formatMetric(f.NoiseReduction.AfftdnNoiseReduction, 1)},
 			{"afftdn noise floor (dB)", afftdnNoiseFloorCell(f.NoiseReduction.AfftdnNoiseFloor)},
 			{"afftdn noise type", stringCell(f.NoiseReduction.AfftdnNoiseType)},
 			{"afftdn band noise", stringCell(f.NoiseReduction.AfftdnBandNoise)},

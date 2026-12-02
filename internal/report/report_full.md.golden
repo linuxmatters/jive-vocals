@@ -244,7 +244,7 @@ anlmdn Non-Local Means denoiser at the source rate, followed by an afftdn FFT sp
 | Research (s) | 0.0020 |
 | Smooth (m) | 3 |
 | afftdn enabled | yes |
-| afftdn noise reduction (dB) | 12 |
+| afftdn noise reduction (dB) | 12.0 |
 | afftdn noise floor (dB) | -47.56 |
 | afftdn noise type | w |
 | afftdn band noise | - |
