@@ -15,11 +15,16 @@ Go CLI tool for podcast audio preprocessing using embedded FFmpeg. Transforms ra
 
 - **Build binary:** `just build` (never use `go build` directly - requires CGO + version injection)
 - **Run tests:** `just test`
+- **Fetch R2 test fixtures:** `just fetch-testdata` (downloads and verifies the 3 short `LMP-81s-*` clips listed in `just/project/testdata.sha256` for `integrationtest` and `record`)
+- **Fetch full validation corpus:** `just fetch-corpus` (runs `fetch-testdata` then fetches the 63 full-length recordings listed in `just/project/corpus.sha256` for `testdata/justfile` corpus and A/B recipes)
+- **Run integration tests:** `just integrationtest` (builds, fetches demo fixtures, runs `go test -tags integration -race`, and runs end-to-end CLI processing and analysis-only smoke tests)
+- **Full-corpus A/B regression tests:** use the repository-local `corpus-ab-test` skill (`.agents/skills/corpus-ab-test/`, symlinked at `.claude/skills/corpus-ab-test`) with `just process-corpus` and `scripts/compare_corpus.go`
 - **Run linters:** `just lint` (read-only module, formatting, `golangci-lint`, `govulncheck`, `gocyclo`, and `actionlint` checks). Use `just lint correct` only when changes are intended.
 - Keep the versioned root binary build in `just/project/build.sh`, after the managed build. Keep setup explicitly invoked and outside quality commands.
 - **Clean artifacts:** `just clean`
 - **Install to ~/.local/bin:** `just install`
-- **VHS demo recording:** `just vhs`
+- **Terminal demo recording:** `just record` (fetches demo fixtures, captures `pages/quality-ratings.png` via `just screenshot-ratings`, and records `just/project/demo.tape` with `ntrecord` for all three `LMP-81s-*` clips)
+- **Quality ratings screenshot:** `just screenshot-ratings` (fetches demo fixtures and captures `pages/quality-ratings.png` via `just/project/quality-ratings.tape`)
 
 ## Architecture
 
@@ -139,7 +144,7 @@ Pass 4: volume (pre-gain, when clamped) → alimiter (levelling limiter, peak re
 - **Never use `testdata/` files in untagged Go tests.** An untagged `go test` must be hermetic: exercise pure functions, in-memory `RunRecord`s and fixtures, and registry/filter lookups that need no audio file. Do not add untagged tests that decode or process `testdata/` audio files - synthetically generated audio written to `t.TempDir()` (e.g. `generateTestAudio`) is permitted - and do not add `findProbeAudioFile`/`requireTestdata`-style helpers to them. Reasons:
   - **CI has no `testdata/`.** The audio files (`LMP-*.flac`, `fixture-5m.flac`) are gitignored, so any test that decodes or processes them fails or skips in CI.
   - **They are slow.** Pushing real audio through the pipeline (and rendering spectrograms) drove `cmd/jive-vocals`'s `go test` to ~130s; `go test` must stay fast.
-  - **Carve-out for `//go:build integration` tests.** A file tagged `//go:build integration` MAY decode `testdata/` audio and use fixture helpers such as `findPoolTestAudio` and `copyFixtureTo`. `just test` and CI run a plain `go test` (no `-tags integration`), so these files never compile there and they skip when `testdata/` is absent. The hermetic rule above governs every untagged test; the `integration` tag is the one exception.
+  - **Carve-out for `//go:build integration` tests.** A file tagged `//go:build integration` MAY decode `testdata/` audio and use fixture helpers such as `findPoolTestAudio` and `copyFixtureTo`. `just test` and CI run a plain `go test` (no `-tags integration`), so these files never compile there and they skip when `testdata/` is absent. Run them with `just integrationtest`, which fetches the `LMP-81s-*` fixtures via `just fetch-testdata` and also runs end-to-end CLI smoke tests. The hermetic rule above governs every untagged test; the `integration` tag is the one exception.
 - Audio-dependent checks belong in the gitignored manual validation harness under `testdata/validation-*/bin/` (shell scripts run by hand, e.g. `spectrogram-validate.sh`), never in the Go suite
 
 ## TUI message protocol

@@ -9,7 +9,7 @@ languages:
 
 repository:
   description: Raw microphone recordings into broadcast-ready audio in one command. No configuration, and no surprises 🗣️
-  homepage: https://linuxmatters.sh
+  homepage: https://linuxmatters.sh/jive/vocals/
   has_wiki: false
   has_discussions: false
   has_projects: false
@@ -39,6 +39,52 @@ repository:
     - podcast
     - pre-processor
     - youtube
+
+pages:
+  links:
+    website: https://linuxmatters.sh/jive/vocals/
+    bluesky: https://bsky.app/profile/wimpys.world
+    mastodon: "https://wimpysworld.social/@martin"
+    linkedin: https://linkedin.com/in/martinwimpress
+    discord: https://discord.com/invite/vUsydfP
+    telegram: https://t.me/joinchat/Plfd07auVLayNLBD
+    podcast: https://linuxmatters.sh
+    github_sponsors: https://github.com/sponsors/flexiondotorg
+
+social:
+  enabled: true
+  theme: dark
+  accent: "#feb81e"
+  og:
+    output: pages/og.png
+    include_preview: true
+    image: pages/demo-still.png
+  readme:
+    header: true
+    preferred_links:
+      - bluesky
+      - mastodon
+      - linkedin
+    community: telegram
+    packages:
+      - apt
+      - rpm
+      - pkg
+      - brew
+      - scoop
+      - nix
+    stats: true
+    star_history:
+      enabled: true
+      min_stars: 25
+      min_days: 30
+    sponsors: auto
+    contributors: true
+    demo: true
+    footer: true
+  live:
+    branch: social-assets
+    schedule: "0 4 * * *"
 
 labels:
   - name: bug

@@ -12,7 +12,7 @@ ep := "85"
 presenters := "mark martin popey"
 
 # Episodes processed by the `*-all` recipes
-episodes_list := "68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85"
+episodes_list := "68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 89"
 
 # Set diagnostics=1 (any non-empty value) to add --diagnostics: emit the .jsonl
 # sidecars + before/after spectrogram PNGs. Off by default. Works on every
@@ -20,15 +20,6 @@ episodes_list := "68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85"
 # `just ep=82 diagnostics=1 process-presenters`.
 diagnostics := ""
 diag := if diagnostics == "" { "" } else { "--diagnostics" }
-
-# Run the expensive integration tests (decode testdata/ audio + race detector;
-# excluded from `just test`). Needs the gitignored testdata/ audio present.
-test-integration:
-    go test -tags integration -race ./cmd/jive-vocals/ ./internal/processor/
-
-# End-to-end spectrogram validation (runs the binary: gating, .md links, FLAC bit-exact)
-validate-spectrograms:
-    testdata/validation-0.3.1-vs-0.5.x/bin/spectrogram-validate.sh
 
 # Analyse one presenter for the current episode
 _analyse-one presenter:
@@ -40,16 +31,16 @@ _process-one presenter:
     @./jive-vocals --debug {{ diag }} {{ testdata }}/LMP-{{ ep }}-{{ presenter }}.flac
 
 # Analyse Mark's audio for the current episode
-analyse-mark: (_analyse-one "mark")
+analyse-mark: fetch-corpus (_analyse-one "mark")
 
 # Analyse Martin's audio for the current episode
-analyse-martin: (_analyse-one "martin")
+analyse-martin: fetch-corpus (_analyse-one "martin")
 
 # Analyse popey's audio for the current episode
-analyse-popey: (_analyse-one "popey")
+analyse-popey: fetch-corpus (_analyse-one "popey")
 
 # Analyse all presenters for the current episode in one operation
-analyse-presenters:
+analyse-presenters: fetch-corpus
     #!/usr/bin/env bash
     set -euo pipefail
     files=()
@@ -65,7 +56,7 @@ analyse-presenters:
     ./jive-vocals -a {{ diag }} "${files[@]}"
 
 # Analyse all presenters for every episode in batch mode
-analyse-all:
+analyse-all: fetch-corpus
     #!/usr/bin/env bash
     set -euo pipefail
     files=()
@@ -87,16 +78,16 @@ analyse-all:
     ./jive-vocals -a {{ diag }} "${files[@]}"
 
 # Process Mark's audio for the current episode
-process-mark: (_process-one "mark")
+process-mark: fetch-corpus (_process-one "mark")
 
 # Process Martin's audio for the current episode
-process-martin: (_process-one "martin")
+process-martin: fetch-corpus (_process-one "martin")
 
 # Process popey's audio for the current episode
-process-popey: (_process-one "popey")
+process-popey: fetch-corpus (_process-one "popey")
 
 # Process all presenters for the current episode in one operation
-process-presenters:
+process-presenters: fetch-corpus
     #!/usr/bin/env bash
     set -euo pipefail
     rm -f {{ testdata }}/LMP-{{ ep }}-*-processed.*
@@ -113,7 +104,7 @@ process-presenters:
     ./jive-vocals --debug {{ diag }} "${files[@]}"
 
 # Process all presenters for every episode in batch mode
-process-all:
+process-all: fetch-corpus
     #!/usr/bin/env bash
     set -euo pipefail
     files=()
@@ -135,25 +126,25 @@ process-all:
     ./jive-vocals --debug {{ diag }} "${files[@]}"
 
 # Run the whole corpus through one binary version, collect artefacts for A/B analysis
-process-corpus ver="":
+process-corpus ver="": fetch-corpus
     #!/usr/bin/env bash
     set -euo pipefail
     # Collects artefacts into testdata/corpus-<label>/out/ for later LLM A/B analysis.
     #   `just process-corpus`        -> source build (./jive-vocals), label "source", --diagnostics
     #   `just process-corpus 0.5.0`  -> fetch release 0.5.0, no report flag
     #   `just process-corpus 0.6.0`  -> fetch release 0.6.0, --diagnostics
-    # Floor 0.5.1 (inclusive). Needs util-linux `script` (GNU/util-linux flags
-    # -qefc); macOS/BSD `script` differs and is out of scope. Release path needs an
-    # authenticated `gh` on PATH.
+    # Floor 0.5.0 (inclusive). Uses `script` (GNU/util-linux or macOS/BSD) to
+    # allocate a PTY for the processing TUI and `curl` to download public GitHub
+    # release binaries with no authentication required.
     die() { echo "ERROR: $*" >&2; exit 1; }
 
     ver="{{ ver }}"
 
     # --- Preflight: tools -----------------------------------------------------
     # PTY wrap is unconditional (the processing TUI has no no-TTY fallback).
-    command -v script >/dev/null 2>&1 || die "util-linux 'script' not found; needed to allocate a PTY for the processing TUI"
+    command -v script >/dev/null 2>&1 || die "'script' not found on PATH; needed to allocate a PTY for the processing TUI"
     if [[ -n "$ver" ]]; then
-        command -v gh >/dev/null 2>&1 || die "gh CLI not found on PATH; needed to download release $ver"
+        command -v curl >/dev/null 2>&1 || die "curl not found on PATH; needed to download release $ver"
     fi
 
     # --- Version gate (inclusive floor 0.5.1) ---------------------------------
@@ -188,11 +179,14 @@ process-corpus ver="":
         if [[ -x "$BIN" ]] && "$BIN" --version 2>&1 | grep -q "$ver"; then
             echo "cached binary already reports $ver: $BIN"
         else
-            gh release download "$ver" -R linuxmatters/jive-vocals \
-                --pattern "jive-vocals-$GOOS-$GOARCH" \
-                --output "$BIN" \
-                --clobber
-            chmod +x "$BIN"
+            url="https://github.com/linuxmatters/jive-vocals/releases/download/${ver}/jive-vocals-${GOOS}-${GOARCH}"
+            echo "Downloading ${url}..."
+            if ! curl -fsSL "$url" -o "${BIN}.tmp"; then
+                rm -f "${BIN}.tmp"
+                die "failed to download release binary from ${url}"
+            fi
+            chmod +x "${BIN}.tmp"
+            mv "${BIN}.tmp" "$BIN"
             "$BIN" --version 2>&1 | grep -q "$ver" || die "fetched binary != $ver"
         fi
     fi
@@ -217,6 +211,7 @@ process-corpus ver="":
     for f in \
         {{ testdata }}/LMP-{68..85}-{mark,martin,popey}.flac \
         {{ testdata }}/LMP-81s-{mark,martin,popey}.flac \
+        {{ testdata }}/LMP-89-{mark,martin,popey}.flac \
         {{ testdata }}/TT-202-{anna,marius,patrick}.flac \
         {{ testdata }}/TT-203-{marius,patrick}.flac \
         {{ testdata }}/BF-08-stephen.flac; do
@@ -233,9 +228,25 @@ process-corpus ver="":
     # --- Single PTY-wrapped run over the whole corpus -------------------------
     # One invocation so the native numCPU pool parallelises. Capture exit code
     # without set -e aborting, so collect always runs.
-    cmd="$(printf '%q ' "$BIN" "${REPORT_FLAGS[@]}" "${files[@]}")"
+    now_ms() {
+        local t
+        t="$(date +%s%3N 2>/dev/null || true)"
+        if [[ "$t" =~ ^[0-9]+$ ]]; then
+            printf '%s\n' "$t"
+        else
+            printf '%s000\n' "$(date +%s)"
+        fi
+    }
     rc=0
-    script -qefc "$cmd" "$outdir/run.tui.log" || rc=$?
+    t_start_ms="$(now_ms)"
+    if script --version >/dev/null 2>&1; then
+        cmd="$(printf '%q ' "$BIN" "${REPORT_FLAGS[@]}" "${files[@]}")"
+        script -qefc "$cmd" "$outdir/run.tui.log" || rc=$?
+    else
+        script -q "$outdir/run.tui.log" "$BIN" "${REPORT_FLAGS[@]}" "${files[@]}" || rc=$?
+    fi
+    t_end_ms="$(now_ms)"
+    wall_seconds="$(awk -v s="$t_start_ms" -v e="$t_end_ms" 'BEGIN { d = (e - s) / 1000.0; if (d < 0) d = 0; printf "%.2f", d }')"
 
     # --- Collect artefacts into out/ (always) ---------------------------------
     # <stem>-LUFS-*-processed.* catches 0.5.1 .log and newer .md/.json/.jsonl/.png.
@@ -254,4 +265,9 @@ process-corpus ver="":
     else
         echo "$ver" > "$outdir/VERSION.txt"
     fi
+    {
+        printf 'wall_seconds=%s\n' "$wall_seconds"
+        printf 'files=%s\n' "${#files[@]}"
+        printf 'flags=%s\n' "${REPORT_FLAGS[*]:-}"
+    } > "$outdir/TIMING.txt"
     exit "$rc"

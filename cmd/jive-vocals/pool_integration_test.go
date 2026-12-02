@@ -23,9 +23,16 @@ import (
 func findPoolTestAudio(t *testing.T) string {
 	t.Helper()
 
-	preferred := filepath.Join("..", "..", "testdata", "fixture-5m.flac")
-	if _, err := os.Stat(preferred); err == nil {
-		return preferred
+	for _, name := range []string{
+		"LMP-81s-mark.flac",
+		"LMP-81s-popey.flac",
+		"LMP-81s-martin.flac",
+		"fixture-5m.flac",
+	} {
+		preferred := filepath.Join("..", "..", "testdata", name)
+		if _, err := os.Stat(preferred); err == nil {
+			return preferred
+		}
 	}
 
 	matches, _ := filepath.Glob(filepath.Join("..", "..", "testdata", "*.flac"))
