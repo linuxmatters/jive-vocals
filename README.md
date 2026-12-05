@@ -24,8 +24,6 @@ Raw microphone recordings into broadcast-ready audio in one command. No configur
 
 Your files emerge at -16 LUFS / -1 dBTP, the loudness standard for spoken-word podcasts, with room rumble, background hiss, clicks, and harsh sibilance sorted automatically. Multiple files process in parallel, each with its own TUI progress row. Everything needed is embedded in the binary. This is not how audio tools usually work, and that is rather the point.
 
-Website: [linuxmatters.sh/jive/vocals](https://linuxmatters.sh/jive/vocals/)
-
 ## Features
 
 - **Adaptive four-pass pipeline**: analyses each recording before setting compressor thresholds, noise reduction, speech gate, and de-esser parameters.
