@@ -15,7 +15,7 @@ import (
 const (
 	// minLimiterCeilingDB is the practical minimum for FFmpeg's alimiter ceiling
 	// (dBTP). Engine floor, not a tuning constant.
-	// See docs/Normalisation-Tuning.md for the corpus derivation.
+	// See wiki/Normalisation-Tuning.md for the corpus derivation.
 	minLimiterCeilingDB = -24.0 // dBTP
 
 	// maxLimiterCeilingDB is FFmpeg alimiter's ceiling maximum (dBTP): the
@@ -28,19 +28,19 @@ const (
 
 	// brickwallTruePeakHeadroomDB is the inter-sample allowance (dB) subtracted
 	// from loudnorm's TargetTP to set the brickwall's sample-peak ceiling.
-	// See docs/Normalisation-Tuning.md for the corpus derivation.
+	// See wiki/Normalisation-Tuning.md for the corpus derivation.
 	brickwallTruePeakHeadroomDB = 0.9 // dB
 
 	// measurementCushionDB is the fixed measurement-disagreement cushion (dB) added
 	// to loudnorm's internal true-peak target (loudnormInternalTargetTP). It is the
 	// only static margin left in loudnorm's internal targeting.
-	// See docs/Normalisation-Tuning.md for the corpus derivation.
+	// See wiki/Normalisation-Tuning.md for the corpus derivation.
 	measurementCushionDB = 0.2 // dB
 
 	// linearSafetyMargin keeps loudnorm inside linear-mode bounds (dB) in the
 	// calculateLinearModeTarget guard. loudnormInternalTargetTP folds the same value
 	// into the per-file internal TP so the cap is inert by construction.
-	// See docs/Normalisation-Tuning.md for the corpus derivation.
+	// See wiki/Normalisation-Tuning.md for the corpus derivation.
 	linearSafetyMargin = 0.1 // dB
 )
 
@@ -75,7 +75,7 @@ type limiterDerivation struct {
 // so the post-limiter sample peak is bounded at 0 dBFS and attenuated by
 // gainRequired; inter-sample true peaks can still exceed targetTP after gain,
 // and the downstream brickwall owns final true-peak delivery.
-// See docs/Normalisation-Tuning.md for the minLimiterCeilingDB derivation.
+// See wiki/Normalisation-Tuning.md for the minLimiterCeilingDB derivation.
 //
 // Parameters:
 //   - measuredI: Measured integrated loudness from Pass 3 (LUFS)
@@ -171,7 +171,7 @@ func buildPreLimiterPrefix(preGainDB, ceiling float64, needsLimiting bool) strin
 // true-peak target by the inter-sample allowance (brickwallTruePeakHeadroomDB) so
 // oversampled true peak still lands under the target. This helper is a pure
 // dBTP→string converter and applies no headroom itself.
-// See docs/Normalisation-Tuning.md for the brickwallTruePeakHeadroomDB derivation.
+// See wiki/Normalisation-Tuning.md for the brickwallTruePeakHeadroomDB derivation.
 func buildBrickwallLimiter(ceilingDBTP float64) string {
 	limit := Decibels(ceilingDBTP).LinearAmplitude().Float64()
 	return fmt.Sprintf(

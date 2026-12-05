@@ -1,6 +1,6 @@
 # Usage
 
-In-depth guide to driving Jive Vocals and reading what it produces. For the basic flag table and first-run examples, see the README. For the pipeline itself, see [Pipeline.md](Pipeline.md).
+In-depth guide to driving Jive Vocals and reading what it produces. For the basic flag table and first-run examples, see the [README](https://github.com/linuxmatters/jive-vocals#usage). For the pipeline itself, see [Pipeline](Pipeline).
 
 ## Quality Ratings
 
@@ -113,4 +113,4 @@ The stars and the gain advice are console-only: the Markdown report stays empiri
 
 ## Exit Codes
 
-For scripts and batch runs: jive-vocals exits 0 on success and 1 when any file fails to process or analyse. Quitting early with `q` or `Ctrl+C` exits 0. Failures writing the report, sidecars, or spectrograms print warnings but leave the exit code untouched.
+For scripts and batch runs: `jive-vocals` exits 0 on success and 1 when any file fails to process or analyse. Quitting early with `q` or `Ctrl+C` exits 0. Failures writing the report, sidecars, or spectrograms print warnings but leave the exit code untouched.

@@ -62,7 +62,7 @@ internal/
 │   ├── render.go           # RenderMarkdown() - orchestrates section order from a RunRecord
 │   ├── sections.go         # per-domain section renderers (loudness, dynamics, spectral, regions, filters, normalisation, Spectrograms image-link table)
 │   ├── mdtable.go          # Markdown table builder + numeric formatters
-│   ├── definitions.go      # objective metric-definition catalogue (sourced from docs/Spectral-Metrics-Reference.md)
+│   ├── definitions.go      # objective metric-definition catalogue (sourced from wiki/Audio-Metrics-Reference.md)
 │   ├── format.go           # formatFloat() + NaN/±Inf placeholder rule
 │   ├── write.go            # WriteMarkdownReport(), Timings struct
 │   └── paths.go            # AnalysisReportPath() - analysis-only report path derivation
@@ -74,11 +74,14 @@ internal/
 └── cli/                    # Help styling, version output, error formatting
 ```
 
-[![Bounded worker execution in processing and analysis-only modes](docs/diagrams/worker-execution.png)](docs/diagrams/worker-execution.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="wiki/diagrams/worker-execution-dark.png">
+  <img src="wiki/diagrams/worker-execution-light.png" alt="Bounded worker execution in processing and analysis-only modes">
+</picture>
 
-[Open the editable HTML source](docs/diagrams/worker-execution.html). The diagram
-separates per-file work from post-pool analysis report writing. It also marks the
-mode-specific relationship between `ui.AllCompleteMsg` and diagnostic rendering.
+The diagram separates per-file work from post-pool analysis report writing. It
+also marks the mode-specific relationship between `ui.AllCompleteMsg` and
+diagnostic rendering.
 
 **Data flow (processing):** `main.go` resolves worker count via `resolveJobs()` (number of input files, capped at `NumCPU`, floored at 1; no flag), creates a cancellable `ctx`, then launches `runWorkerPool()` (`pool.go`) → up to `jobs` files run concurrently, each a goroutine bounded by a semaphore, taking a `CloneForWorker()` config copy and `FileIndex`-routed TUI messages → `ProcessAudio(ctx, …)` → Pass 1 (`AnalyseAudio`) → `AdaptConfig()` → Pass 2 (filter chain) → Pass 3/4 (`ApplyNormalisation`) → `report.WriteMarkdownReport()` renders an always-on Markdown report (`<name>-LUFS-NN-processed.md`) from the run's `RunRecord` → sends `ui.*Msg` to TUI via `tea.Program.Send()`. After `WaitGroup` drains, the pool sends `ui.AllCompleteMsg`. `cancel()` fires after `p.Run()` returns; `runFilterGraph` checks `ctx.Err()` each frame so in-flight workers abort and run deferred temp cleanup. `runWorkerPool` returns the count of per-file failures (errors wrapping `context.Canceled` are excluded); `launchWorkerPool`'s done channel is a buffered `chan int` carrying that count to `main.go`, which exits 1 when it is nonzero. Cancellation (`q` or `Ctrl+C`) exits 0; report, run-record, sidecar, and spectrogram write failures stay warnings and never affect the exit code.
 
@@ -88,7 +91,7 @@ With `--diagnostics`, each worker attaches the deterministic before/after PNG pa
 
 ## Audio processing pipeline
 
-> Plain-language how-and-why of the pipeline (for engineers and creators) lives in `docs/Pipeline.md`. This section is the developer/agent spec: pass order, filter chain, and the exact stage parameters.
+> Plain-language how-and-why of the pipeline (for engineers and creators) lives in `wiki/Pipeline.md`. This section is the developer/agent spec: pass order, filter chain, and the exact stage parameters.
 
 **Four-pass architecture:**
 
@@ -116,7 +119,7 @@ Pass 3: [volume (pre-gain, when clamped) → alimiter (levelling limiter)] → l
 Pass 4: volume (pre-gain, when clamped) → alimiter (levelling limiter, peak reduction) → loudnorm (linear mode, input stats from Pass 3) → aresample (source rate) → adeclick → alimiter (final-stage brickwall, source rate) → astats → aspectralstats → ebur128
 ```
 
-> The corpus derivation for the loudnorm and limiter tuning constants (`brickwallTruePeakHeadroomDB`, `measurementCushionDB`, `linearSafetyMargin`, the `loudnormTP`/`minLimiterCeiling` bounds) lives in `docs/Normalisation-Tuning.md`. The code comments point there (the limiter constants in `limiter.go`, the `loudnormTP` bounds in `normalise.go`); do not re-inline the rationale.
+> The corpus derivation for the loudnorm and limiter tuning constants (`brickwallTruePeakHeadroomDB`, `measurementCushionDB`, `linearSafetyMargin`, the `loudnormTP`/`minLimiterCeiling` bounds) lives in `wiki/Normalisation-Tuning.md`. The code comments point there (the limiter constants in `limiter.go`, the `loudnormTP` bounds in `normalise.go`); do not re-inline the rationale.
 
 **Output filename:** `<name>-LUFS-NN-processed.<ext>` where NN is the rounded (nearest whole) absolute LUFS value of the final output (e.g., -26.8 LUFS produces `LUFS-27`). The matching always-on report is `<name>-LUFS-NN-processed.md`; analysis-only writes `<input>-analysis.md`.
 
@@ -125,7 +128,7 @@ Pass 4: volume (pre-gain, when clamped) → alimiter (levelling limiter, peak re
 - The `.intervals.jsonl` + `.candidates.jsonl` sidecars. 📌 **Behaviour change:** these were always-on before the spectrogram feature; they are now opt-in. The `.json` run-record's inline summaries cover the OFF path (interval percentiles + largest gap; elected candidate + count/score), so the `.md`/`.json` stay fully populated without the flag.
 - Before/after spectrogram PNGs, `<name>-LUFS-NN-processed.spectrogram-<kind>-<stage>.png` where `<kind>` is `whole`/`roomtone`/`speech` and `<stage>` is `before`/`after` (processing, ≤6 images: a kind's pair drops cleanly when no profile is elected) or `input` (analysis-only, ≤3 images, no "after"). Rendered via `showspectrumpic` from frozen parameters (`frozenSpectrogramSpec`: identical dimensions and dB/frequency scale across a before/after pair for honest comparison). The `## Spectrograms` report section links them.
 
-**Report:** `internal/report` renders the always-on `.md` report from the run's `RunRecord` (never the `.json` artefact or `AudioMeasurements`), so a future `.json` → `.md` re-render is a thin adapter over `RenderMarkdown`. The report is empirical: objective metric definitions and units (sourced from `docs/Spectral-Metrics-Reference.md` via `definitions.go`), no quality verdicts or interpretive adjectives. The two star ratings are TUI-only (`renderDoneBox` in `ui/views.go`); never add them to the `.md`/`.json`. When the `RunRecord` carries spectrogram paths (`--diagnostics`), `renderSpectrograms` (`sections.go`) appends a `## Spectrograms` image-link table (before│after columns for processing, an Input column for analysis-only); the renderer reads the record only and never calls ffmpeg.
+**Report:** `internal/report` renders the always-on `.md` report from the run's `RunRecord` (never the `.json` artefact or `AudioMeasurements`), so a future `.json` → `.md` re-render is a thin adapter over `RenderMarkdown`. The report is empirical: objective metric definitions and units (sourced from `wiki/Audio-Metrics-Reference.md` via `definitions.go`), no quality verdicts or interpretive adjectives. The two star ratings are TUI-only (`renderDoneBox` in `ui/views.go`); never add them to the `.md`/`.json`. When the `RunRecord` carries spectrogram paths (`--diagnostics`), `renderSpectrograms` (`sections.go`) appends a `## Spectrograms` image-link table (before│after columns for processing, an Input column for analysis-only); the renderer reads the record only and never calls ffmpeg.
 
 ## Code style
 
@@ -167,7 +170,7 @@ Two separate message sets exist for the two TUI modes.
 
 ## Adaptive processing
 
-> For why each adaptation exists, in plain audio terms, see `docs/Pipeline.md`. This section is the spec: which knobs adapt, the functions and constants that drive them, and the corpus justification for the fixed values.
+> For why each adaptation exists, in plain audio terms, see `wiki/Pipeline.md`. This section is the spec: which knobs adapt, the functions and constants that drive them, and the corpus justification for the fixed values.
 
 `AdaptConfig()` in `adaptive.go` derives per-file filter state from Pass 1 `AudioMeasurements`: it accepts caller-owned `BaseFilterConfig` defaults, returns `EffectiveFilterConfig` for filter building, and returns `AdaptiveDiagnostics` for report-only adaptation explanations. Do not reintroduce `FilterChainConfig` or store pass execution state in config; use `ProcessingFilterContext` for pass-local state. Each pool worker calls `BaseFilterConfig.CloneForWorker()` (shallow copy + deep-copy `FilterOrder` + per-worker logger) so concurrent workers share no mutable config or logger.
 
@@ -208,10 +211,10 @@ Rules:
 
 When working on audio analysis code (especially `internal/processor/analyser.go`):
 
-- Consult `docs/Spectral-Metrics-Reference.md` (aligned with the `audio-metrics` skill) for what each metric is - definition, ffmpeg computation, units, range, source filter - when reading or producing audio measurements. It is an objective reference, not a source of thresholds or quality verdicts
+- Consult `wiki/Audio-Metrics-Reference.md` (aligned with the `audio-metrics` skill) for what each metric is - definition, ffmpeg computation, units, range, source filter - when reading or producing audio measurements. It is an objective reference, not a source of thresholds or quality verdicts
 - Threshold values and scoring constants live in the code, justified against the validation corpus per the "no theatre - meaningful, exercised adaptation or a fixed correct value" principle and the bit-exact validation sweeps; do not derive them from documented "good ranges"
 
-For how and why the pipeline is built and tuned the way it is, in plain audio terms, see `docs/Pipeline.md`. For the influences behind the approach, see `docs/Inspiration.md` - the classic audio devices that shaped Jive Vocals' quality bar, named honestly as inspiration, not as circuits being reproduced.
+For how and why the pipeline is built and tuned the way it is, in plain audio terms, see `wiki/Pipeline.md`. For the influences behind the approach, see `wiki/Inspiration.md` - the classic audio devices that shaped Jive Vocals' quality bar, named honestly as inspiration, not as circuits being reproduced.
 
 ## Release workflow
 

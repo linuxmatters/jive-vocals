@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="diagram-profile" content="catppuccin-blue">
+  <meta name="diagram-mode" content="dark">
+  <meta name="diagram-size" content="doc-inline 960x600">
+  <title>Jive Vocals pipeline overview</title>
+  <link href="https://fonts.googleapis.com/css2?family=Work+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Fira+Code:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --paper: #1e1e2e;
+      --ink: #cdd6f4;
+      --muted: #bac2de;
+      --rule: #313244;
+      --accent: #89b4fa;
+      --accent-tint: rgba(137,180,250,0.10);
+      --sans: 'Work Sans', system-ui, sans-serif;
+      --mono: 'Fira Code', ui-monospace, monospace;
+    }
+    body {
+      min-height: 100vh;
+      padding: 32px;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    main { width: min(100%, 960px); }
+    .eyebrow {
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 8px;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    h1 { margin-bottom: 24px; font-size: 28px; font-weight: 600; line-height: 1.15; }
+    .diagram { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 720px; height: auto; display: block; }
+    .node-name { fill: var(--ink); font: 600 16px var(--sans); text-anchor: middle; }
+    .node-sub { fill: var(--muted); font: 400 12px var(--mono); text-anchor: middle; }
+    .tag { fill: var(--muted); font: 500 8px var(--mono); letter-spacing: 0.12em; text-anchor: middle; }
+    .legend { fill: var(--muted); font: 400 12px var(--mono); }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">Data flow · Four-pass overview</p>
+    <h1>From raw recording to broadcast-ready output</h1>
+    <div class="diagram">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="pipeline-overview-dark-title pipeline-overview-dark-desc">
+        <title id="pipeline-overview-dark-title">Jive Vocals pipeline overview</title>
+        <desc id="pipeline-overview-dark-desc">Audio flows from the raw recording through processing and normalisation, while analysis and measurement supply settings and statistics through separate control paths.</desc>
+        <defs>
+          <marker id="pipeline-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><polygon points="0 0, 8 4, 0 8" fill="#bac2de"/></marker>
+          <marker id="pipeline-control-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><polygon points="0 0, 8 4, 0 8" fill="#bac2de"/></marker>
+          <marker id="pipeline-link-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><polygon points="0 0, 8 4, 0 8" fill="#89b4fa"/></marker>
+        </defs>
+        <rect width="960" height="600" fill="#1e1e2e"/>
+
+        <!-- Audio paths. -->
+        <path d="M192 316 H300" fill="none" stroke="#bac2de" stroke-width="2" marker-end="url(#pipeline-arrow)"/>
+        <path d="M460 316 H560" fill="none" stroke="#bac2de" stroke-width="2" marker-end="url(#pipeline-arrow)"/>
+        <path d="M720 316 H768" fill="none" stroke="#bac2de" stroke-width="2" marker-end="url(#pipeline-arrow)"/>
+        <path d="M120 280 V216 Q120 208 128 208 H316 Q324 208 324 200 V176" fill="none" stroke="#bac2de" stroke-width="2" marker-end="url(#pipeline-arrow)"/>
+        <path d="M380 352 V384 Q380 392 388 392 H572 Q580 392 580 400 V420" fill="none" stroke="#bac2de" stroke-width="2" marker-end="url(#pipeline-arrow)"/>
+
+        <!-- Measurement and settings paths. -->
+        <path d="M404 140 H444" fill="none" stroke="#bac2de" stroke-width="2" stroke-dasharray="8 8" marker-end="url(#pipeline-control-arrow)"/>
+        <path d="M532 176 V224 Q532 232 524 232 H428 Q420 232 420 240 V280" fill="none" stroke="#bac2de" stroke-width="2" stroke-dasharray="8 8" marker-end="url(#pipeline-control-arrow)"/>
+        <path d="M660 456 H696 Q704 456 704 448 V368 Q704 360 696 360 H648 Q640 360 640 352" fill="none" stroke="#bac2de" stroke-width="2" stroke-dasharray="8 8" marker-end="url(#pipeline-control-arrow)"/>
+
+        <!-- Nodes. Opaque masks are below translucent fills. -->
+        <g data-node="input" data-x="48" data-y="280" data-w="144" data-h="72">
+          <rect x="48" y="280" width="144" height="72" rx="8" fill="#1e1e2e"/>
+          <rect x="48" y="280" width="144" height="72" rx="8" fill="rgba(186,194,222,0.10)" stroke="#a6adc8"/>
+          <text x="120" y="312" class="node-name">Raw recording</text>
+          <text x="120" y="332" class="node-sub">source audio</text>
+        </g>
+        <g data-node="analyse" data-x="244" data-y="104" data-w="160" data-h="72">
+          <rect x="244" y="104" width="160" height="72" rx="8" fill="#1e1e2e"/>
+          <rect x="244" y="104" width="160" height="72" rx="8" fill="#1e1e2e" stroke="#cdd6f4"/>
+          <rect x="256" y="112" width="48" height="16" rx="4" fill="none" stroke="#585b70"/>
+          <text x="280" y="124" class="tag">PASS 1</text>
+          <text x="324" y="144" class="node-name">Analyse</text>
+          <text x="324" y="164" class="node-sub">measure source</text>
+        </g>
+        <g data-node="adapt" data-x="444" data-y="104" data-w="176" data-h="72">
+          <rect x="444" y="104" width="176" height="72" rx="8" fill="#1e1e2e"/>
+          <rect x="444" y="104" width="176" height="72" rx="8" fill="rgba(137,180,250,0.10)" stroke="#89b4fa" stroke-width="1.2"/>
+          <rect x="456" y="112" width="72" height="16" rx="4" fill="none" stroke="#89b4fa"/>
+          <text x="492" y="124" class="tag">CALCULATE</text>
+          <text x="532" y="144" class="node-name">Derive settings</text>
+          <text x="532" y="164" class="node-sub">no audio pass</text>
+        </g>
+        <g data-node="process" data-x="300" data-y="280" data-w="160" data-h="72">
+          <rect x="300" y="280" width="160" height="72" rx="8" fill="#1e1e2e"/>
+          <rect x="300" y="280" width="160" height="72" rx="8" fill="#1e1e2e" stroke="#cdd6f4"/>
+          <rect x="312" y="288" width="48" height="16" rx="4" fill="none" stroke="#585b70"/>
+          <text x="336" y="300" class="tag">PASS 2</text>
+          <text x="380" y="320" class="node-name">Process</text>
+          <text x="380" y="340" class="node-sub">adapted filter chain</text>
+        </g>
+        <g data-node="measure" data-x="500" data-y="420" data-w="160" data-h="72">
+          <rect x="500" y="420" width="160" height="72" rx="8" fill="#1e1e2e"/>
+          <rect x="500" y="420" width="160" height="72" rx="8" fill="#1e1e2e" stroke="#cdd6f4"/>
+          <rect x="512" y="428" width="48" height="16" rx="4" fill="none" stroke="#585b70"/>
+          <text x="536" y="440" class="tag">PASS 3</text>
+          <text x="580" y="460" class="node-name">Measure</text>
+          <text x="580" y="480" class="node-sub">loudnorm statistics</text>
+        </g>
+        <g data-node="normalise" data-x="560" data-y="280" data-w="160" data-h="72">
+          <rect x="560" y="280" width="160" height="72" rx="8" fill="#1e1e2e"/>
+          <rect x="560" y="280" width="160" height="72" rx="8" fill="rgba(137,180,250,0.10)" stroke="#89b4fa" stroke-width="1.2"/>
+          <rect x="572" y="288" width="48" height="16" rx="4" fill="none" stroke="#89b4fa"/>
+          <text x="596" y="300" class="tag">PASS 4</text>
+          <text x="640" y="320" class="node-name">Normalise</text>
+          <text x="640" y="340" class="node-sub">linear loudnorm</text>
+        </g>
+        <g data-node="output" data-x="768" data-y="280" data-w="152" data-h="72">
+          <rect x="768" y="280" width="152" height="72" rx="8" fill="#1e1e2e"/>
+          <rect x="768" y="280" width="152" height="72" rx="8" fill="rgba(186,194,222,0.10)" stroke="#a6adc8"/>
+          <text x="844" y="312" class="node-name">Output</text>
+          <text x="844" y="332" class="node-sub">−16 LUFS · −1 dBTP</text>
+        </g>
+
+        <line x1="40" y1="536" x2="920" y2="536" stroke="#313244" stroke-width="1"/>
+        <text x="40" y="568" class="tag" text-anchor="start">FLOW</text>
+        <line x1="112" y1="564" x2="176" y2="564" stroke="#bac2de" stroke-width="2" marker-end="url(#pipeline-arrow)"/>
+        <text x="192" y="568" class="legend">audio read or output</text>
+        <line x1="416" y1="564" x2="480" y2="564" stroke="#bac2de" stroke-width="2" stroke-dasharray="8 8" marker-end="url(#pipeline-control-arrow)"/>
+        <text x="496" y="568" class="legend">measurements or settings</text>
+      </svg>
+    </div>
+  </main>
+</body>
+</html>

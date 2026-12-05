@@ -19,10 +19,10 @@ the result, and sets the loudness last.
    - **Adapt.** Between Pass 1 and Pass 2, those measurements become per-file
      filter settings. The gate threshold sits just below the softest words; a
      quiet recording gets the same levelling as a loud one; sibilant material
-     gets more de-essing. It is a pure calculation, no audio is touched (shown as Pass 1.5
-     in the diagram). Only the settings that genuinely benefit from the
-     measurements are adapted; the rest are fixed at values that are correct for
-     spoken word.
+     gets more de-essing. It is a pure calculation, no audio is touched (shown as
+     `CALCULATE` in the diagram). Only the settings that genuinely benefit from
+     the measurements are adapted; the rest are fixed at values that are correct
+     for spoken word.
 2. **Process (Pass 2).** Run the adapted filter chain: downmix, clean up the
    frequency extremes, reduce noise, gate the gaps, level the dynamics, tame
    sibilance, then measure the result for comparison.
@@ -40,17 +40,21 @@ signal.
 
 ## The whole pipeline
 
-[![Jive Vocals four-pass pipeline and control flow](diagrams/pipeline-overview.png)](diagrams/pipeline-overview.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/wiki/linuxmatters/jive-vocals/diagrams/pipeline-overview-dark.png">
+  <img src="https://raw.githubusercontent.com/wiki/linuxmatters/jive-vocals/diagrams/pipeline-overview-light.png" alt="Jive Vocals four-pass pipeline and control flow">
+</picture>
 
-[Open the HTML source](diagrams/pipeline-overview.html). The solid paths show
-audio reads and outputs. The dashed paths show measurements and settings, so the
-derivation step is clearly a calculation rather than an audio pass.
+The solid paths show audio reads and outputs. The dashed paths show measurements
+and settings, so the derivation step is clearly a calculation rather than an
+audio pass.
 
 ## The Pass 2 filter chain
 
-[![Pass 2 filter chain from downmix through cleanup, dynamics, analysis, and resampling](diagrams/pass2-filter-chain.png)](diagrams/pass2-filter-chain.png)
-
-[Open the HTML source](diagrams/pass2-filter-chain.html).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/wiki/linuxmatters/jive-vocals/diagrams/pass2-filter-chain-dark.png">
+  <img src="https://raw.githubusercontent.com/wiki/linuxmatters/jive-vocals/diagrams/pass2-filter-chain-light.png" alt="Pass 2 filter chain from downmix through cleanup, dynamics, analysis, and resampling">
+</picture>
 
 The order is deliberate. Each stage hands the next one a cleaner signal to work
 on.
@@ -83,17 +87,18 @@ same for every voice.
 
 ### bandlimit_lowpass
 
-**What:** An unconditional 20.5 kHz low-pass, 12 dB/octave.
+**What:** A 20.5 kHz low-pass, 12 dB/octave, enabled whenever the source sample
+rate is above 41 kHz and bypassed at or below 41 kHz.
 
 **Why:** Caps the top of the band at the edge of human hearing. It removes only
 inaudible ultrasonics, which the downstream lossy encoders (AAC, Opus, MP3)
-would discard anyway, and gives every file a consistent bandwidth going into
-those encoders.
+would discard anyway, and gives high-rate recordings a consistent bandwidth going
+into those encoders. On recordings at or below 41 kHz, the filter turns off so
+the 20.5 kHz cutoff never reaches or exceeds the Nyquist frequency.
 
 **Why here:** Paired with the high-pass, it trims the other frequency extreme
-before the gate, completing the band the gate listens to. It is fixed at
-20.5 kHz with no content detection; the band-limit is audibly transparent, so
-there is nothing to adapt.
+before the gate, completing the band the gate listens to. The 20.5 kHz cutoff is
+fixed with no content detection; only the Nyquist rate guard toggles it.
 
 ### noise_reduction
 
@@ -244,12 +249,14 @@ The adaptive filters need to know two things about each recording: where the
 person is speaking, and what the quiet background sounds like. A single
 voice-activity detector answers both from the 250 ms interval measurements.
 
-[![Pass 1 speech and room-tone selection flow](diagrams/speech-selection.png)](diagrams/speech-selection.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/wiki/linuxmatters/jive-vocals/diagrams/speech-selection-dark.png">
+  <img src="https://raw.githubusercontent.com/wiki/linuxmatters/jive-vocals/diagrams/speech-selection-light.png" alt="Pass 1 speech and room-tone selection flow">
+</picture>
 
-[Open the HTML source](diagrams/speech-selection.html). The speech branch uses
-level and spectral measurements. The quiet branch uses only the shared level
-split, while the noise floor and voice-activated flag come from separate
-statistics over the interval levels.
+The speech branch uses level and spectral measurements. The quiet branch uses
+only the shared level split, while the noise floor and voice-activated flag come
+from separate statistics over the interval levels.
 
 **One level split divides speech from silence.** The detector builds a histogram
 of how loud each interval is, then finds the level that best separates the loud
@@ -375,15 +382,16 @@ corner and maximum cut depth are fixed.
 
 ### What stays fixed everywhere
 
-The rumble high-pass (80 Hz), the band-limit low-pass (20.5 kHz), and the
-noise-reduction strengths are the same on every file. Each is a single correct
-value for spoken word, validated by ear and by measurement, with nothing in the
-recording that would justify changing it. Adapting them would add risk, not
-quality. Note that while the noise-reduction *strengths* are fixed, the FFT
-denoiser does adapt in three ways covered above: it switches off on
-voice-activated recordings, it works against the file's measured noise floor, and
-on a clean enough room-tone sample it subtracts the measured noise colour rather
-than a generic flat one.
+The rumble high-pass (80 Hz), the band-limit low-pass cutoff (20.5 kHz when
+enabled above 41 kHz), and the non-local-means denoiser strength are the same on
+every file. Each is a single correct value for spoken word, validated by ear and
+by measurement, with nothing in the recording that would justify changing it.
+Adapting them would add risk, not quality. The FFT denoiser adapts in four ways
+covered above: it switches off on voice-activated recordings, it works against
+the file's measured noise floor, on a clean enough room-tone sample it subtracts
+the measured noise colour rather than a generic flat one, and on flat white
+fallback it backs off reduction depth from 12 dB down toward 6 dB on
+low-separation captures.
 
 ## Normalisation (Pass 3/4): reaching -16 LUFS honestly
 
@@ -404,11 +412,13 @@ Pass 4 will apply. It discards loudnorm's processed audio and keeps the measured
 statistics. Those loudness and true-peak numbers already reflect the limiting to
 come, so the second pass has no surprise to recover from.
 
-[![Pass 3 measurement and Pass 4 linear normalisation flow](diagrams/normalisation-process.png)](diagrams/normalisation-process.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/wiki/linuxmatters/jive-vocals/diagrams/normalisation-process-dark.png">
+  <img src="https://raw.githubusercontent.com/wiki/linuxmatters/jive-vocals/diagrams/normalisation-process-light.png" alt="Pass 3 measurement and Pass 4 linear normalisation flow">
+</picture>
 
-[Open the HTML source](diagrams/normalisation-process.html). The diagram focuses
-on the shared prefix, measured statistics, linear loudnorm, and the separate
-final brickwall. It explicitly omits the rate barriers, `adeclick`, output
+The diagram focuses on the shared prefix, measured statistics, linear loudnorm,
+and the separate final brickwall. It omits the rate barriers, `adeclick`, output
 meters, and the final format resample.
 
 ### The levelling limiter creates the headroom
@@ -453,5 +463,5 @@ the loudness set without reshaping the voice.
 
 For the design philosophy behind these choices, the classic devices that taught
 it, and why their names no longer appear in the code, see
-[Inspiration.md](Inspiration.md). For the objective definitions of every metric
-named here, see [Spectral-Metrics-Reference.md](Spectral-Metrics-Reference.md).
+[Inspiration](Inspiration). For the objective definitions of every metric named
+here, see [Audio Metrics Reference](Audio-Metrics-Reference).

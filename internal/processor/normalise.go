@@ -30,7 +30,7 @@ const (
 	// option (dBTP). FFmpeg's af_loudnorm rejects a TP outside [-9.0, 0.0]; the
 	// per-file loudnormInternalTargetTP is clamped to this range, the linear-mode
 	// guard keeps the unclamped value.
-	// See docs/Normalisation-Tuning.md for the engine constraint.
+	// See wiki/Normalisation-Tuning.md for the engine constraint.
 	loudnormTPMaxDB = 0.0  // dBTP
 	loudnormTPMinDB = -9.0 // dBTP
 )
@@ -368,7 +368,7 @@ type loudnormApplicationExecutionResult struct {
 // value as targetTP into calculateLinearModeTarget, the measuredTP and measuredI
 // terms cancel and maxLinearTargetI collapses to TargetI + measurementCushionDB
 // (≥ TargetI), so desiredI == TargetI <= maxLinearTargetI holds for every file.
-// See docs/Normalisation-Tuning.md for the corpus derivation.
+// See wiki/Normalisation-Tuning.md for the corpus derivation.
 // NEVER use this for the brickwall ceiling.
 func loudnormInternalTargetTP(loudnorm LoudnormConfig, measuredTP, measuredI float64) float64 {
 	return measuredTP + (loudnorm.TargetI - measuredI) + linearSafetyMargin + measurementCushionDB
@@ -405,7 +405,7 @@ func calculateLinearModeTarget(measuredI, measuredTP, desiredI, targetTP float64
 	//
 	// Subtract linearSafetyMargin; loudnormInternalTargetTP folds the same value
 	// into its per-file internal TP.
-	// See docs/Normalisation-Tuning.md for the corpus derivation.
+	// See wiki/Normalisation-Tuning.md for the corpus derivation.
 	maxLinearTargetI := targetTP - measuredTP + measuredI - linearSafetyMargin
 
 	// Check if desired target is achievable in linear mode (with safety margin)
@@ -1040,7 +1040,7 @@ func buildLoudnormFilterSpec(config *EffectiveFilterConfig, measurement *Loudnor
 	// loudnorm's internal limiter is inert. The linear-mode guard above keeps the
 	// UNCLAMPED value so "reach -16 in linear mode" still holds for those quiet
 	// files. emittedTP (and the brickwall ceiling below) come from loudnormTPTargets.
-	// See docs/Normalisation-Tuning.md for the loudnormTP bounds.
+	// See wiki/Normalisation-Tuning.md for the loudnormTP bounds.
 	loudnormFilter := fmt.Sprintf(
 		"loudnorm=I=%.2f:TP=%.2f:LRA=%.1f:measured_I=%.2f:measured_TP=%.2f:measured_LRA=%.2f:measured_thresh=%.2f:offset=%.2f:dual_mono=%s:linear=%s:print_format=json",
 		loudnorm.TargetI, // %.2f for precision on adjusted targets

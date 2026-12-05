@@ -1,8 +1,8 @@
 # Levelator Comparison and Gap Analysis
 
-A from-scratch technical comparison between The Levelator and the current build of Jive Vocals. It re-researches Levelator from primary sources, re-states Jive Vocals' current pipeline from the code, and judges, fairly, where each tool leads. This is a full rewrite of the original comparison, re-researched from primary sources in June 2026.
+A from-scratch technical comparison between The Levelator and Jive Vocals. It re-researches Levelator from primary sources, states Jive Vocals' current pipeline from the code, and judges, fairly, where each tool leads.
 
-Central question for this revision: does Jive Vocals' current design (the unified VAD, the four-pass pre-calculated normaliser, and true-peak levelling) close the gap on Levelator's distinctive "medium-term levelling"? The short answer is below in Section 4.3.
+Central question: does Jive Vocals' current design (the unified VAD, the four-pass pre-calculated normaliser, and true-peak levelling) close the gap on Levelator's distinctive "medium-term levelling"? The short answer is below in Section 4.3.
 
 ---
 
@@ -97,17 +97,18 @@ The Levelator is levelling-only. It has **no noise reduction, no de-essing, no g
 
 ## 2. Jive Vocals Current Capabilities
 
-This section describes the current branch, not a historical release. Code citations name the owning function and file.
+This section describes Jive Vocals as of release 0.8.0. Code citations name the owning function and file.
 
 ### Architecture
 
 Jive Vocals is a Go CLI tool using embedded FFmpeg. It transforms raw voice recordings into podcast-ready audio at -16 LUFS through a **four-pass, pre-calculated** pipeline.
 
-[![Jive Vocals four-pass pipeline from analysis to normalised output](diagrams/pipeline-overview.png)](diagrams/pipeline-overview.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/wiki/linuxmatters/jive-vocals/diagrams/pipeline-overview-dark.png">
+  <img src="https://raw.githubusercontent.com/wiki/linuxmatters/jive-vocals/diagrams/pipeline-overview-light.png" alt="Jive Vocals four-pass pipeline from analysis to normalised output">
+</picture>
 
-[Open the HTML source](diagrams/pipeline-overview.html). The diagram shows Jive
-Vocals, not Levelator. Levelator's unpublished internal architecture is described
-only from the qualified primary-source evidence in Section 1.
+The diagram shows Jive Vocals, not Levelator. Levelator's unpublished internal architecture is described only from the qualified primary-source evidence in Section 1.
 
 | Pass | Purpose | Where |
 |------|---------|-------|
@@ -128,11 +129,11 @@ Pass 1 runs one detector that produces every speech and noise output the later f
 - **Speech election.** Hysteresis-built runs with adaptive gap tolerance (2 s to 10 s) and a spectral veto (vocal-band centroid 200 Hz to 6 kHz, structured-spectrum entropy below 0.70). The elected speech region is the highest-scoring run of at least 10 s, scored SNR-primary (`findBestSpeechRegion` in `analyser_candidates_speech.go`).
 - **Gate statistics.** Voiced p10, noise p95, and their difference (GateSeparationDB) come from the same split (`deriveGateStatistics` in `analyser_vad.go`).
 
-**Voice-activated detection.** Platform-gated captures (Riverside, Zencastr) crush the gaps between phrases to digital silence. Jive Vocals flags these when the floored fraction (windows at or below -115 dBFS) is at least 0.20 (`flooredFraction` and `detectVoiceActivity` in `analyser_vad.go`). A recent fix counts non-finite (NaN) momentary windows as floored, because FFmpeg's ebur128 reports digital silence as NaN on macOS arm64 and as -inf or finite-low on Linux; counting non-finite as floored makes the detection give the same answer on both platforms (`flooredFraction` in `analyser_vad.go`). When voice-activated, the FFT denoiser is dropped to avoid warble on true silence.
+**Voice-activated detection.** Platform-gated captures (Riverside, Zencastr) crush the gaps between phrases to digital silence. Jive Vocals flags these when the floored fraction (windows at or below -115 dBFS) is at least 0.20 (`flooredFraction` and `detectVoiceActivity` in `analyser_vad.go`). Non-finite (NaN) momentary windows count as floored, because FFmpeg's `ebur128` reports digital silence as NaN on macOS arm64 and as -inf or finite-low on Linux, keeping detection consistent across platforms (`flooredFraction` in `analyser_vad.go`). When voice-activated, the FFT denoiser is dropped to avoid warble on true silence.
 
 ### Noise reduction, gate, compressor, de-esser
 
-Pass 2 chain order (`Pass2FilterOrder` in `filters.go`, AGENTS.md):
+Pass 2 chain order (`Pass2FilterOrder` in `filters.go`, `AGENTS.md`):
 
 ```
 downmix -> rumble highpass -> bandlimit lowpass -> noise reduction -> speech gate -> levelling compressor -> de-esser -> analysis -> resample
@@ -141,8 +142,8 @@ downmix -> rumble highpass -> bandlimit lowpass -> noise reduction -> speech gat
 | Filter | Adapts | Basis |
 |--------|--------|-------|
 | Rumble high-pass | No (fixed 80 Hz, 12 dB/oct) | Below every vocal fundamental |
-| Band-limit low-pass | No (fixed 20.5 kHz) | Consistent encoder bandwidth |
-| Noise reduction | `afftdn` enable, floor `nf`, profile `nt` | `anlmdn` fixed; `afftdn` dropped on voice-activated, else `nf` pinned to the measured floor, and given a measured 15-band noise profile on a trustworthy room tone (`adaptive.go`) |
+| Band-limit low-pass | Nyquist guard only (20.5 kHz above 41 kHz; bypassed at or below 41 kHz) | Consistent encoder bandwidth without aliasing below Nyquist |
+| Noise reduction | `afftdn` enable, floor `nf`, profile `nt`, white-fallback `nr` | `anlmdn` fixed; `afftdn` dropped on voice-activated, else `nf` pinned to measured floor, given a measured 15-band noise profile on a trustworthy room tone, and backed off from 12 dB toward 6 dB on low-separation white fallback (`adaptive.go`) |
 | Speech gate | Threshold, ratio, depth | Threshold = voiced p10 minus 6 dB; ratio 1.5 to 2.0 from LRA; depth 14 dB, cut to 8 dB on a narrow gap (`adaptive_speech_gate.go`) |
 | Levelling compressor | Threshold only | `max(SpeechProfile.RMSLevel, Dynamics.RMSLevel) + 9 dB` (`tuneLevellingCompressorThreshold` in `adaptive_levelling_compressor.go`) |
 | De-esser | Intensity `i` (0.0 to 0.85) | Speech-region sibilant-band excess, 6 to 9 kHz vs 1 to 3 kHz |
@@ -156,7 +157,7 @@ volume (pre-gain, when needed) -> alimiter (levelling limiter) -> loudnorm (line
 ```
 
 - **loudnorm linear mode** applies one global scalar gain to reach -16 LUFS, using the Pass 3 measured stats (`buildLoudnormFilterSpec` in `normalise.go`). Linear mode is the transparent choice: it preserves dynamics and avoids the pumping of loudnorm's dynamic mode. A per-file internal true-peak target is derived for each file so every file reaches full -16 LUFS (`loudnormInternalTargetTP` in `normalise.go`).
-- **Pre-gain** (`volume`) lifts very quiet recordings so the limiter ceiling stays viable; the ceiling is derived as `targetTP - gainRequired` (`deriveLimiterAndPreGain` in `limiter.go`).
+- **Pre-gain** (`volume`) lifts very quiet recordings so the limiter ceiling stays viable; the ceiling is derived as `targetTP - gainRequired` and clamped to FFmpeg `alimiter`'s `[-24.0, 0.0]` dBFS range (`deriveLimiterAndPreGain` in `limiter.go`).
 - **Two limiters, two jobs.** The prefix `alimiter` (the "levelling limiter") reduces peaks to create headroom so loudnorm can apply its full linear gain (`buildPreLimiterPrefix` in `limiter.go`). The final-stage `alimiter` is a brickwall pinned below the loudnorm target by an inter-sample headroom margin (corpus-derived 0.9 dB), and it owns true-peak delivery (`buildBrickwallLimiter` in `limiter.go`). The brickwall limits sample peak with enough margin to keep the oversampled true peak under target.
 
 📌 KEY: this is the "peak levelling" the older document lacked. Levelator stops at a -1.0 dB sample-peak ceiling [2]; Jive Vocals delivers a true-peak-aware -1 dBTP using an oversampled internal limiter plus the brickwall margin.
@@ -167,7 +168,7 @@ volume (pre-gain, when needed) -> alimiter (levelling limiter) -> loudnorm (line
 |-----------|--------|
 | Loudness | -16 LUFS (K-weighted, EBU R128 / BS.1770) |
 | True peak | -1 dBTP |
-| Format | 44.1 kHz, 16-bit, mono, FLAC by default |
+| Format | Source sample rate preserved, 16-bit, mono, FLAC by default |
 
 ---
 
@@ -182,14 +183,14 @@ volume (pre-gain, when needed) -> alimiter (levelling limiter) -> loudnorm (line
 | Medium-term levelling | Yes: time-windowed loudness map [3] | Covered by design: 200 ms-release RMS compressor plus -16 LUFS integrated target; a discrete leveller was tested and rejected (see 4.3) |
 | Noise reduction | None [10-recv] | `anlmdn` + adaptive `afftdn` with measured profile |
 | Gating / expansion | None | Soft expander, voiced-anchored threshold |
-| High-pass / low-pass | None | Fixed 80 Hz HP, 20.5 kHz LP |
+| High-pass / low-pass | None | Fixed 80 Hz HP, 20.5 kHz LP (bypassed at or below 41 kHz) |
 | De-essing | None | Adaptive intensity from sibilant-band excess |
 | True-peak limiting | None; -1.0 dB sample peak [2][15] | Yes; -1 dBTP, oversampled + brickwall |
 | Content classification | None | Speech vs silence/noise only; no music class |
-| Output format | Same as input (PCM/WAV/AIFF) [5] | Standardised 44.1 kHz / 16-bit / mono |
+| Output format | Same as input (PCM/WAV/AIFF) [5] | Source sample rate preserved / 16-bit / mono |
 | Output naming | `<name>.output.<ext>` [5][15] | `<name>-LUFS-NN-processed.<ext>` |
 | Interface | Drag-and-drop GUI | CLI / TUI |
-| Platforms (maintained) | macOS only (App Store 3.0.3) [1] | Linux, macOS (64-bit); no Windows build |
+| Platforms (maintained) | macOS only (App Store 3.0.3) [1] | Linux, macOS, Windows (64-bit) |
 | Platforms (frozen/dead) | Windows 2.1.1, Linux Ubuntu 7.10 [3-hist] | None |
 | Open source | No (proprietary) [12] | Yes |
 | Cost | Free [1] | Free |
@@ -207,13 +208,13 @@ volume (pre-gain, when needed) -> alimiter (levelling limiter) -> loudnorm (line
 4. **Gating, de-essing, rumble and band-limit filtering.** None of these exist in Levelator.
 5. **Loudness standard.** -16 LUFS K-weighted, aligned with podcast and streaming norms, versus Levelator's unweighted -18 dB RMS.
 6. **Spectral analysis and speech profiling.** 15-plus metrics drive per-file tuning.
-7. **Maintained on Linux.** Levelator's Linux build is frozen at Ubuntu 7.10 and effectively dead [3-hist]. Jive Vocals has no Windows build, so neither tool serves Windows with a current release.
+7. **Maintained on Linux and Windows.** Levelator's Linux and Windows builds are frozen at 2010-era releases [3-hist]. Jive Vocals ships current binaries and package repositories for Linux, macOS, and Windows.
 8. **Open source.** Auditable and extensible; Levelator is closed [12].
 
 ### 4.2 What Levelator has that Jive Vocals lacks
 
 1. **A drag-and-drop GUI.** Levelator's accessibility drove its adoption: drop a file, get `<name>.output.wav` seconds later [15][16-recv]. Jive Vocals is CLI/TUI.
-2. **Format-preserving output.** Levelator returns the input's format, rate, and channel count [5]. Jive Vocals standardises to 44.1 kHz / 16-bit / mono by design, which is a deliberate choice, not a gap, but it differs from Levelator's behaviour.
+2. **Stereo and container pass-through.** Levelator returns the input's exact channel count and PCM container [5]. Jive Vocals preserves the source sample rate automatically, while standardising to 16-bit mono FLAC by design.
 
 Levelator's time-windowed loudness map is not on this list. Section 4.3 shows it is not a capability Jive Vocals lacks: the chain reaches the same evenness by design, and a discrete leveller measured worse.
 
@@ -241,15 +242,11 @@ This is the crux of the revision. The honest verdict: **there is no gap to close
 
 1. **Drag-and-drop GUI wrapper.** A thin wrapper (file watcher or small native app) that runs `jive-vocals` on dropped files would match Levelator's accessibility, which was the real driver of its adoption. Feasibility: high; no core change.
 
-### Medium priority
+### Completed since the June 2026 review
 
-1. **Document the pipeline as an "Algorithms" page.** Levelator's algorithm page is still cited 18 years on. Jive Vocals has the material in AGENTS.md, Pipeline.md, and Normalisation-Tuning.md; a public-facing version would build the same trust.
-
-2. **Position against the real Levelator status.** Levelator survives only on macOS, and its Linux build is dead. Jive Vocals' maintained Linux build is a concrete advantage to state plainly for Levelator refugees on Linux. Neither tool has a current Windows release.
-
-### Low priority
-
-1. **Reconsider format-preserving output as an option.** A flag to keep input rate and channels would ease migration for users who expect Levelator's behaviour, without changing the -16 LUFS default.
+- **Public pipeline documentation:** [Pipeline](Pipeline) and [Normalisation Tuning](Normalisation-Tuning) now document the algorithm and corpus derivations in public.
+- **Cross-platform builds:** Jive Vocals 0.8.0 added statically linked `windows/amd64` binaries and Scoop packages alongside Linux and macOS.
+- **Source sample-rate preservation:** Jive Vocals 0.8.0 automatically preserves the detected source sample rate instead of resampling to 44.1 kHz.
 
 ### Tested and rejected
 
@@ -269,8 +266,8 @@ Not a clean death. The Conversations Network shut down in 2012 [13], the 32-bit 
 
 ### Lessons for Jive Vocals
 
-1. **Simplicity drove adoption.** Keep the "it just works" default. The GUI wrapper (Recommendation 2) is the highest-leverage usability move.
-2. **Open source is the insurance Levelator never had.** Its Linux and Windows users had no recourse. Jive Vocals' open licence and maintained Linux and macOS builds remove that risk for those platforms.
+1. **Simplicity drove adoption.** Keep the "it just works" default. The GUI wrapper is the highest-leverage usability move.
+2. **Open source is the insurance Levelator never had.** Its Linux and Windows users had no recourse. Jive Vocals' open licence and maintained Linux, macOS, and Windows builds remove that risk.
 3. **The medium term was already won, not still the prize.** Levelator's time-windowed levelling looked irreplaceable, but a well-built chain reaches the same evenness through its compressor and integrated target. A discrete loudness-map stage, tested across three corpus sweeps, only damaged the audio. There was nothing left to finish.
 4. **Target a real standard.** Jive Vocals' -16 LUFS is the correct modern choice over an unweighted in-house RMS target.
 
@@ -280,8 +277,8 @@ Not a clean death. The Conversations Network shut down in 2012 [13], the 32-bit 
 
 [1] The Levelator on the Mac App Store: <https://apps.apple.com/us/app/the-levelator/id1493326487> - current listing, v3.0.3, free, macOS 12+, universal binary.
 [2] The Levelator Loudness Algorithms (archived): <https://web.archive.org/web/20130729204708id_/http://www.conversationsnetwork.org/levelatorAlgorithm> - primary algorithm page: -18 dB RMS, no weighting, 50 ms / -44 dB silence, iterative peak-safe gain, multi-pass, infinite look-ahead, -1.0 dB peak, plus or minus 1 dB tolerance.
-[3] The Levelator product page (archived): <http://web.archive.org/web/20201212171812id_/http://www.conversationsnetwork.org/levelatorAlgorithm> - "not a compressor, normalizer or limiter"; short/medium/long-term framing; loudness map; riding the fader.
-[4] Levelator change history (archived): <http://web.archive.org/web/20200717102511/http://conversationsnetwork.org:80/levelator-change-history> - version chain 0.1 beta to 2.1.2.
+[3] The Levelator product page (archived): <https://web.archive.org/web/20201212171812id_/http://www.conversationsnetwork.org/levelatorAlgorithm> - "not a compressor, normalizer or limiter"; short/medium/long-term framing; loudness map; riding the fader.
+[4] Levelator change history (archived): <https://web.archive.org/web/20200717102511/http://conversationsnetwork.org:80/levelator-change-history> - version chain 0.1 beta to 2.1.2.
 [5] Levelator, Wikipedia: <https://en.wikipedia.org/wiki/Levelator> - PCM/WAV/AIFF only, same-format output, `.output` suffix, compression plus normalisation plus limiting over long and short segments.
 [6] The Levelator launch, Doug Kaye (2006): <https://blogarithms.com/2006/09/28/the-levelator/> - Sept 2006 beta; built by Bruce and Malcolm Sharpe.
 [8] The Levelator 2.0, Doug Kaye (2010): <https://blogarithms.com/2010/01/07/levelator-2-0/> - dates 2.0.3; "reduction in certain unnatural volume adjustments" via the changelog.
@@ -300,10 +297,6 @@ Not a clean death. The Conversations Network shut down in 2012 [13], the 32-bit 
 [20] Alternatives to Levelator, Podcasting Hacks: <https://podcastinghacks.com/alternatives-to-levelator/> - confirms Catalina break; Auphonic as successor.
 [bs1770] ITU-R BS.1770 (true-peak): <https://www.itu.int/dms_pubrec/itu-r/rec/bs/R-REC-BS.1770-5-202311-I!!PDF-E.pdf> - K-weighting and 4x-oversampled true peak; basis for sample-peak vs true-peak.
 
-### Jive Vocals code (current branch)
+### Jive Vocals code
 
-Citations are inline as function and file. Primary files: `internal/processor/analyser_vad.go` (VAD), `internal/processor/analyser_candidates_speech.go` (speech election), `internal/processor/adaptive.go`, `adaptive_levelling_compressor.go`, `adaptive_speech_gate.go` (adaptation), `internal/processor/normalise.go` (Pass 3/4), `internal/processor/filters.go` (chain), `internal/processor/processor.go` (orchestration), plus `AGENTS.md`, `docs/Pipeline.md`, `docs/Normalisation-Tuning.md`.
-
----
-
-*Report compiled June 2026 from a fresh primary-source re-research of Levelator and a code-level reading of the current Jive Vocals branch (unified VAD on the momentary-LUFS axis with the cross-platform NaN floored-fraction fix, four-pass pre-calculated normaliser, and true-peak brickwall levelling).*
+Citations are inline as function and file. Primary files: `internal/processor/analyser_vad.go` (VAD), `internal/processor/analyser_candidates_speech.go` (speech election), `internal/processor/adaptive.go`, `adaptive_levelling_compressor.go`, `adaptive_speech_gate.go` (adaptation), `internal/processor/normalise.go` (Pass 3/4), `internal/processor/filters.go` (chain), `internal/processor/processor.go` (orchestration), plus `AGENTS.md`, [Pipeline](Pipeline), and [Normalisation Tuning](Normalisation-Tuning).

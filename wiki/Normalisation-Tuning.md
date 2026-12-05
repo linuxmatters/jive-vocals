@@ -8,11 +8,13 @@ correct; this doc keeps the long rationale out of the code, where it would rot.
 The corpus references name validation sweeps run by hand against gitignored audio
 that does not ship in the repo. They are evidence summaries, not files you can open.
 
-[![Pass 3 measurement and Pass 4 linear normalisation flow](diagrams/normalisation-process.png)](diagrams/normalisation-process.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/wiki/linuxmatters/jive-vocals/diagrams/normalisation-process-dark.png">
+  <img src="https://raw.githubusercontent.com/wiki/linuxmatters/jive-vocals/diagrams/normalisation-process-light.png" alt="Pass 3 measurement and Pass 4 linear normalisation flow">
+</picture>
 
-Read the [Pipeline explanation](Pipeline.md#pass-3-measure-through-the-same-chain-it-will-be-normalised-through)
+Read the [Pipeline explanation](Pipeline#pass-3-measure-through-the-same-chain-it-will-be-normalised-through)
 for the shared limiter prefix, measurement handoff, and final brickwall boundary.
-[Open the HTML source](diagrams/normalisation-process.html).
 
 ## brickwallTruePeakHeadroomDB
 

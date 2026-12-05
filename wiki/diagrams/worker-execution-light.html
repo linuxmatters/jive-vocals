@@ -11,9 +11,9 @@
 </head>
 <body><main>
   <p class="eyebrow">Data flow · Processing and analysis-only modes</p><h1>Bounded file work, ordered completion</h1>
-  <div class="diagram"><svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="worker-execution-title worker-execution-desc">
-    <title id="worker-execution-title">Bounded worker execution</title>
-    <desc id="worker-execution-desc">A jobs-sized worker pool processes indexed files. Processing writes reports inside each worker, while analysis-only stores indexed results and writes reports after the pool returns. Both use a shared band-measurement limit and optional bounded diagnostic renders, but their AllComplete messages occur at different points.</desc>
+  <div class="diagram"><svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="worker-execution-light-title worker-execution-light-desc">
+    <title id="worker-execution-light-title">Bounded worker execution</title>
+    <desc id="worker-execution-light-desc">A jobs-sized worker pool processes indexed files. Processing writes reports inside each worker, while analysis-only stores indexed results and writes reports after the pool returns. Both use a shared band-measurement limit and optional bounded diagnostic renders, but their AllComplete messages occur at different points.</desc>
     <defs>
       <marker id="worker-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><polygon points="0 0,8 4,0 8" fill="#5c5f77"/></marker>
       <marker id="worker-data" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><polygon points="0 0,8 4,0 8" fill="#1e66f5"/></marker>

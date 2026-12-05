@@ -23,7 +23,7 @@ import (
 // frozenSpectrogramSpec is the single, frozen showspectrumpic parameter string for
 // every spectrogram image. It is applied identically to both sides of every
 // before/after pair, the honest-comparison contract. It is derived from the
-// showspectrumpic example in docs/Spectral-Metrics-Reference.md.
+// showspectrumpic example in wiki/Audio-Metrics-Reference.md.
 //
 // Why each term is load-bearing:
 //   - s=1024x512   fixed pixel dimensions across before/after (the §7.2 hard

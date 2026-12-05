@@ -3,6 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="diagram-profile" content="catppuccin-blue">
+  <meta name="diagram-mode" content="light">
+  <meta name="diagram-size" content="doc-wide 1280x720">
   <title>Two-pass loudness normalisation</title>
   <link href="https://fonts.googleapis.com/css2?family=Work+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Fira+Code:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
   <style>
@@ -53,9 +56,9 @@
     <p class="eyebrow">Process · Pass 3 and Pass 4</p>
     <h1>Measure and apply the same limiter prefix</h1>
     <div class="diagram">
-      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="normalisation-process-title normalisation-process-desc">
-        <title id="normalisation-process-title">Two-pass loudness normalisation</title>
-        <desc id="normalisation-process-desc">Pass 3 measures the processed audio through the same optional pre-gain and limiter prefix that Pass 4 uses, then Pass 4 gives the measured statistics to linear loudnorm before a separate final brickwall limiter.</desc>
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="normalisation-process-light-title normalisation-process-light-desc">
+        <title id="normalisation-process-light-title">Two-pass loudness normalisation</title>
+        <desc id="normalisation-process-light-desc">Pass 3 measures the processed audio through the same optional pre-gain and limiter prefix that Pass 4 uses, then Pass 4 gives the measured statistics to linear loudnorm before a separate final brickwall limiter.</desc>
         <defs>
           <marker id="normalisation-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><polygon points="0 0, 8 4, 0 8" fill="#5c5f77"/></marker>
           <marker id="normalisation-control-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><polygon points="0 0, 8 4, 0 8" fill="#1e66f5"/></marker>
@@ -70,9 +73,9 @@
         <text x="96" y="424" class="lane"><tspan x="96">PASS 4</tspan><tspan x="96" dy="20">NORMALISE</tspan></text>
 
         <!-- Audio paths. -->
-        <path d="M172 312 H224 Q232 312 232 304 V200 Q232 192 240 192 H300" fill="none" stroke="#5c5f77" stroke-width="2" marker-end="url(#normalisation-arrow)"/>
+        <path d="M168 312 H224 Q232 312 232 304 V192 Q232 184 240 184 H300" fill="none" stroke="#5c5f77" stroke-width="2" marker-end="url(#normalisation-arrow)"/>
         <path d="M500 184 H568" fill="none" stroke="#5c5f77" stroke-width="2" marker-end="url(#normalisation-arrow)"/>
-        <path d="M172 328 H224 Q232 328 232 336 V448 Q232 456 240 456 H300" fill="none" stroke="#5c5f77" stroke-width="2" marker-end="url(#normalisation-arrow)"/>
+        <path d="M168 328 H224 Q232 328 232 336 V448 Q232 456 240 456 H300" fill="none" stroke="#5c5f77" stroke-width="2" marker-end="url(#normalisation-arrow)"/>
         <path d="M500 456 H568" fill="none" stroke="#5c5f77" stroke-width="2" marker-end="url(#normalisation-arrow)"/>
         <path d="M768 456 H836" fill="none" stroke="#5c5f77" stroke-width="2" marker-end="url(#normalisation-arrow)"/>
         <path d="M1036 456 H1088" fill="none" stroke="#5c5f77" stroke-width="2" marker-end="url(#normalisation-arrow)"/>
@@ -82,15 +85,15 @@
         <path d="M936 224 V304 Q936 312 928 312 H676 Q668 312 668 320 V416" fill="none" stroke="#1e66f5" stroke-width="2" stroke-dasharray="8 8" marker-end="url(#normalisation-control-arrow)"/>
 
         <!-- Shared input. -->
-        <g>
-          <rect x="24" y="280" width="148" height="80" rx="8" fill="#eff1f5"/>
-          <rect x="24" y="280" width="148" height="80" rx="8" fill="rgba(92,95,119,0.10)" stroke="#6c6f85"/>
-          <text x="98" y="316" class="node-name">Pass 2 output</text>
-          <text x="98" y="340" class="node-sub">same source file</text>
+        <g data-node="pass2-out" data-x="24" data-y="280" data-w="144" data-h="80">
+          <rect x="24" y="280" width="144" height="80" rx="8" fill="#eff1f5"/>
+          <rect x="24" y="280" width="144" height="80" rx="8" fill="rgba(92,95,119,0.10)" stroke="#6c6f85"/>
+          <text x="96" y="316" class="node-name">Pass 2 output</text>
+          <text x="96" y="340" class="node-sub">same source file</text>
         </g>
 
         <!-- Pass 3 nodes. -->
-        <g>
+        <g data-node="p3-prefix" data-x="300" data-y="144" data-w="200" data-h="80">
           <rect x="300" y="144" width="200" height="80" rx="8" fill="#eff1f5"/>
           <rect x="300" y="144" width="200" height="80" rx="8" fill="#eff1f5" stroke="#4c4f69"/>
           <rect x="312" y="152" width="80" height="16" rx="4" fill="none" stroke="#acb0be"/>
@@ -98,21 +101,21 @@
           <text x="400" y="188" class="node-name">Prepare peaks</text>
           <text x="400" y="208" class="node-sub">pre-gain? · limiter?</text>
         </g>
-        <g>
+        <g data-node="p3-measure" data-x="568" data-y="144" data-w="200" data-h="80">
           <rect x="568" y="144" width="200" height="80" rx="8" fill="#eff1f5"/>
           <rect x="568" y="144" width="200" height="80" rx="8" fill="#eff1f5" stroke="#4c4f69"/>
           <text x="668" y="180" class="node-name">loudnorm measure</text>
           <text x="668" y="204" class="node-sub">read audio · write JSON</text>
         </g>
-        <g>
-          <rect x="836" y="144" width="200" height="80" rx="8" fill="#eff1f5"/>
+        <g data-node="p3-stats" data-x="836" data-y="144" data-w="200" data-h="80">
+          <rect x="836" y="144" width="200" height="80" rx="8" fill="#e6e9ef"/>
           <rect x="836" y="144" width="200" height="80" rx="8" fill="rgba(30,102,245,0.08)" stroke="#1e66f5" stroke-width="1.2"/>
           <text x="936" y="180" class="node-name">Measured statistics</text>
           <text x="936" y="204" class="node-sub">I · TP · LRA · threshold</text>
         </g>
 
         <!-- Pass 4 nodes. -->
-        <g>
+        <g data-node="p4-prefix" data-x="300" data-y="416" data-w="200" data-h="80">
           <rect x="300" y="416" width="200" height="80" rx="8" fill="#eff1f5"/>
           <rect x="300" y="416" width="200" height="80" rx="8" fill="#eff1f5" stroke="#4c4f69"/>
           <rect x="312" y="424" width="80" height="16" rx="4" fill="none" stroke="#acb0be"/>
@@ -120,19 +123,19 @@
           <text x="400" y="460" class="node-name">Prepare peaks</text>
           <text x="400" y="480" class="node-sub">pre-gain? · limiter?</text>
         </g>
-        <g>
+        <g data-node="p4-loudnorm" data-x="568" data-y="416" data-w="200" data-h="80">
           <rect x="568" y="416" width="200" height="80" rx="8" fill="#eff1f5"/>
           <rect x="568" y="416" width="200" height="80" rx="8" fill="rgba(30,102,245,0.08)" stroke="#1e66f5" stroke-width="1.2"/>
           <text x="668" y="452" class="node-name">loudnorm linear</text>
           <text x="668" y="476" class="node-sub">single static gain</text>
         </g>
-        <g>
+        <g data-node="p4-brickwall" data-x="836" data-y="416" data-w="200" data-h="80">
           <rect x="836" y="416" width="200" height="80" rx="8" fill="#eff1f5"/>
           <rect x="836" y="416" width="200" height="80" rx="8" fill="#eff1f5" stroke="#4c4f69"/>
           <text x="936" y="452" class="node-name">Final brickwall</text>
           <text x="936" y="476" class="node-sub">protects −1 dBTP delivery</text>
         </g>
-        <g>
+        <g data-node="output" data-x="1088" data-y="416" data-w="152" data-h="80">
           <rect x="1088" y="416" width="152" height="80" rx="8" fill="#eff1f5"/>
           <rect x="1088" y="416" width="152" height="80" rx="8" fill="rgba(92,95,119,0.10)" stroke="#6c6f85"/>
           <text x="1164" y="452" class="node-name">Output</text>

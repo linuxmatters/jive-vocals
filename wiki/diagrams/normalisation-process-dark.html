@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="diagram-profile" content="catppuccin-blue">
+  <meta name="diagram-mode" content="dark">
+  <meta name="diagram-size" content="doc-wide 1280x720">
+  <title>Two-pass loudness normalisation</title>
+  <link href="https://fonts.googleapis.com/css2?family=Work+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Fira+Code:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --paper: #1e1e2e;
+      --paper-2: #181825;
+      --ink: #cdd6f4;
+      --muted: #bac2de;
+      --rule: #313244;
+      --accent: #89b4fa;
+      --sans: 'Work Sans', system-ui, sans-serif;
+      --mono: 'Fira Code', ui-monospace, monospace;
+    }
+    body {
+      min-height: 100vh;
+      padding: 32px;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    main { width: min(100%, 1280px); }
+    .eyebrow {
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 8px;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    h1 { margin-bottom: 24px; font-size: 28px; font-weight: 600; line-height: 1.15; }
+    .diagram { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 880px; height: auto; display: block; }
+    .node-name { fill: var(--ink); font: 600 16px var(--sans); text-anchor: middle; }
+    .node-sub { fill: var(--muted); font: 400 12px var(--mono); text-anchor: middle; }
+    .tag { fill: var(--muted); font: 500 8px var(--mono); letter-spacing: 0.12em; text-anchor: middle; }
+    .lane { fill: var(--muted); font: 500 12px var(--mono); letter-spacing: 0.12em; text-anchor: middle; }
+    .legend { fill: var(--muted); font: 400 12px var(--mono); }
+    .scope { fill: var(--ink); font: 400 12px var(--sans); }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">Process · Pass 3 and Pass 4</p>
+    <h1>Measure and apply the same limiter prefix</h1>
+    <div class="diagram">
+      <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="normalisation-process-dark-title normalisation-process-dark-desc">
+        <title id="normalisation-process-dark-title">Two-pass loudness normalisation</title>
+        <desc id="normalisation-process-dark-desc">Pass 3 measures the processed audio through the same optional pre-gain and limiter prefix that Pass 4 uses, then Pass 4 gives the measured statistics to linear loudnorm before a separate final brickwall limiter.</desc>
+        <defs>
+          <marker id="normalisation-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><polygon points="0 0, 8 4, 0 8" fill="#bac2de"/></marker>
+          <marker id="normalisation-control-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><polygon points="0 0, 8 4, 0 8" fill="#89b4fa"/></marker>
+          <marker id="normalisation-link-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><polygon points="0 0, 8 4, 0 8" fill="#89b4fa"/></marker>
+        </defs>
+        <rect width="1280" height="720" fill="#1e1e2e"/>
+
+        <!-- Lane backgrounds and labels. -->
+        <rect x="184" y="88" width="1056" height="200" rx="8" fill="#181825" stroke="#313244"/>
+        <rect x="184" y="336" width="1056" height="200" rx="8" fill="#1e1e2e" stroke="#313244"/>
+        <text x="96" y="176" class="lane"><tspan x="96">PASS 3</tspan><tspan x="96" dy="20">MEASURE</tspan></text>
+        <text x="96" y="424" class="lane"><tspan x="96">PASS 4</tspan><tspan x="96" dy="20">NORMALISE</tspan></text>
+
+        <!-- Audio paths. -->
+        <path d="M168 312 H224 Q232 312 232 304 V192 Q232 184 240 184 H300" fill="none" stroke="#bac2de" stroke-width="2" marker-end="url(#normalisation-arrow)"/>
+        <path d="M500 184 H568" fill="none" stroke="#bac2de" stroke-width="2" marker-end="url(#normalisation-arrow)"/>
+        <path d="M168 328 H224 Q232 328 232 336 V448 Q232 456 240 456 H300" fill="none" stroke="#bac2de" stroke-width="2" marker-end="url(#normalisation-arrow)"/>
+        <path d="M500 456 H568" fill="none" stroke="#bac2de" stroke-width="2" marker-end="url(#normalisation-arrow)"/>
+        <path d="M768 456 H836" fill="none" stroke="#bac2de" stroke-width="2" marker-end="url(#normalisation-arrow)"/>
+        <path d="M1036 456 H1088" fill="none" stroke="#bac2de" stroke-width="2" marker-end="url(#normalisation-arrow)"/>
+
+        <!-- Statistics paths. -->
+        <path d="M768 184 H836" fill="none" stroke="#89b4fa" stroke-width="2" stroke-dasharray="8 8" marker-end="url(#normalisation-control-arrow)"/>
+        <path d="M936 224 V304 Q936 312 928 312 H676 Q668 312 668 320 V416" fill="none" stroke="#89b4fa" stroke-width="2" stroke-dasharray="8 8" marker-end="url(#normalisation-control-arrow)"/>
+
+        <!-- Shared input. -->
+        <g data-node="pass2-out" data-x="24" data-y="280" data-w="144" data-h="80">
+          <rect x="24" y="280" width="144" height="80" rx="8" fill="#1e1e2e"/>
+          <rect x="24" y="280" width="144" height="80" rx="8" fill="rgba(186,194,222,0.10)" stroke="#a6adc8"/>
+          <text x="96" y="316" class="node-name">Pass 2 output</text>
+          <text x="96" y="340" class="node-sub">same source file</text>
+        </g>
+
+        <!-- Pass 3 nodes. -->
+        <g data-node="p3-prefix" data-x="300" data-y="144" data-w="200" data-h="80">
+          <rect x="300" y="144" width="200" height="80" rx="8" fill="#1e1e2e"/>
+          <rect x="300" y="144" width="200" height="80" rx="8" fill="#1e1e2e" stroke="#cdd6f4"/>
+          <rect x="312" y="152" width="80" height="16" rx="4" fill="none" stroke="#585b70"/>
+          <text x="352" y="164" class="tag">SAME PREFIX</text>
+          <text x="400" y="188" class="node-name">Prepare peaks</text>
+          <text x="400" y="208" class="node-sub">pre-gain? · limiter?</text>
+        </g>
+        <g data-node="p3-measure" data-x="568" data-y="144" data-w="200" data-h="80">
+          <rect x="568" y="144" width="200" height="80" rx="8" fill="#1e1e2e"/>
+          <rect x="568" y="144" width="200" height="80" rx="8" fill="#1e1e2e" stroke="#cdd6f4"/>
+          <text x="668" y="180" class="node-name">loudnorm measure</text>
+          <text x="668" y="204" class="node-sub">read audio · write JSON</text>
+        </g>
+        <g data-node="p3-stats" data-x="836" data-y="144" data-w="200" data-h="80">
+          <rect x="836" y="144" width="200" height="80" rx="8" fill="#181825"/>
+          <rect x="836" y="144" width="200" height="80" rx="8" fill="rgba(137,180,250,0.10)" stroke="#89b4fa" stroke-width="1.2"/>
+          <text x="936" y="180" class="node-name">Measured statistics</text>
+          <text x="936" y="204" class="node-sub">I · TP · LRA · threshold</text>
+        </g>
+
+        <!-- Pass 4 nodes. -->
+        <g data-node="p4-prefix" data-x="300" data-y="416" data-w="200" data-h="80">
+          <rect x="300" y="416" width="200" height="80" rx="8" fill="#1e1e2e"/>
+          <rect x="300" y="416" width="200" height="80" rx="8" fill="#1e1e2e" stroke="#cdd6f4"/>
+          <rect x="312" y="424" width="80" height="16" rx="4" fill="none" stroke="#585b70"/>
+          <text x="352" y="436" class="tag">SAME PREFIX</text>
+          <text x="400" y="460" class="node-name">Prepare peaks</text>
+          <text x="400" y="480" class="node-sub">pre-gain? · limiter?</text>
+        </g>
+        <g data-node="p4-loudnorm" data-x="568" data-y="416" data-w="200" data-h="80">
+          <rect x="568" y="416" width="200" height="80" rx="8" fill="#1e1e2e"/>
+          <rect x="568" y="416" width="200" height="80" rx="8" fill="rgba(137,180,250,0.10)" stroke="#89b4fa" stroke-width="1.2"/>
+          <text x="668" y="452" class="node-name">loudnorm linear</text>
+          <text x="668" y="476" class="node-sub">single static gain</text>
+        </g>
+        <g data-node="p4-brickwall" data-x="836" data-y="416" data-w="200" data-h="80">
+          <rect x="836" y="416" width="200" height="80" rx="8" fill="#1e1e2e"/>
+          <rect x="836" y="416" width="200" height="80" rx="8" fill="#1e1e2e" stroke="#cdd6f4"/>
+          <text x="936" y="452" class="node-name">Final brickwall</text>
+          <text x="936" y="476" class="node-sub">protects −1 dBTP delivery</text>
+        </g>
+        <g data-node="output" data-x="1088" data-y="416" data-w="152" data-h="80">
+          <rect x="1088" y="416" width="152" height="80" rx="8" fill="#1e1e2e"/>
+          <rect x="1088" y="416" width="152" height="80" rx="8" fill="rgba(186,194,222,0.10)" stroke="#a6adc8"/>
+          <text x="1164" y="452" class="node-name">Output</text>
+          <text x="1164" y="476" class="node-sub">−16 LUFS · −1 dBTP</text>
+        </g>
+
+        <!-- Scope and legend. -->
+        <rect x="40" y="584" width="1200" height="56" rx="8" fill="#181825" stroke="#313244"/>
+        <text x="64" y="608" class="tag" text-anchor="start">SCOPE</text>
+        <text x="64" y="628" class="scope">The diagram omits rate barriers, adeclick, output meters, and the final format resample.</text>
+        <line x1="40" y1="672" x2="1240" y2="672" stroke="#313244"/>
+        <line x1="64" y1="696" x2="128" y2="696" stroke="#bac2de" stroke-width="2" marker-end="url(#normalisation-arrow)"/>
+        <text x="144" y="700" class="legend">audio</text>
+        <line x1="264" y1="696" x2="328" y2="696" stroke="#89b4fa" stroke-width="2" stroke-dasharray="8 8" marker-end="url(#normalisation-control-arrow)"/>
+        <text x="344" y="700" class="legend">measured statistics</text>
+        <text x="596" y="700" class="legend">? = included only when the limiter plan needs it</text>
+      </svg>
+    </div>
+  </main>
+</body>
+</html>
