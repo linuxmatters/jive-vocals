@@ -60,7 +60,7 @@ social:
     include_preview: true
     image: pages/demo-still.png
   readme:
-    header: true
+    header: false
     preferred_links:
       - bluesky
       - mastodon
