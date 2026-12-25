@@ -239,7 +239,7 @@
   },
   "not-analysed": {
     "hash": "sha1-37183dee1e96701c3c1802a4364b64b9ecaad3d2",
-    "other": "Analizza misura questa registrazione e scrive un rapporto. Non cambia mai il suono."
+    "other": "Analizza: misura questa registrazione e scrive un rapporto. Non cambia mai il suono."
   },
   "not-measured": {
     "hash": "sha1-6e95bdc32fd39824553876306fd6a8eefe0b6c98",
@@ -247,7 +247,7 @@
   },
   "not-polished": {
     "hash": "sha1-f03252ee87355b77337a23b8f86b9cb60ee9e8d8",
-    "other": "Rifinisci crea accanto a questa registrazione una copia pronta per la diffusione. Non cambia mai l'originale."
+    "other": "Rifinisci: crea accanto a questa registrazione una copia pronta per la diffusione. Non cambia mai l'originale."
   },
   "pass-analyse": {
     "hash": "sha1-08d5c6546968eddee09ca13c7f319dbddc442915",
@@ -403,6 +403,6 @@
   },
   "waiting": {
     "hash": "sha1-da709571ef5491bc06f1cc75f08c78d378e14c29",
-    "other": "In attesa di un'altra registrazione"
+    "other": "In attesa che finisca un'altra registrazione"
   }
 }

@@ -395,7 +395,7 @@
   },
   "voice-above-noise": {
     "hash": "sha1-0cd5ef01f24f3f5de35427233d0e7cc08e8fc843",
-    "other": "Voix sur le bruit"
+    "other": "Voix au-dessus du bruit"
   },
   "voice-average": {
     "hash": "sha1-1b76976e283bd84640cc8ab9df00f12d2ebc21ea",
@@ -403,6 +403,6 @@
   },
   "waiting": {
     "hash": "sha1-da709571ef5491bc06f1cc75f08c78d378e14c29",
-    "other": "En attente d'un autre enregistrement"
+    "other": "En attente de la fin d'un autre enregistrement"
   }
 }

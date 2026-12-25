@@ -394,10 +394,10 @@
   },
   "voice-average": {
     "hash": "sha1-1b76976e283bd84640cc8ab9df00f12d2ebc21ea",
-    "other": "Stem gemiddeld"
+    "other": "Gemiddeld stemniveau"
   },
   "waiting": {
     "hash": "sha1-da709571ef5491bc06f1cc75f08c78d378e14c29",
-    "other": "Wacht op een andere opname"
+    "other": "Wacht tot een andere opname klaar is"
   }
 }
