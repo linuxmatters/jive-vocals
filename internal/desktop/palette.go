@@ -108,6 +108,9 @@ func catppuccin(p palette) palette {
 	for i := range p.stops {
 		p.stops[i] = darken(p.stops[i], p.line, 3)
 	}
+	for i := range p.raw {
+		p.raw[i] = darken(p.raw[i], p.line, 3)
+	}
 	for i := range p.loud {
 		p.loud[i] = darken(p.loud[i], p.line, 3)
 	}

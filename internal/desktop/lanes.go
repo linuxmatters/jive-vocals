@@ -331,7 +331,11 @@ func (w *lanes) drawTrouble(c canvas, p lanePlan, i int, o *outcome) {
 	room := button.Min.X - p.foot.Min.X - u
 	c.put(c.fit(what, 1.1, true, room), p.foot.Min.X, p.foot.Min.Y+u/2, 1.1, theme.warning.text, true, text.AlignStart)
 	n := max(2, (p.foot.Dy()-u)/(7*u/10))
-	for i, line := range c.code().lines(strings.TrimSpace(o.err), 0.9, room, n) {
+	why := c.code().lines(strings.TrimSpace(o.err), 0.9, room, n+1)
+	if len(why) > n { // Long paths must not hide the cause at the end.
+		why = c.code().lines(cause(strings.TrimSpace(o.err)), 0.9, room, n)
+	}
+	for i, line := range why {
 		c.code().put(line, p.foot.Min.X, p.foot.Min.Y+13*u/10+i*7*u/10, 0.9, theme.subtle, false, text.AlignStart)
 	}
 	surface, ink := theme.raised, theme.ink
