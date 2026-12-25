@@ -9,6 +9,7 @@ import (
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
 	"github.com/guigui-gui/guigui/basicwidget/basicwidgetdraw"
+	"github.com/guigui-gui/guigui/clipboard"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -23,6 +24,12 @@ type lanes struct {
 	app    *app
 	room   int // The height of the window for the lanes.
 	over   spot
+	tip    bw.TooltipArea
+	copied struct {
+		recording *recording
+		mode      workspace
+		ticks     int // Until the check mark goes away.
+	}
 	reveal bool // Scroll to the selected lane.
 	ticks  int
 }
@@ -38,14 +45,25 @@ type spotButton int
 const (
 	noButton spotButton = iota
 	removeButton
+	copyButton
 	retryButton
+	advice // Not a button, but it has a tooltip.
 )
 
 // A lanePlan divides one lane.
 type lanePlan struct {
 	card, head, remove image.Rectangle
+	copy               image.Rectangle // Empty without a result.
 	left, right        image.Rectangle // The sound before, and the work or the sound after.
-	foot               image.Rectangle
+	foot, note         image.Rectangle
+}
+
+// advice is the place of the advice in the Analyse workspace.
+func (p *lanePlan) advice() image.Rectangle {
+	if p.note.Empty() {
+		return p.head
+	}
+	return p.note
 }
 
 func laneGap(u int) int { return 2 * u / 5 }
@@ -66,6 +84,14 @@ func (w *lanes) plan(b image.Rectangle, i, u int) lanePlan {
 	p.head = image.Rect(r.Min.X, r.Min.Y, r.Max.X, r.Min.Y+u)
 	p.remove = image.Rect(r.Max.X-u, r.Min.Y, r.Max.X, r.Min.Y+u)
 	p.head.Max.X = p.remove.Min.X - u/3
+	if w.app.recordings[i].outcome(w.app.mode).stage == finished {
+		p.copy = p.remove.Sub(image.Pt(9*u/8, 0))
+		p.head.Max.X = p.copy.Min.X - u/4
+	}
+	if h >= 10*u { // A lower lane has the advice beside the name.
+		p.note = image.Rect(r.Min.X, r.Max.Y-int(v.note*float64(u)), r.Max.X, r.Max.Y)
+		r.Max.Y -= int(v.note * float64(5*u/4))
+	}
 	p.foot = image.Rect(r.Min.X, r.Max.Y-footHeight(h, u), r.Max.X, r.Max.Y)
 	picture := image.Rect(r.Min.X, r.Min.Y+6*u/5, r.Max.X, r.Max.Y-int(v.foot*float64(footHeight(h, u)+u/3)))
 	p.left, p.right = picture, picture
@@ -99,6 +125,29 @@ func (w *lanes) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 	k.WriteInt(w.room)
 	k.WriteString(w.app.speaks.code())
 	k.WriteBool(w.focused())
+	if w.over.button != noButton { // For the tooltip.
+		k.WriteInt(int(w.over.button))
+		k.WriteInt(w.over.lane)
+	}
+}
+
+func (w *lanes) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
+	a.AddWidget(&w.tip)
+	switch w.over.button {
+	case removeButton:
+		w.tip.SetText(withKeys(locale.Say(removeText), removeKey()))
+	case copyButton:
+		w.tip.SetText(withKeys(locale.Say(copyText), commandName()+"C"))
+	case advice:
+		a := &w.app.recordings[w.over.lane-1].analysis
+		w.tip.SetText(explained(tips(a.advice, &a.values)))
+	case noButton, retryButton:
+	}
+	return nil
+}
+
+func (w *lanes) Layout(_ *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
+	l.LayoutWidget(&w.tip, b.Bounds())
 }
 
 func (w *lanes) focused() bool {
@@ -111,9 +160,10 @@ func (w *lanes) canRetry(rec *recording) bool {
 	return w.app.run == nil && rec.outcome(w.app.mode).err != ""
 }
 
-func (w *lanes) under(c *guigui.Context, b *guigui.WidgetBounds) spot {
+// under finds the part at the pointer, and the place of its button.
+func (w *lanes) under(c *guigui.Context, b *guigui.WidgetBounds) (spot, image.Rectangle) {
 	if !b.IsHitAtCursor() {
-		return spot{}
+		return spot{}, image.Rectangle{}
 	}
 	at := image.Pt(ebiten.CursorPosition())
 	cv := newCanvas(c, nil)
@@ -123,20 +173,32 @@ func (w *lanes) under(c *guigui.Context, b *guigui.WidgetBounds) spot {
 		case !at.In(p.card):
 			continue
 		case at.In(p.remove) && !rec.busy():
-			return spot{i + 1, removeButton}
+			return spot{i + 1, removeButton}, p.remove
+		case at.In(p.copy):
+			return spot{i + 1, copyButton}, p.copy
 		case w.canRetry(rec) && at.In(w.retry(cv, p)):
-			return spot{i + 1, retryButton}
+			return spot{i + 1, retryButton}, image.Rectangle{} // It has a text.
 		}
-		return spot{i + 1, noButton}
+		if place := p.advice(); w.app.mode == analysing && rec.analysis.current() && at.In(place) {
+			return spot{i + 1, advice}, place
+		}
+		return spot{i + 1, noButton}, image.Rectangle{}
 	}
-	return spot{}
+	return spot{}, image.Rectangle{}
 }
 
 func (w *lanes) Tick(c *guigui.Context, b *guigui.WidgetBounds) error {
 	w.ticks++
 	moved := false
-	if over := w.under(c, b); over != w.over {
+	over, button := w.under(c, b)
+	if over != w.over {
 		w.over, moved = over, true
+		button = image.Rectangle{} // Closes the tooltip of the last part.
+	}
+	w.tip.SetHitAreas([]image.Rectangle{button})
+	if w.copied.ticks > 0 {
+		w.copied.ticks--
+		moved = moved || w.copied.ticks == 0
 	}
 	for _, rec := range w.app.recordings {
 		if rec.tick(w.app.mode) {
@@ -156,7 +218,7 @@ func (w *lanes) Tick(c *guigui.Context, b *guigui.WidgetBounds) error {
 }
 
 func (w *lanes) HandlePointingInput(c *guigui.Context, b *guigui.WidgetBounds) guigui.HandleInputResult {
-	at := w.under(c, b)
+	at, _ := w.under(c, b)
 	if at.lane == 0 || !inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) {
 		return guigui.HandleInputResult{}
 	}
@@ -164,15 +226,34 @@ func (w *lanes) HandlePointingInput(c *guigui.Context, b *guigui.WidgetBounds) g
 	switch at.button {
 	case removeButton:
 		w.app.remove(at.lane - 1)
+	case copyButton:
+		w.copy()
 	case retryButton:
 		w.app.start([]*recording{w.app.recordings[at.lane-1]})
-	case noButton:
+	case noButton, advice:
 	}
 	return guigui.HandleInputByWidget(w)
 }
 
 func (w *lanes) CursorShape(*guigui.Context, *guigui.WidgetBounds) (ebiten.CursorShapeType, bool) {
-	return ebiten.CursorShapePointer, w.over.button != noButton
+	return ebiten.CursorShapePointer, w.over.button != noButton && w.over.button != advice
+}
+
+// copy puts the report of the selected recording on the clipboard.
+func (w *lanes) copy() {
+	v := w.app
+	if len(v.recordings) == 0 {
+		return
+	}
+	rec := v.recordings[v.selected]
+	if rec.outcome(v.mode).stage != finished {
+		return
+	}
+	if err := clipboard.Write(clipboard.Contents{Text: []byte(rec.report(v.mode, v.version))}); err != nil {
+		return // Without the check mark, the person tries again.
+	}
+	w.copied.recording, w.copied.mode, w.copied.ticks = rec, v.mode, 120
+	guigui.RequestRedraw(w)
 }
 
 // keys moves the selection. The arrow keys have no other use in the window, so
@@ -224,7 +305,7 @@ func (w *lanes) drawLane(c canvas, p lanePlan, i int, rec *recording) {
 	u, o, v := c.u, rec.outcome(w.app.mode), &rec.views[w.app.mode]
 	edge := theme.line
 	if o.stage == working {
-		edge = blend(theme.line, theme.gradient(o.done), 0.45+0.25*wave(w.ticks, 50))
+		edge = blend(theme.line, theme.gradient(v.way.at/w.app.mode.passes()), 0.45+0.25*wave(w.ticks, 50))
 	}
 	c.box(p.card, theme.chrome, edge)
 	if i == w.app.selected && w.focused() {
@@ -259,8 +340,8 @@ func (w *lanes) drawHead(c canvas, p lanePlan, i int, rec *recording) {
 		value := c.fit(locale.Say(waitingText), 1, false, p.head.Dx()/2)
 		right -= c.put(value, right, y, 1, theme.subtle, false, text.AlignEnd)
 	case o.stage == working && w.app.mode == analysing:
-		if o.done > 0 {
-			right -= max(c.code().put(percent(o.done), right, y, 1.5, theme.ink, true, text.AlignEnd), 5*u/2) + u/2
+		if way := rec.views[analysing].way.at; way > 0 {
+			right -= max(c.code().put(percent(way), right, y, 1.5, theme.ink, true, text.AlignEnd), 5*u/2) + u/2
 		}
 		name := locale.Say(i18n.Message{ID: "analysing", Description: "Vocals measures a recording now.", Other: "Analysing"})
 		right -= c.put(name, right, y, 1.1, theme.subtle, false, text.AlignEnd)
@@ -273,7 +354,10 @@ func (w *lanes) drawHead(c canvas, p lanePlan, i int, rec *recording) {
 	}
 	right -= u / 2
 	left += c.code().put(c.code().fit(rec.name(), 1.3, true, right-left), left, y, 1.3, theme.ink, true, text.AlignStart) + 3*u/5
-	if c.measure(about, 1, false) < right-left {
+	if o.current() && w.app.mode == analysing && p.note.Empty() {
+		left += c.drawAdvice(left, y, right-left, &rec.analysis) + u
+		c.legend(left, y, right-left)
+	} else if c.measure(about, 1, false) < right-left {
 		ink, bold := theme.subtle, false
 		if o.stage == finished && w.app.mode == polishing {
 			ink, bold = theme.raw[0], true
@@ -292,6 +376,23 @@ func (w *lanes) drawHead(c canvas, p lanePlan, i int, rec *recording) {
 		c.box(p.remove, theme.raised, theme.raised)
 	}
 	c.glyph("remove", p.remove.Min.Add(p.remove.Size().Div(2)), 7*u/10, ink)
+	w.drawCopy(c, p.copy, i, rec)
+}
+
+// drawCopy is the button that copies the report. A check mark confirms it.
+func (w *lanes) drawCopy(c canvas, r image.Rectangle, i int, rec *recording) {
+	if r.Empty() {
+		return
+	}
+	name, ink := "copy", theme.subtle
+	if w.over == (spot{i + 1, copyButton}) {
+		ink = theme.ink
+		c.box(r, theme.raised, theme.raised)
+	}
+	if w.copied.ticks > 0 && w.copied.recording == rec && w.copied.mode == w.app.mode {
+		name, ink = "check", theme.speech.text
+	}
+	c.glyph(name, r.Min.Add(r.Size().Div(2)), 7*c.u/10, ink)
 }
 
 // wide reports that half a lane has room for the name of a rating.
@@ -300,10 +401,10 @@ func (c canvas) wide(half image.Rectangle) bool { return half.Dx() > 24*c.u }
 // drawFinished names the finished file, with its rating.
 func (w *lanes) drawFinished(c canvas, r image.Rectangle, o *polish, since int) {
 	u, y := c.u, (r.Min.Y+r.Max.Y)/2
-	right := c.rated(r.Max.X, y, o.result.Quality.Stars, since-10, c.wide(r)) - u/2
-	x := r.Min.X + c.put(locale.Say(afterText), r.Min.X, y, 1, theme.stops[1], true, text.AlignStart) + u/2
+	right := c.rated(r.Max.X, y, o.result.Quality.Stars, since-10, c.wide(r)) - u/3
+	x := r.Min.X + c.put(locale.Say(afterText), r.Min.X, y, 1, theme.stops[1], true, text.AlignStart) + u/3
 	name := filepath.Base(o.result.OutputPath)
-	size := max(0.8, min(1, float64(right-x)/float64(c.code().measure(name, 1, false))))
+	size := max(0.75, min(1, float64(right-x)/float64(c.code().measure(name, 1, false))))
 	name = c.code().fit(name, size, false, right-x)
 	x += c.code().put(name, x, y, size, theme.ink, false, text.AlignStart) + u/2
 	seconds, speed := o.result.ProcessingTime.Seconds(), ""

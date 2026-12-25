@@ -70,9 +70,10 @@ func (w *lanes) drawPolish(c canvas, p lanePlan, rec *recording) {
 	o, v := &rec.polish, &rec.views[polishing]
 	raw := portrait{tones: theme.raw, length: rec.meta.Duration, gate: everything, reach: 1, beam: -1}
 	if o.stage == working {
-		raw.beam = v.reach
-		if v.pass <= int(processor.PassAnalysis) {
-			raw.reach = v.reach
+		pass, reach := v.place(polishing)
+		raw.beam = reach
+		if pass == int(processor.PassAnalysis) {
+			raw.reach = reach
 		}
 	}
 	c.voice(p.left, rec.before, raw)
@@ -107,7 +108,9 @@ func (w *lanes) drawMachine(c canvas, p lanePlan, o *polish, v *view) {
 	u, r := c.u, p.right
 	size := min(r.Dy(), 9*u)
 	ring := image.Rect(r.Min.X+u/3, r.Min.Y+(r.Dy()-size)/2, r.Min.X+u/3+size, r.Min.Y+(r.Dy()+size)/2)
-	c.ring(ring, float64(max(1, v.pass)-1)+v.reach, wave(w.ticks, 45))
+	c.ring(ring, v.way.at, wave(w.ticks, 45))
+	pass, _ := v.place(polishing)
+	done := percent(v.way.at / float64(passes))
 
 	// Low lanes have the texts above the sound, beside the name.
 	x, right, low := ring.Max.X+2*u/3, r.Max.X-u/3, r.Dy() < 5*u/2
@@ -121,28 +124,28 @@ func (w *lanes) drawMachine(c canvas, p lanePlan, o *polish, v *view) {
 	}
 	value := "…"
 	if o.audible {
-		value = locale.Decimal(v.level, 1) + " dB"
+		value = locale.Decimal(v.level.at, 1) + " dB"
 	}
 	end := right - max(5*u, c.code().put(value, right, first, 1.2, theme.ink, true, text.AlignEnd))
-	step := locale.Decimal(float64(max(1, o.pass)), 0) + "/" + locale.Decimal(float64(passes), 0)
+	step := locale.Decimal(float64(pass), 0) + "/" + locale.Decimal(float64(passes), 0)
 	spent := facts(clock(math.Floor(time.Since(o.began).Seconds())), o.speed())
 	big := 1.5
 	if low {
 		big = 1.2
 	}
-	after := x + c.put(c.fit(passName(o.pass), big, true, end-x-2*u), x, first, big, theme.ink, true, text.AlignStart) + u/2
+	after := x + c.put(c.fit(passName(pass), big, true, end-x-2*u), x, first, big, theme.ink, true, text.AlignStart) + u/2
 	if low {
-		step = facts(percent(o.done), spent) // The ring shows the pass.
+		step = facts(done, spent) // The ring shows the pass.
 		if c.code().measure(step, 1, false) > end-after {
-			step = percent(o.done)
+			step = done
 		}
 	} else {
 		middle := ring.Min.Add(ring.Size().Div(2))
-		c.code().put(percent(o.done), middle.X, middle.Y, 0.42*float64(size)/float64(u), theme.ink, true, text.AlignCenter)
+		c.code().put(done, middle.X, middle.Y, 0.42*float64(size)/float64(u), theme.ink, true, text.AlignCenter)
 		c.code().put(spent, x, line(0.5), 1, theme.subtle, false, text.AlignStart)
 	}
 	c.code().put(c.code().fit(step, 1, false, end-after), after, first, 1, theme.subtle, false, text.AlignStart)
-	c.meter(lights, v.level, v.peak)
+	c.meter(lights, v.level.at, v.peak)
 }
 
 // stages is the length of the filter chain.
@@ -185,6 +188,8 @@ func links(s *pool.AdaptedSummary) [stages]link {
 	}
 }
 
+var filterOffText = i18n.Message{ID: "filter-off", Description: "A filter that does nothing for this recording.", Other: "Off"}
+
 // drawChain shows the filters as lights on a cable. Each one lights when
 // Vocals sets it. The sparks on the cable show only that the filters work.
 func (w *lanes) drawChain(c canvas, r image.Rectangle, o *polish, v *view) {
@@ -199,7 +204,7 @@ func (w *lanes) drawChain(c canvas, r image.Rectangle, o *polish, v *view) {
 			c.fill(image.Rect(place(i), y-1, end, y+1), theme.gradient(float64(i)/(stages-1)))
 		}
 	}
-	if o.pass == int(processor.PassProcessing) || o.pass == int(processor.PassNormalising) {
+	if pass, _ := v.place(polishing); pass == int(processor.PassProcessing) || pass == int(processor.PassNormalising) {
 		const sparks, turn = 5, 260
 		for i := range sparks {
 			part := math.Mod(float64(w.ticks)/turn+float64(i)/sparks, 1)
@@ -221,7 +226,7 @@ func (w *lanes) drawChain(c canvas, r image.Rectangle, o *polish, v *view) {
 			c.dot(x, y, radius*1.9*flash, fade(clr, 0.28))
 			c.dot(x, y, radius, blend(theme.line, clr, lit))
 		case l.set && lit > 0.02:
-			value = locale.Say(i18n.Message{ID: "filter-off", Description: "A filter that does nothing for this recording.", Other: "Off"})
+			value = locale.Say(filterOffText)
 			fallthrough
 		default:
 			c.dot(x, y, radius, theme.line)

@@ -6,12 +6,14 @@ In-depth guide to driving Jive Vocals and reading what it produces. For the basi
 
 On Linux and macOS, Jive Vocals opens a window. It has two workspaces, and both show all your recordings at once, one below the other:
 
-- **Analyse** measures each recording and writes its analysis report. It rates the capture and tells you how to set the input gain. It never makes audio.
+- **Analyse** measures each recording and writes its analysis report. It rates the capture and tells you what to change for the next recording. Hold the pointer on the advice to see the reasons. It never makes audio.
 - **Polish** processes each recording and writes the finished audio and its report. It shows the four passes and the value that each filter chose for every recording. Then it shows the sound before and after, side by side.
 
 Each recording is a waveform above a spectrogram. The waveform shows how loud the voice is. The spectrogram shows its frequencies, from low at the bottom to high at the top, and bright means loud. Raw sound is blue, and finished sound is pink. Both use the same scale.
 
 The noise floor of a quiet recording can rise, because the whole recording becomes louder. **Voice above noise** shows how much clearer the voice is.
+
+To test your setup, record a minute of speech, open it and press **Analyse**. Then select the copy button beside the stars, and paste the report into a chat or a document. It has the rating, what to change first, and the measurements, as Markdown text in the language of the window. The copy button in **Polish** adds the sound after processing and the filter settings.
 
 Add recordings with drag and drop, with the **+** button, or on the command line. Then press the button in the middle of the top bar. A recording that you add during a run waits for the next run. If you quit during a run, Jive Vocals asks first.
 
@@ -20,6 +22,7 @@ Add recordings with drag and drop, with the **+** button, or on the command line
 | `Ctrl+O` | Add recordings |
 | `Ctrl+1`, `Ctrl+2` | Analyse, Polish |
 | `Up`, `Down` | Choose a recording |
+| `Ctrl+C` | Copy the report of the recording |
 | `Delete` | Remove the recording from the list |
 | `Tab`, then `Space` or `Enter` | Use any button |
 | `F1` | Help |

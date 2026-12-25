@@ -496,6 +496,7 @@ func emitProcessingReport(env Env, inputPath string, result *processor.Processin
 		OutputPath:          result.OutputPath,
 		Quality:             processor.ComputeQualityScore(result),
 		RecordingQuality:    processor.ComputeRecordingScore(result.Measurements),
+		Advice:              processor.AdviseRecording(result.Measurements),
 		ProcessingTime:      time.Since(t.fileStart),
 	})
 }

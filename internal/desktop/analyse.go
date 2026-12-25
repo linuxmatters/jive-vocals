@@ -25,6 +25,7 @@ var (
 	dynamicsText        = i18n.Message{ID: "dynamics", Description: "A measurement: the difference between quiet and loud parts.", Other: "Dynamics"}
 	voiceAboveNoiseText = i18n.Message{ID: "voice-above-noise", Description: "A measurement: how much louder the voice is than the noise floor.", Other: "Voice above noise"}
 	loudnessText        = i18n.Message{ID: "loudness", Description: "A measurement: the average loudness of the whole recording.", Other: "Loudness"}
+	inputGainText       = i18n.Message{ID: "input-gain", Description: "The title of advice about the control on the microphone or its interface.", Other: "Input gain"}
 )
 
 // everything makes every bar of a waveform a voice.
@@ -33,8 +34,8 @@ const everything = -200.0
 func (w *lanes) drawAnalysis(c canvas, p lanePlan, rec *recording) {
 	a, v := &rec.analysis, &rec.views[analysing]
 	look := portrait{tones: theme.raw, length: rec.meta.Duration, gate: everything, reach: 1, beam: -1}
-	if a.stage == working {
-		look.reach, look.beam = v.reach, v.reach
+	if _, reach := v.place(analysing); reach < 1 && (a.stage == working || a.stage == finished) {
+		look.reach, look.beam = reach, reach
 	}
 	if a.stage == finished {
 		look.gate = a.values.GateThreshDB
@@ -47,6 +48,9 @@ func (w *lanes) drawAnalysis(c canvas, p lanePlan, rec *recording) {
 	case finished:
 		if a.err == "" && v.foot > 0.6 {
 			w.drawMeasurements(c, p.foot, a, v)
+			if v.note > 0.9 && !p.note.Empty() {
+				c.drawAdvice(p.note.Min.X, (p.note.Min.Y+p.note.Max.Y)/2, p.note.Dx(), a)
+			}
 		}
 	}
 }
@@ -73,11 +77,11 @@ func (w *lanes) drawLevel(c canvas, r image.Rectangle, v *view, audible bool) {
 	u := c.u
 	value := "…"
 	if audible {
-		value = locale.Decimal(v.level, 1) + " dB"
+		value = locale.Decimal(v.level.at, 1) + " dB"
 	}
 	y := r.Min.Y + r.Dy()/2
 	c.code().put(value, r.Max.X, y, 1.4, theme.ink, true, text.AlignEnd)
-	c.meter(image.Rect(r.Min.X, y-u/2, r.Max.X-5*u, y+u/2), v.level, v.peak)
+	c.meter(image.Rect(r.Min.X, y-u/2, r.Max.X-5*u, y+u/2), v.level.at, v.peak)
 }
 
 func gainText(g processor.GainAdviceResult) string {
@@ -93,6 +97,14 @@ func gainText(g processor.GainAdviceResult) string {
 	return locale.Say(i18n.Message{ID: "gain-fine", Description: "The input gain is right.", Other: "Level well set"})
 }
 
+// gainAdvice adds how far to move the gain.
+func gainAdvice(g processor.GainAdviceResult) string {
+	if g.Kind == processor.GainFine {
+		return gainText(g)
+	}
+	return fmt.Sprintf("%s %s dB", gainText(g), signed(g.DeltaDB))
+}
+
 // columns divides a row, with a gap between the parts.
 func columns(r image.Rectangle, n, gap int) []image.Rectangle {
 	out := make([]image.Rectangle, n)
@@ -105,11 +117,21 @@ func columns(r image.Rectangle, n, gap int) []image.Rectangle {
 }
 
 func (w *lanes) drawMeasurements(c canvas, r image.Rectangle, a *analysis, v *view) {
-	s := &a.values
 	grow := smooth(float64(v.since) / settle)
-	at := columns(r, 6, c.u)
-	c.gain(at[0], a.advice, grow)
-	for i, g := range []gauge{
+	shown := measurements(a)
+	at := columns(r, len(shown)+1, c.u)
+	c.gain(at[0], a.advice.Gain, grow)
+	for i, g := range shown {
+		if !g.span {
+			g.to = g.low + (g.to-g.low)*grow
+		}
+		c.gauge(at[i+1], g, 1)
+	}
+}
+
+func measurements(a *analysis) []gauge {
+	s := &a.values
+	return []gauge{
 		{name: locale.Say(loudnessText), unit: "LUFS", low: -50, high: 0, to: s.InputLUFS, known: true, digits: 1, target: -16, tone: theme.stops[0]},
 		{name: locale.Say(truePeakText), unit: "dBTP", low: -40, high: 0, to: s.TruePeakDBTP, known: true, digits: 1, tone: theme.stops[1]},
 		{
@@ -122,24 +144,38 @@ func (w *lanes) drawMeasurements(c canvas, r image.Rectangle, a *analysis, v *vi
 			name: locale.Say(i18n.Message{ID: "sibilance", Description: "A measurement: how strong the hiss of the letter S is.", Other: "Sibilance"}),
 			unit: "dB", low: -24, high: 6, to: s.SibilanceDB, known: s.HasSibilance, tone: theme.warning.fill,
 		},
-	} {
-		if !g.span {
-			g.to = g.low + (g.to-g.low)*grow
-		}
-		c.gauge(at[i+1], g, 1)
 	}
+}
+
+// drawAdvice says what improves the next recording, as far as the room allows,
+// and returns the width. A tooltip has the rest and the reasons.
+func (c canvas) drawAdvice(x, y, room int, a *analysis) int {
+	advised, ink := tips(a.advice, &a.values), theme.warning.text
+	value := noTips()
+	if len(advised) == 0 {
+		ink = theme.speech.text
+	} else {
+		value = advised[0].what
+	}
+	c.dot(x+c.u/7, y, float32(c.u)/7, ink)
+	start := c.u / 2
+	for i := 1; i < len(advised); i++ {
+		longer := value + " " + advised[i].what
+		if c.measure(longer+" …", 1, true) > room-start {
+			value += " …"
+			break
+		}
+		value = longer
+	}
+	return start + c.put(c.fit(value, 1, true, room-start), x+start, y, 1, theme.ink, true, text.AlignStart)
 }
 
 // gain says whether the input gain was right, and how far to move it.
 func (c canvas) gain(r image.Rectangle, g processor.GainAdviceResult, grow float64) {
 	u := c.u
-	name := locale.Say(i18n.Message{ID: "input-gain", Description: "The title of advice about the control on the microphone or its interface.", Other: "Input gain"})
-	c.put(c.fit(name, 1, false, r.Dx()), r.Min.X, r.Min.Y+u/3, 1, theme.subtle, false, text.AlignStart)
+	c.put(c.fit(locale.Say(inputGainText), 1, false, r.Dx()), r.Min.X, r.Min.Y+u/3, 1, theme.subtle, false, text.AlignStart)
 	level := pool.GainLevel(g.InputTP)
-	value := gainText(g)
-	if g.Kind != processor.GainFine {
-		value = fmt.Sprintf("%s %s dB", value, signed(g.DeltaDB))
-	}
+	value := gainAdvice(g)
 	scale := min(1.3, 1.3*float64(r.Dx())/float64(max(1, c.measure(value, 1.3, true))))
 	c.put(value, r.Min.X, r.Min.Y+r.Dy()/2+u/10, scale, theme.gauge[max(0, min(len(theme.gauge)-1, level-1))], true, text.AlignStart)
 	bar := image.Rect(r.Min.X, r.Max.Y-u/3, r.Max.X, r.Max.Y-u/16)

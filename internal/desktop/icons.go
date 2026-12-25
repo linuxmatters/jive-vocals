@@ -124,6 +124,18 @@ func drawSymbol(img *ebiten.Image, name string, clr color.RGBA) {
 		vector.StrokePath(img, &sparks, stroke, yellow)
 		p.MoveTo(3*s, 17*s)
 		p.LineTo(11*s, 9*s)
+	case "copy": // Two sheets.
+		stroke.Width = 1.8 * s
+		p.MoveTo(5*s, 13*s)
+		p.LineTo(3*s, 13*s)
+		p.LineTo(3*s, 3*s)
+		p.LineTo(13*s, 3*s)
+		p.LineTo(13*s, 5*s)
+		p.MoveTo(7.5*s, 7.5*s)
+		p.LineTo(17*s, 7.5*s)
+		p.LineTo(17*s, 17*s)
+		p.LineTo(7.5*s, 17*s)
+		p.Close()
 	case "quit":
 		p.Arc(10*s, 11*s, 7*s, -math.Pi/3, 4*math.Pi/3, vector.Clockwise)
 		p.MoveTo(10*s, 2*s)

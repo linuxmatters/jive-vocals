@@ -1,5 +1,36 @@
 {
   "add-recordings": "Add recordings",
+  "advice-clipping": "The loudest parts are cut off, and Vocals cannot fully repair them.",
+  "advice-closer": "Speak closer to the microphone.",
+  "advice-closer-why": {
+    "description": "The reason for \"Speak closer to the microphone.\" The level is how loud the recording is.",
+    "other": "Your voice is only {{.DB}} dB above the noise. Do this first, because it also changes the level."
+  },
+  "advice-gain-lower": "Lower the input gain by about {{.DB}} dB.",
+  "advice-gain-raise": "Raise the input gain by about {{.DB}} dB.",
+  "advice-gain-why": {
+    "description": "The reason to change the input gain. The peak is the highest level of the sound.",
+    "other": "The highest peak is {{.Peak}} dBTP. Aim for {{.Target}} dBTP."
+  },
+  "advice-headroom": {
+    "description": "Headroom is the distance between the highest peak and the level where the sound breaks up.",
+    "other": "For more headroom, lower the input gain by about {{.DB}} dB."
+  },
+  "advice-headroom-why": "The highest peak is {{.Peak}} dBTP, so a laugh or a shout can be cut off.",
+  "advice-none": {
+    "description": "Vocals has no advice, because the recording has no clear problem.",
+    "other": "No problem stands out. Record the next one in the same way."
+  },
+  "advice-quieter": "Make the room quieter.",
+  "advice-quieter-why": {
+    "description": "The reason for \"Make the room quieter.\" The noise floor is the level of the room without a voice.",
+    "other": "The noise floor is {{.DB}} dB. Close doors and windows, and switch off fans and other machines."
+  },
+  "advice-steadier": "Keep the same distance from the microphone.",
+  "advice-steadier-why": {
+    "description": "The reason for \"Keep the same distance from the microphone.\"",
+    "other": "The difference between the quiet and the loud parts is {{.LU}} LU."
+  },
   "after": {
     "description": "The sound of a recording after Vocals changed it.",
     "other": "After"
@@ -42,6 +73,10 @@
   "choose-recordings": {
     "description": "A button. It opens the file chooser.",
     "other": "Choose recordings"
+  },
+  "copy-the-report": {
+    "description": "It copies the results of one recording as text, to paste them somewhere.",
+    "other": "Copy the report"
   },
   "dismiss": {
     "description": "A tip on the button that closes a message.",
@@ -113,6 +148,18 @@
     "description": "A filter that does nothing for this recording.",
     "other": "Off"
   },
+  "filters": {
+    "description": "The title above a list of audio filters and their settings.",
+    "other": "Filters"
+  },
+  "finished-file": {
+    "description": "The name of the file with the finished sound follows.",
+    "other": "Finished file"
+  },
+  "full-report": {
+    "description": "The name of a file goes in the text.",
+    "other": "Every measurement is in {{.File}}, beside the recording."
+  },
   "gain-clipping": {
     "description": "The recording is so loud that its peaks are cut off.",
     "other": "Clipping"
@@ -160,6 +207,10 @@
     "description": "A measurement: the average loudness of the whole recording.",
     "other": "Loudness"
   },
+  "measurements": {
+    "description": "The title above a list of measurements.",
+    "other": "Measurements"
+  },
   "mono": {
     "description": "A recording with one channel.",
     "other": "Mono"
@@ -168,6 +219,10 @@
     "description": "The last line of a list of files that Vocals did not add.",
     "one": "{{.Count}} more file was not added.",
     "other": "{{.Count}} more files were not added."
+  },
+  "next-recording": {
+    "description": "The title above advice on how to record better.",
+    "other": "For the next recording"
   },
   "no-file-chooser": "Cannot open file chooser: {{.Error}}",
   "noise-floor": {
@@ -204,6 +259,10 @@
     "one": "Polish {{.Count}} recording",
     "other": "Polish {{.Count}} recordings"
   },
+  "processed-rating": {
+    "description": "The title of the star rating for the finished sound.",
+    "other": "Processed"
+  },
   "quit": "Quit",
   "quit-jive-vocals": "Quit Jive Vocals?",
   "quit-stops-the-run": "Vocals is still working. Quit stops the work and removes the unfinished files.",
@@ -229,8 +288,20 @@
   },
   "reading-the-files": "Reading the files",
   "recording-failed": "Vocals could not process this recording.",
+  "recording-rating": {
+    "description": "The title of the star rating for the recording as it is, before Vocals changes the sound.",
+    "other": "Recording"
+  },
   "remove-from-the-list": "Remove from the list",
+  "report-analysis": {
+    "description": "The title of a report. The name of a file follows.",
+    "other": "Analysis of {{.File}}"
+  },
   "report-failed": "Vocals could not write every report file.",
+  "report-polish": {
+    "description": "The title of a report about a recording that Vocals made better. The name of a file follows.",
+    "other": "Polished recording {{.File}}"
+  },
   "room-tone": {
     "description": "The part of a recording with only the sound of the quiet room.",
     "other": "Room tone"

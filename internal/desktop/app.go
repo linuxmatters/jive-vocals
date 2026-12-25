@@ -29,6 +29,14 @@ const (
 	polishing
 )
 
+// passes is how many times a run in the workspace reads each recording.
+func (m workspace) passes() float64 {
+	if m == polishing {
+		return float64(passes)
+	}
+	return 1
+}
+
 // app is the root widget. It owns the list that both workspaces share.
 type app struct {
 	guigui.DefaultWidget
@@ -39,7 +47,8 @@ type app struct {
 	speaks  interfaceLanguage
 
 	recordings []*recording
-	run        *run // Nil while nothing works.
+	run        *run  // Nil while nothing works.
+	line       glide // How far the whole run is.
 	selected   int
 	generation int // Counts the changes to the list.
 	arrivals   chan []candidate
@@ -117,7 +126,8 @@ func (v *app) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 		v.intro++
 		guigui.RequestRedraw(v)
 	} else if v.run != nil {
-		guigui.RequestRedraw(v) // The line of the whole run.
+		v.line.follow(v.run.done(), steady)
+		guigui.RequestRedraw(v)
 	}
 	select {
 	case dark := <-v.dark:
@@ -169,6 +179,8 @@ func (v *app) shortcuts() {
 		switch {
 		case letterPressed(ebiten.KeyO):
 			v.chooseFiles()
+		case letterPressed(ebiten.KeyC):
+			v.lanes.copy()
 		case inpututil.IsKeyJustPressed(ebiten.KeyDigit1):
 			v.show(analysing)
 		case inpututil.IsKeyJustPressed(ebiten.KeyDigit2):
@@ -319,18 +331,9 @@ func (v *app) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Imag
 
 // drawRun shows how far the whole run is, along the lower edge of the bar.
 func (v *app) drawRun(c canvas, bar image.Rectangle) {
-	if v.run == nil {
-		return
+	if v.run != nil {
+		c.sweep(image.Rect(bar.Min.X, bar.Max.Y-c.u/8, bar.Max.X, bar.Max.Y), v.line.at)
 	}
-	done := 0.0
-	for _, rec := range v.run.recordings {
-		if o := rec.outcome(v.run.mode); !o.busy() {
-			done++
-		} else {
-			done += o.done
-		}
-	}
-	c.sweep(image.Rect(bar.Min.X, bar.Max.Y-c.u/8, bar.Max.X, bar.Max.Y), done/float64(len(v.run.recordings)))
 }
 
 // opening is how long the picture of the empty window grows, in ticks.
