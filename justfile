@@ -34,6 +34,11 @@ clean:
     @rm -fv testdata/*.png 2>/dev/null || true
     @rm -fv testdata/*.txt 2>/dev/null || true
 
+# Build and open the window, with recordings if you name them
+[positional-arguments]
+run *files: build
+    @./jive-vocals "$@"
+
 # Install jive-vocals to ~/.local/bin
 install: build
     @mkdir -p ~/.local/bin 2>/dev/null || true

@@ -193,6 +193,7 @@ Building from source requires Go, Nix, and CGO support:
 nix develop     # enter development shell with FFmpeg dependencies
 just setup      # initialise submodules and download static FFmpeg libraries
 just build      # build with CGO and version injection (never use go build directly)
+just run        # build and open the window
 just test       # run hermetic unit tests
 just install    # install to ~/.local/bin
 ```

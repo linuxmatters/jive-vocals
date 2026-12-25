@@ -16,6 +16,9 @@ just setup
 # Build (never use go build directly - requires CGO + version injection)
 just build
 
+# Build and open the window, with recordings if you name them
+just run
+
 # Run unit tests
 just test
 
