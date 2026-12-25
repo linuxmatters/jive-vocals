@@ -53,7 +53,7 @@
   },
   "advice-steadier-why": {
     "hash": "sha1-bc1c4cdbd0058346eb8b0ec35bea4b74b694546c",
-    "other": "小さい部分と大きい部分の差は{{.LU}} LUです。"
+    "other": "音の小さい部分と大きい部分の音量差は{{.LU}} LUです。"
   },
   "after": {
     "hash": "sha1-ef457307764c7ac2dfa37dd54f04c5b1e884613c",

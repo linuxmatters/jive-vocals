@@ -123,8 +123,9 @@ type RecordingAdvice struct {
 	Steadier bool
 }
 
-// AdviseRecording gives advice for each axis that alone rates below "Great".
-// A value that Pass 1 did not measure gives no advice.
+// AdviseRecording gives advice for each axis that alone rates below "Great". The
+// floor of a loud recording is high too, so Quieter also needs a short distance
+// between the voice and the noise. A value that Pass 1 did not measure gives no advice.
 func AdviseRecording(m *AudioMeasurements) RecordingAdvice {
 	if m == nil {
 		return RecordingAdvice{}

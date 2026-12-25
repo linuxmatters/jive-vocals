@@ -139,8 +139,10 @@ func (w *lanes) Build(_ *guigui.Context, a *guigui.ChildAdder) error {
 	case copyButton:
 		w.tip.SetText(withKeys(locale.Say(copyText), commandName()+"C"))
 	case advice:
-		a := &w.app.recordings[w.over.lane-1].analysis
-		w.tip.SetText(explained(tips(a.advice, &a.values)))
+		if w.over.lane <= len(w.app.recordings) { // Until Tick sees a removal.
+			a := &w.app.recordings[w.over.lane-1].analysis
+			w.tip.SetText(explained(tips(a.advice, &a.values)))
+		}
 	case noButton, retryButton:
 	}
 	return nil
@@ -367,6 +369,7 @@ func (w *lanes) drawHead(c canvas, p lanePlan, i int, rec *recording) {
 			c.legend(left, y, right-left)
 		}
 	}
+	w.drawCopy(c, p.copy, i, rec) // A run in the other workspace keeps this result.
 	if rec.busy() {
 		return
 	}
@@ -376,7 +379,6 @@ func (w *lanes) drawHead(c canvas, p lanePlan, i int, rec *recording) {
 		c.box(p.remove, theme.raised, theme.raised)
 	}
 	c.glyph("remove", p.remove.Min.Add(p.remove.Size().Div(2)), 7*u/10, ink)
-	w.drawCopy(c, p.copy, i, rec)
 }
 
 // drawCopy is the button that copies the report. A check mark confirms it.
