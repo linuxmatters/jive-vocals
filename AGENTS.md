@@ -38,8 +38,9 @@ internal/
 │   ├── app.go              # Run(), the root widget and the shared recording list; Tick applies every result from another goroutine
 │   ├── add.go              # drag and drop, file check, notice with the reason for each rejected file
 │   ├── bar.go list.go detail.go help.go language.go chooser.go shortcut.go
-│   ├── run.go              # one run of the shared pool: messages wait in it until Tick takes them; analyse() and the report of each recording
-│   ├── waveform.go         # waveform bars, marks, progress and stars
+│   ├── run.go              # one run of the shared pool: messages wait in it until Tick takes them; start(), cancelRun() and the analysis report
+│   ├── polish.go           # the Polish workspace: passes, level meter, filter chain, change of each measurement, waveforms before and after
+│   ├── waveform.go         # waveform bars, marks, gradients and stars
 │   ├── quit.go             # question before Quit stops a run
 │   ├── screen.go           # control (button), canvas (text and graphics), focusRing (Tab order; Guigui has none)
 │   └── palette.go typography.go icons.go   # the only source of colours, fonts and icons

@@ -118,6 +118,9 @@ func drawSymbol(img *ebiten.Image, name string, clr color.RGBA) {
 		stroke.Width = 1.6 * s
 		yellow := &vector.DrawPathOptions{AntiAlias: true}
 		yellow.ColorScale.ScaleWithColor(theme.warning.fill)
+		if clr != theme.ink && clr != theme.subtle { // On the main action, where yellow is too pale.
+			yellow = op
+		}
 		vector.StrokePath(img, &sparks, stroke, yellow)
 		p.MoveTo(3*s, 17*s)
 		p.LineTo(11*s, 9*s)

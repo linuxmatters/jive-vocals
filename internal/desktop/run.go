@@ -28,10 +28,9 @@ const (
 
 // An outcome is the state of a recording in one workspace.
 type outcome struct {
-	stage  stage
-	done   float64 // From 0 to 1.
-	err    string  // The cause of a failure, or a file that Vocals could not write.
-	report string  // The name of the file.
+	stage stage
+	done  float64 // From 0 to 1.
+	err   string  // The cause of a failure, or of a report file that Vocals could not write.
 }
 
 // current reports that the workspace has nothing more to do for the recording.
@@ -49,6 +48,7 @@ type analysis struct {
 	values       pool.AdaptedSummary
 	advice       processor.GainAdviceResult
 	stars        int
+	report       string // The name of the file.
 }
 
 // heard is one level that a worker reported on its way.
@@ -61,10 +61,12 @@ type span struct{ from, to time.Duration }
 // their messages in it, and only Tick takes them out.
 type run struct {
 	recordings []*recording
-	earlier    []analysis // What a cancel brings back.
+	earlier    []recording // What a cancel brings back.
 	cancel     context.CancelFunc
 	stopping   bool
 	over       chan struct{} // Closed when every worker has cleaned up.
+	warnings   chan string   // The report files that the pool could not write.
+	unwritten  []string
 
 	mu   sync.Mutex
 	news []any
@@ -90,8 +92,8 @@ type analysed struct {
 	result analysis
 }
 
-// analyse measures the recordings and writes their reports.
-func (v *app) analyse(recordings []*recording) {
+// start works on the recordings in the current workspace.
+func (v *app) start(recordings []*recording) {
 	if v.run != nil || len(recordings) == 0 {
 		return
 	}
@@ -100,35 +102,60 @@ func (v *app) analyse(recordings []*recording) {
 	files := make([]string, len(recordings))
 	for i, rec := range recordings {
 		files[i] = rec.path
-		r.earlier = append(r.earlier, rec.analysis)
-		rec.analysis = analysis{stage: waiting}
+		r.earlier = append(r.earlier, *rec)
+		if v.mode == polishing {
+			rec.polish = polish{stage: waiting, news: rec.polish.news + 1}
+		} else {
+			rec.analysis = analysis{stage: waiting}
+		}
 	}
-	slots := make([]pool.AnalysisSlot, len(files))
 	env := pool.Env{
 		Ctx:   ctx,
 		Files: files,
 		Base:  processor.DefaultFilterConfig(),
 		Log:   func(string, ...any) {},
 		Jobs:  pool.ResolveJobs(len(files), runtime.NumCPU()),
-		Send: func(message any) {
-			// The worker writes the report, because a slow disk must not stop the window.
-			// After a cancel, an analysis can succeed without all measurements.
-			if m, ok := message.(pool.AnalysisCompleteMsg); ok && m.Error == nil {
+		Send:  r.put,
+	}
+	if v.mode == polishing {
+		r.warnings = make(chan string, 2*len(files)) // A report and a run record for each.
+		env.Send = func(message any) {
+			// After a cancel, a recording can succeed without all measurements.
+			if m, ok := message.(pool.FileCompleteMsg); ok && m.Error == nil {
 				m.Error = ctx.Err()
 				message = m
-				if m.Error == nil {
-					message = analysed{m.FileIndex, reported(files[m.FileIndex], slots[m.FileIndex])}
-				}
 			}
 			r.put(message)
-		},
+		}
+		done := pool.LaunchProcessing(env, false, r.warnings)
+		go func() {
+			<-done
+			close(r.over)
+		}()
+	} else {
+		go r.analyse(env)
 	}
-	go func() {
-		defer close(r.over)
-		pool.RunAnalysis(env, slots, pool.DefaultAnalysisDeps())
-	}()
 	v.run = r
 	v.generation++
+}
+
+// analyse measures the recordings and writes their reports.
+func (r *run) analyse(env pool.Env) {
+	defer close(r.over)
+	slots := make([]pool.AnalysisSlot, len(env.Files))
+	env.Send = func(message any) {
+		// The worker writes the report, because a slow disk must not stop the window.
+		// After a cancel, an analysis can succeed without all measurements.
+		if m, ok := message.(pool.AnalysisCompleteMsg); ok && m.Error == nil {
+			m.Error = env.Ctx.Err()
+			message = m
+			if m.Error == nil {
+				message = analysed{m.FileIndex, reported(env.Files[m.FileIndex], slots[m.FileIndex])}
+			}
+		}
+		r.put(message)
+	}
+	pool.RunAnalysis(env, slots, pool.DefaultAnalysisDeps())
 }
 
 func reported(path string, slot pool.AnalysisSlot) analysis {
@@ -153,12 +180,14 @@ func reported(path string, slot pool.AnalysisSlot) analysis {
 	}
 	file, _ := pool.EmitAnalysisReport(path, slot.Result, slot.Meta, false, pool.DefaultAnalysisWriters(),
 		pool.AnalysisRenders{ReportErr: func(problem string) {
-			// The window names the recording. The cause is the last part.
-			a.err = problem[strings.LastIndex(": "+problem, ": "):]
+			a.err = cause(problem)
 		}})
 	a.report = filepath.Base(file)
 	return a
 }
+
+// cause returns the last part of a problem, because the window names the recording.
+func cause(problem string) string { return problem[strings.LastIndex(": "+problem, ": "):] }
 
 // follow applies what the workers reported since the last tick.
 func (v *app) follow() {
@@ -184,14 +213,36 @@ func (v *app) follow() {
 		case pool.AnalysisCompleteMsg:
 			a := &r.recordings[m.FileIndex].analysis
 			if errors.Is(m.Error, context.Canceled) {
-				*a = r.earlier[m.FileIndex]
+				r.restore(m.FileIndex)
 			} else {
 				*a = analysis{stage: failed, err: m.Error.Error()}
 			}
+		case pool.FileStartMsg:
+			p := &r.recordings[m.FileIndex].polish
+			p.stage, p.began, p.passed = working, time.Now(), time.Now()
+		case pool.ProgressMsg:
+			r.recordings[m.FileIndex].polish.advance(m)
+			guigui.RequestRedraw(&v.list)
+			guigui.RequestRedraw(&v.detail)
+			continue
+		case pool.AdaptedSummaryMsg:
+			r.recordings[m.FileIndex].polish.chain = m.Summary
+		case pool.FileCompleteMsg:
+			rec := r.recordings[m.FileIndex]
+			switch {
+			case errors.Is(m.Error, context.Canceled):
+				r.restore(m.FileIndex)
+			case m.Error != nil:
+				rec.polish = polish{stage: failed, err: m.Error.Error()}
+			default:
+				rec.polish.stage, rec.polish.done = finished, 1
+				rec.polish.pair()
+				rec.polish.result, rec.polish.err = m.CompletionResult, r.unwrittenFor(rec.path)
+			}
 		case pool.AllCompleteMsg:
 			for i, rec := range r.recordings {
-				if rec.analysis.busy() { // Cancelled before a worker took it.
-					rec.analysis = r.earlier[i]
+				if rec.busy() { // Cancelled before a worker took it.
+					r.restore(i)
 				}
 			}
 			r.cancel()
@@ -200,6 +251,22 @@ func (v *app) follow() {
 		}
 		v.generation++
 	}
+}
+
+func (r *run) restore(i int) { *r.recordings[i] = r.earlier[i] }
+
+// unwrittenFor returns why the pool could not write a report file of the
+// recording. The pool sends its warnings before the result.
+func (r *run) unwrittenFor(path string) string {
+	for len(r.warnings) != 0 {
+		r.unwritten = append(r.unwritten, <-r.warnings)
+	}
+	for _, problem := range r.unwritten {
+		if strings.Contains(problem, " for "+path+": ") {
+			return cause(problem)
+		}
+	}
+	return ""
 }
 
 // cancelRun stops the workers. They remove their temporary files.
@@ -212,7 +279,7 @@ func (v *app) cancelRun() {
 	v.generation++
 }
 
-// unanalysed returns the recordings without a current analysis.
-func (v *app) unanalysed() []*recording {
-	return slices.DeleteFunc(slices.Clone(v.recordings), func(r *recording) bool { return r.analysis.current() })
+// rest returns the recordings without a current result in the workspace.
+func (v *app) rest() []*recording {
+	return slices.DeleteFunc(slices.Clone(v.recordings), func(r *recording) bool { return r.outcome(v.mode).current() })
 }
