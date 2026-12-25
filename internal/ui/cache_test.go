@@ -37,12 +37,10 @@ func TestStableFileEntryCacheInvalidatesOnStateTransitions(t *testing.T) {
 	}
 
 	updated, _ = m.Update(pool.FileCompleteMsg{
-		FileIndex: 0,
-		CompletionResult: pool.CompletionResult{
-			InputLUFS:  -23,
-			OutputLUFS: -16,
-			OutputPath: "voice-LUFS-16-processed.flac",
-		},
+		FileIndex:  0,
+		InputLUFS:  -23,
+		OutputLUFS: -16,
+		OutputPath: "voice-LUFS-16-processed.flac",
 	})
 	m = updated.(Model)
 	if !m.fileEntryCaches[0].valid {
@@ -78,9 +76,7 @@ func TestStableFileEntryCacheInvalidatesOnErrorCompletion(t *testing.T) {
 
 	updated, _ = m.Update(pool.FileCompleteMsg{
 		FileIndex: 0,
-		CompletionResult: pool.CompletionResult{
-			Error: errors.New("decode failed"),
-		},
+		Error:     errors.New("decode failed"),
 	})
 	m = updated.(Model)
 

@@ -37,8 +37,8 @@ func populatedAudioMeasurements() *AudioMeasurements {
 	m := &AudioMeasurements{Spectral: spectral}
 
 	m.Loudness = InputLoudnessMetrics{
-		LoudnessMetrics: LoudnessMetrics{MomentaryLoudness: -17, ShortTermLoudness: -16.5, SamplePeak: -1.2},
-		InputI:          -18, InputTP: -1, InputLRA: 7, InputThresh: -28, TargetOffset: -2,
+		MomentaryLoudness: -17, ShortTermLoudness: -16.5, SamplePeak: -1.2,
+		InputI: -18, InputTP: -1, InputLRA: 7, InputThresh: -28, TargetOffset: -2,
 	}
 	m.Dynamics = DynamicsMetrics{
 		DynamicRange: 12, RMSLevel: -22, PeakLevel: -3, RMSTrough: -45, RMSPeak: -18,
@@ -436,10 +436,8 @@ func TestNormalisationResultJSON_HasCanonicalKeys(t *testing.T) {
 		LoudnormStats:    &LoudnormStats{InputI: "-18.0", NormalizationType: "linear", TargetOffset: "0.1"},
 		RequestedTargetI: -16, EffectiveTargetI: -16,
 		LinearModeForced: false, ActualNormDynamic: false,
-		LimiterDiagnostics: LimiterDiagnostics{
-			LimiterEnabled: true, LimiterCeiling: -2.4, LimiterGain: 6,
-			LimiterFilteredTP: -1, PreGainDB: 0, LimiterClamped: false,
-		},
+		LimiterEnabled: true, LimiterCeiling: -2.4, LimiterGain: 6,
+		LimiterFilteredTP: -1, PreGainDB: 0, LimiterClamped: false,
 		Pass3FilterPrefix:     "volume=...,alimiter=...",
 		RegionMeasurementTime: 1234,
 		FinalMeasurements:     &OutputMeasurements{},

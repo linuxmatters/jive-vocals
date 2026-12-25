@@ -207,14 +207,14 @@ func orderIndependenceBrightSpeechMeasurements() *AudioMeasurements {
 			VoicedLowPercentile: -34.0,
 			NoiseHighPercentile: -55.0,
 			GateSeparationDB:    21.0,
-			SpeechProfile: &SpeechCandidateMetrics{RegionSample: RegionSample{RMSLevel: -24.0, CrestFactor: 12.0, Spectral: SpectralMetrics{
+			SpeechProfile: &SpeechCandidateMetrics{RMSLevel: -24.0, CrestFactor: 12.0, Spectral: SpectralMetrics{
 				Centroid: 5000,
 				Decrease: 0.0,
 				Skewness: 0.0,
 				Kurtosis: 9.0,
 				Flux:     0.002,
 				Rolloff:  15000,
-			}}},
+			}},
 		},
 	}
 }
@@ -835,7 +835,7 @@ func TestTuneSpeechGate(t *testing.T) {
 				voicedLow := -34.0
 				measurements := &AudioMeasurements{
 					Regions: RegionMetrics{
-						SpeechProfile:       &SpeechCandidateMetrics{RegionSample: RegionSample{RMSLevel: -20.0}},
+						SpeechProfile:       &SpeechCandidateMetrics{RMSLevel: -20.0},
 						VoicedLowPercentile: voicedLow,
 						NoiseHighPercentile: voicedLow - tt.separation,
 						GateSeparationDB:    tt.separation,
@@ -948,7 +948,7 @@ func TestTuneSpeechGate(t *testing.T) {
 				VoicedLowPercentile: -35.0,
 				NoiseHighPercentile: -62.0,
 				GateSeparationDB:    27.0,
-				SpeechProfile:       &SpeechCandidateMetrics{RegionSample: RegionSample{RMSLevel: -35.0, CrestFactor: 10.0}},
+				SpeechProfile:       &SpeechCandidateMetrics{RMSLevel: -35.0, CrestFactor: 10.0},
 			},
 		})
 
@@ -1092,7 +1092,7 @@ func TestTuneSpeechGateNewBasis(t *testing.T) {
 			Loudness: InputLoudnessMetrics{InputI: -20.0, InputLRA: 12.0},
 			Noise:    NoiseMetrics{Floor: -60.0},
 			Regions: RegionMetrics{
-				SpeechProfile:       &SpeechCandidateMetrics{RegionSample: RegionSample{RMSLevel: -24.0}},
+				SpeechProfile:       &SpeechCandidateMetrics{RMSLevel: -24.0},
 				VoicedLowPercentile: voicedP10,
 				NoiseHighPercentile: -60.0,
 				GateSeparationDB:    26.0,
@@ -1123,7 +1123,7 @@ func TestTuneSpeechGateNewBasis(t *testing.T) {
 			Loudness: InputLoudnessMetrics{InputI: -30.0, InputLRA: 9.0},
 			Noise:    NoiseMetrics{Floor: -48.0},
 			Regions: RegionMetrics{
-				SpeechProfile:       &SpeechCandidateMetrics{RegionSample: RegionSample{RMSLevel: -28.0}},
+				SpeechProfile:       &SpeechCandidateMetrics{RMSLevel: -28.0},
 				VoicedLowPercentile: voicedP10,
 				NoiseHighPercentile: voicedP10 - separation,
 				GateSeparationDB:    separation,
@@ -1467,7 +1467,7 @@ func TestTuneLevellingCompressorThresholdSpeechRMSAnchor(t *testing.T) {
 	config := newTestConfig()
 	measurements := &AudioMeasurements{
 		Dynamics: DynamicsMetrics{PeakLevel: -6.0, RMSLevel: -32.0}, // full-file RMS below speech RMS, floor inert
-		Regions:  RegionMetrics{SpeechProfile: &SpeechCandidateMetrics{RegionSample: RegionSample{RMSLevel: -24.0}}},
+		Regions:  RegionMetrics{SpeechProfile: &SpeechCandidateMetrics{RMSLevel: -24.0}},
 	}
 
 	tuneLevellingCompressorThreshold(config, measurements)
@@ -1483,7 +1483,7 @@ func TestTuneLevellingCompressorThresholdSpeechRMSClampedHigh(t *testing.T) {
 	// Loud speech: RMS -10 + 9 = -1, above the -6 ceiling -> clamps to -6.
 	measurements := &AudioMeasurements{
 		Dynamics: DynamicsMetrics{RMSLevel: -20.0}, // full-file RMS below speech RMS, floor inert
-		Regions:  RegionMetrics{SpeechProfile: &SpeechCandidateMetrics{RegionSample: RegionSample{RMSLevel: -10.0}}},
+		Regions:  RegionMetrics{SpeechProfile: &SpeechCandidateMetrics{RMSLevel: -10.0}},
 	}
 
 	tuneLevellingCompressorThreshold(config, measurements)
@@ -1499,7 +1499,7 @@ func TestTuneLevellingCompressorThresholdSpeechRMSClampedLow(t *testing.T) {
 	// NaN full-file RMS keeps the floor out so this tests the low clamp alone.
 	measurements := &AudioMeasurements{
 		Dynamics: DynamicsMetrics{RMSLevel: math.NaN()},
-		Regions:  RegionMetrics{SpeechProfile: &SpeechCandidateMetrics{RegionSample: RegionSample{RMSLevel: -60.0}}},
+		Regions:  RegionMetrics{SpeechProfile: &SpeechCandidateMetrics{RMSLevel: -60.0}},
 	}
 
 	tuneLevellingCompressorThreshold(config, measurements)
@@ -1613,7 +1613,7 @@ func TestTuneLevellingCompressorThresholdFullFileRMSFloor(t *testing.T) {
 			config := newTestConfig()
 			measurements := &AudioMeasurements{
 				Dynamics: DynamicsMetrics{RMSLevel: tt.fullFileRMS},
-				Regions:  RegionMetrics{SpeechProfile: &SpeechCandidateMetrics{RegionSample: RegionSample{RMSLevel: tt.speechRMS}}},
+				Regions:  RegionMetrics{SpeechProfile: &SpeechCandidateMetrics{RMSLevel: tt.speechRMS}},
 			}
 
 			tuneLevellingCompressorThreshold(config, measurements)
