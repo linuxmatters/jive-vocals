@@ -14,7 +14,7 @@ Set Theme "Catppuccin Mocha"
 Set CursorBlink false
 
 Hide
-Type 'PS1="" && cd "${JIVE_VOCALS_DEMO_DIR:-.}" && clear && jive-vocals LMP-81s-mark.flac LMP-81s-martin.flac LMP-81s-popey.flac && printf "\033[?25l" && sleep 5'
+Type 'PS1="" && cd "${JIVE_VOCALS_DEMO_DIR:-.}" && clear && jive-vocals --headless LMP-81s-mark.flac LMP-81s-martin.flac LMP-81s-popey.flac && printf "\033[?25l" && sleep 5'
 Enter
 Wait+Screen@90s /3 complete/
 Sleep 500ms

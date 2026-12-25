@@ -36,21 +36,29 @@ let
       }
     } -C $out
   '';
+  runtime = import ./lib/go-ebitengine-runtime.nix { inherit pkgs; } ++ [ pkgs.gtk3 ];
 in
-pkgs.buildGo126Module {
+pkgs.buildGoModule {
   pname = "jive-vocals";
   inherit version;
   src = self;
   # Build from the module cache, so cgo reads the headers in the replaced
   # ffmpeg-statigo directory.
   proxyVendor = true;
-  vendorHash = "sha256-IIcFDrzDB4QpxFs03x76Uf8vUGCVcmRdScPSU2sAhTw=";
+  vendorHash = "sha256-hYDcqVL2n+1OMTZJDb3WxW5xsEvJ4gViX1NbeNYi3E0=";
   subPackages = [ "cmd/jive-vocals" ];
   # Link libffmpeg.a from the store, because the sandbox cannot download it.
   env = {
     CGO_ENABLED = 1;
     CGO_LDFLAGS = "-L${libffmpeg}/${builtins.replaceStrings [ "-" ] [ "_" ] library.target}";
+    # The desktop loads the graphics libraries and GTK at run time.
+    NIX_LDFLAGS = "-rpath ${pkgs.lib.makeLibraryPath runtime}";
   };
+  dontPatchELF = true;
+  nativeBuildInputs = [ pkgs.addDriverRunpath ];
+  postFixup = ''
+    addDriverRunpath "$out/bin/jive-vocals"
+  '';
   postPatch = ''
     mkdir -p third_party
     rm -rf third_party/ffmpeg-statigo
@@ -61,6 +69,8 @@ pkgs.buildGo126Module {
     "-s"
     "-w"
     "-X main.version=${version}"
+    "-X main.mesaBin=${pkgs.mesa-demos}/bin"
+    "-X main.gtkData=${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}:${pkgs.adwaita-icon-theme}/share"
   ];
   meta = {
     description = "Raw microphone recordings into broadcast-ready audio in one command";

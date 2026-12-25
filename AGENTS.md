@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-Go CLI tool for podcast audio preprocessing using embedded FFmpeg. Transforms raw voice recordings into broadcast-ready audio at -16 LUFS through a four-pass adaptive processing pipeline. Uses the [Charm v2 suite](https://charm.land) for the TUI (bubbletea + lipgloss under the `charm.land/<pkg>/v2` import domain).
+Go CLI tool for podcast audio preprocessing using embedded FFmpeg. Transforms raw voice recordings into broadcast-ready audio at -16 LUFS through a four-pass adaptive processing pipeline. The desktop window is the default on Linux and macOS; `docs/DESIGN.md` holds its rules. It uses [Guigui](https://github.com/guigui-gui/guigui) on Ebitengine. The terminal version uses the [Charm v2 suite](https://charm.land) for the TUI (bubbletea + lipgloss under the `charm.land/<pkg>/v2` import domain).
 
 ## Setup commands
 
@@ -25,12 +25,24 @@ Go CLI tool for podcast audio preprocessing using embedded FFmpeg. Transforms ra
 - **Install to ~/.local/bin:** `just install`
 - **Terminal demo recording:** `just record` (fetches demo fixtures, captures `pages/quality-ratings.png` via `just screenshot-ratings`, and records `just/project/demo.tape` with `ntrecord` for all three `LMP-81s-*` clips)
 - **Quality ratings screenshot:** `just screenshot-ratings` (fetches demo fixtures and captures `pages/quality-ratings.png` via `just/project/quality-ratings.tape`)
+- **Terminal version in recipes and tapes:** pass `--headless`, or the window opens. `--analysis-only`, `--diagnostics` and `--debug` select the terminal too.
 
 ## Architecture
 
 ```
-cmd/jive-vocals/main.go          # CLI entry, Kong flags, ctx + cancel(), starts TUI; runAnalysisOnly() / runAnalysisOnlyWithDeps(); exits 1 when any file fails (cancellation exits 0)
+cmd/jive-vocals/main.go          # CLI entry, Kong flags, desktop or terminal, ctx + cancel(), starts TUI; runAnalysisOnly() / runAnalysisOnlyWithDeps(); exits 1 when any file fails (cancellation exits 0)
+cmd/jive-vocals/launch*.go       # opensDesktop() - the launch rules; runDesktop() (Linux and macOS only, so the Windows build contains no Guigui)
+cmd/jive-vocals/display_linux.go # displayWorks() - connects to the X11 server and finds the graphics libraries before Ebitengine starts
 internal/
+├── desktop/                # the window; Guigui widgets that draw through canvas in screen.go
+│   ├── app.go              # Run(), the root widget and the shared recording list; Tick applies every result from another goroutine
+│   ├── add.go              # drag and drop, file check, notice with the reason for each rejected file
+│   ├── bar.go list.go detail.go help.go language.go chooser.go shortcut.go
+│   ├── screen.go           # control (button), canvas (text and graphics), focusRing (Tab order; Guigui has none)
+│   └── palette.go typography.go icons.go   # the only source of colours, fonts and icons
+├── appearance/             # light or dark preference of the Linux desktop, from its portal
+├── locale/                 # interface texts: locale.Say(i18n.Message{...}); texts/active.<code>.json
+├── fonts/                  # CJK font, unpacked only for Chinese, Japanese and Korean
 ├── pool/                   # worker pools shared by every interface; imports no interface toolkit
 │   ├── pool.go             # Env, LaunchProcessing(), runWorkerPool() - bounded concurrent multi-file processing; returns the non-cancellation failure count; emitReportArtefacts()
 │   ├── analysis.go         # RunAnalysis() - bounded concurrent multi-file analysis; EmitAnalysisReport()
@@ -153,6 +165,12 @@ Pass 4: volume (pre-gain, when clamped) → alimiter (levelling limiter, peak re
   - **They are slow.** Pushing real audio through the pipeline (and rendering spectrograms) drove `cmd/jive-vocals`'s `go test` to ~130s; `go test` must stay fast.
   - **Carve-out for `//go:build integration` tests.** A file tagged `//go:build integration` MAY decode `testdata/` audio and use fixture helpers such as `findPoolTestAudio` and `copyFixtureTo`. `just test` and CI run a plain `go test` (no `-tags integration`), so these files never compile there and they skip when `testdata/` is absent. Run them with `just integrationtest`, which fetches the `LMP-81s-*` fixtures via `just fetch-testdata` and also runs end-to-end CLI smoke tests. The hermetic rule above governs every untagged test; the `integration` tag is the one exception.
 - Audio-dependent checks belong in the gitignored manual validation harness under `testdata/validation-*/bin/` (shell scripts run by hand, e.g. `spectrogram-validate.sh`), never in the Go suite
+
+## Desktop texts
+
+- Give every interface text a `locale.Say(i18n.Message{ID, Other})`, and a `Description` when a translator cannot see its use. Never build a sentence from parts.
+- `just lint correct` writes new texts to `internal/locale/texts/active.en.json`. `just lint` fails when the texts and the code differ.
+- Reports, run records, file names and the terminal stay in English.
 
 ## TUI message protocol
 

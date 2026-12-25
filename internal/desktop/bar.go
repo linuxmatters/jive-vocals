@@ -1,0 +1,130 @@
+package desktop
+
+import (
+	"image"
+	"runtime"
+
+	"github.com/guigui-gui/guigui"
+	bw "github.com/guigui-gui/guigui/basicwidget"
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/linuxmatters/jive-vocals/internal/locale"
+	"github.com/nicksnyder/go-i18n/v2/i18n"
+)
+
+var (
+	analyseText = i18n.Message{
+		ID:          "analyse",
+		Description: "The name of the workspace that measures recordings, and its button. A verb.",
+		Other:       "Analyse",
+	}
+	polishText = i18n.Message{
+		ID:          "polish",
+		Description: "The name of the workspace that makes recordings sound better, and its button. A verb, as in \"polish the sound\". Not the Polish language.",
+		Other:       "Polish",
+	}
+	addText  = i18n.Message{ID: "add-recordings", Other: "Add recordings"}
+	helpText = i18n.Message{ID: "help", Other: "Help"}
+	quitText = i18n.Message{ID: "quit", Other: "Quit"}
+)
+
+// The top bar has the workspaces at the left, and the language, Help and Quit
+// at the right.
+func (v *app) buildBar(a *guigui.ChildAdder) {
+	for i, name := range []i18n.Message{analyseText, polishText} {
+		tab, mode := &v.tabs[i], workspace(i)
+		tab.text, tab.glyph = locale.Say(name), []string{"waveform", "auto"}[i]
+		tab.act = func() { v.show(mode) }
+		tab.state = tab.text
+		if v.mode == mode {
+			tab.state += "*"
+		}
+		tab.paint = func(c canvas, r image.Rectangle, over bool) {
+			chosen := v.mode == mode
+			ink := theme.subtle
+			if chosen {
+				c.box(r, theme.raised, theme.line, 1)
+			}
+			if chosen || over {
+				ink = theme.ink
+			}
+			middle := (r.Min.Y + r.Max.Y) / 2
+			width := c.measure(tab.text, 1, true)
+			x := (r.Min.X+r.Max.X)/2 - (width+c.u)/2
+			c.glyph(tab.glyph, image.Pt(x+3*c.u/8, middle), 3*c.u/4, ink)
+			c.put(tab.text, x+c.u, middle, 1, ink, chosen, text.AlignStart)
+			if chosen { // The shape of the choice does not depend on its colour.
+				c.fill(image.Rect(r.Min.X+c.u/2, r.Max.Y-c.u/10, r.Max.X-c.u/2, r.Max.Y), theme.music.fill)
+			}
+		}
+		v.ring.add(a, tab)
+	}
+	v.language.build(v, a)
+	v.helps.glyph = "help"
+	v.addTipped(a, &v.helps, withKeys(locale.Say(helpText), "F1"), v.toggleHelp)
+	v.addTipped(a, &v.quits, withKeys(locale.Say(quitText), commandName()+"Q"), v.quit)
+	v.quits.paint = func(c canvas, r image.Rectangle, over bool) {
+		surface := theme.end.wash
+		if over {
+			surface = blend(surface, theme.end.fill, 0.25)
+		}
+		c.box(r, surface, blend(theme.line, theme.end.fill, 0.4), 1)
+		c.glyph("quit", r.Min.Add(r.Size().Div(2)), 4*c.u/5, theme.end.text)
+	}
+}
+
+// roomy reports that the bar has space for the application icon.
+func roomy(bar image.Rectangle, u int) bool { return bar.Dx() >= 42*u }
+
+func (v *app) layoutBar(c *guigui.Context, l *guigui.ChildLayouter, bar image.Rectangle) {
+	u := bw.UnitSize(c)
+	r := bar.Inset(u / 2)
+	if roomy(bar, u) {
+		r.Min.X += 7 * u / 4
+	}
+	x := r.Min.X
+	for i := range v.tabs {
+		width := v.tabs[i].Measure(c, guigui.Constraints{}).X + u/2
+		v.ring.place(l, &v.tabs[i], image.Rect(x, r.Min.Y, x+width, r.Max.Y))
+		x += width + u/4
+	}
+	x = r.Max.X
+	for _, t := range []*tipped{&v.quits, &v.helps, &v.language.button} {
+		at := image.Rect(x-r.Dy(), r.Min.Y, x, r.Max.Y)
+		v.placeTipped(l, t, at)
+		x -= r.Dy() + 3*u/8
+	}
+	v.language.place(l, v.ring.at(&v.language.button.control))
+}
+
+func (v *app) drawBar(c canvas, bar image.Rectangle) {
+	if roomy(bar, c.u) {
+		drawAppIcon(c.dst, image.Pt(bar.Min.X+9*c.u/8, (bar.Min.Y+bar.Max.Y)/2), 5*c.u/4)
+	}
+}
+
+// commandName names the modifier key for commands.
+func commandName() string {
+	if runtime.GOOS == "darwin" {
+		return locale.Say(i18n.Message{
+			ID:          "key-command",
+			Description: "A key on the keyboard of a Mac.",
+			Other:       "Command",
+		}) + "+"
+	}
+	return locale.Say(i18n.Message{
+		ID:          "key-ctrl",
+		Description: "The Control key as printed on the keyboard.",
+		Other:       "Ctrl",
+	}) + "+"
+}
+
+func commandKey() bool {
+	if runtime.GOOS == "darwin" {
+		return ebiten.IsKeyPressed(ebiten.KeyMeta)
+	}
+	return ebiten.IsKeyPressed(ebiten.KeyControl)
+}
+
+// withKeys adds the shortcut to a tooltip.
+func withKeys(tip, keys string) string { return tip + "  " + keys }

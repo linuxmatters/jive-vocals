@@ -41,7 +41,8 @@ type CLI struct {
 	Debug        bool     `short:"d" help:"Enable debug logging to jive-vocals-debug.log"`
 	AnalysisOnly bool     `short:"a" help:"Run analysis only (Pass 1), display results, skip processing"`
 	Diagnostics  bool     `name:"diagnostics" help:"Write bulk diagnostic artefacts for sweeps and quality comparison: the .intervals.jsonl and .candidates.jsonl sidecars plus before/after spectrogram PNGs (whole-file and elected room-tone/speech regions). Adds extra FFmpeg passes. Off by default." default:"false"`
-	Files        []string `arg:"" name:"files" help:"Audio files to process" type:"existingfile" optional:""`
+	Headless     bool     `help:"Process files in the terminal instead of opening the desktop window"`
+	Files        []string `arg:"" name:"files" help:"Audio files to process" type:"path" optional:""`
 }
 
 func main() {
@@ -76,10 +77,31 @@ func main() {
 	// section matches --version output.
 	processor.RunVersion = version
 
+	if opensDesktop(cliArgs, runtime.GOOS, os.Getenv, displayWorks) {
+		opened, err := runDesktop(cliArgs.Files)
+		if err == nil {
+			return
+		}
+		if opened {
+			cli.PrintError(fmt.Sprintf("The window stopped: %v", err))
+			os.Exit(1)
+		}
+		// For example, an X11 server without OpenGL.
+		cli.PrintWarning(fmt.Sprintf("Cannot open the window: %v", err))
+	}
+
 	if len(cliArgs.Files) == 0 {
 		cli.PrintError("No input files specified")
 		_ = ctx.PrintUsage(false)
 		os.Exit(1)
+	}
+
+	// The window names such a file and opens. The terminal stops here.
+	if err := checkFiles(cliArgs.Files); err != nil {
+		_ = ctx.PrintUsage(false)
+		fmt.Println()
+		ctx.Errorf("[<files> ...]: %v", err)
+		os.Exit(80) // The exit code of Kong for a wrong argument.
 	}
 
 	config := processor.DefaultFilterConfig()

@@ -126,22 +126,22 @@ integrationtest: build fetch-testdata
 
     # Processing mode opens a Bubble Tea TUI, so allocate a PTY when headless.
     if [ -t 0 ] && [ -t 1 ]; then
-        ./jive-vocals "$tmpdir/LMP-81s-mark.flac"
+        ./jive-vocals --headless "$tmpdir/LMP-81s-mark.flac"
     elif command -v script >/dev/null 2>&1; then
         if script --version >/dev/null 2>&1; then
-            cmd="$(printf '%q ' ./jive-vocals "$tmpdir/LMP-81s-mark.flac")"
+            cmd="$(printf '%q ' ./jive-vocals --headless "$tmpdir/LMP-81s-mark.flac")"
             if ! script -qefc "$cmd" /dev/null >"$tmpdir/process.log" 2>&1; then
                 cat "$tmpdir/process.log" >&2
                 exit 1
             fi
         else
-            if ! script -q /dev/null ./jive-vocals "$tmpdir/LMP-81s-mark.flac" >"$tmpdir/process.log" 2>&1; then
+            if ! script -q /dev/null ./jive-vocals --headless "$tmpdir/LMP-81s-mark.flac" >"$tmpdir/process.log" 2>&1; then
                 cat "$tmpdir/process.log" >&2
                 exit 1
             fi
         fi
     else
-        ./jive-vocals "$tmpdir/LMP-81s-mark.flac"
+        ./jive-vocals --headless "$tmpdir/LMP-81s-mark.flac"
     fi
 
     shopt -s nullglob

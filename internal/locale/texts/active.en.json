@@ -1,0 +1,98 @@
+{
+  "add-recordings": "Add recordings",
+  "analyse": {
+    "description": "The name of the workspace that measures recordings, and its button. A verb.",
+    "other": "Analyse"
+  },
+  "channels": {
+    "description": "The channels of a sound recording.",
+    "one": "{{.Count}} channel",
+    "other": "{{.Count}} channels"
+  },
+  "choose-a-recording": "Choose a recording",
+  "choose-recordings": {
+    "description": "A button. It opens the file chooser.",
+    "other": "Choose recordings"
+  },
+  "dismiss": {
+    "description": "A tip on the button that closes a message.",
+    "other": "Dismiss"
+  },
+  "drop-hint": {
+    "description": "Under the text \"Drop recordings here\", and above the button \"Choose recordings\".",
+    "other": "One file for each voice. Vocals never changes the files that you add."
+  },
+  "drop-recordings-here": "Drop recordings here",
+  "file-does-not-exist": {
+    "description": "Why Vocals did not add a file.",
+    "other": "This file does not exist."
+  },
+  "file-error": {
+    "description": "Why Vocals did not add a file.",
+    "other": "Vocals cannot read this file: {{.Error}}"
+  },
+  "file-is-a-folder": {
+    "description": "Why Vocals did not add a file.",
+    "other": "This is a folder. Add the recordings inside it."
+  },
+  "file-is-not-a-recording": {
+    "description": "Why Vocals did not add a file.",
+    "other": "This is not a recording that Vocals can read."
+  },
+  "file-not-readable": {
+    "description": "Why Vocals did not add a file.",
+    "other": "Vocals has no permission to read this file."
+  },
+  "files-not-taken": "Could not take these files: {{.Error}}",
+  "help": "Help",
+  "help-add": "Add recordings: drop them on the window, or choose them.",
+  "help-purpose": "Turn raw voice recordings into broadcast-ready audio.",
+  "interface-language": "Interface language",
+  "interface-language-not-saved": "Interface language not saved: {{.Error}}",
+  "key-command": {
+    "description": "A key on the keyboard of a Mac.",
+    "other": "Command"
+  },
+  "key-ctrl": {
+    "description": "The Control key as printed on the keyboard.",
+    "other": "Ctrl"
+  },
+  "key-delete": {
+    "description": "The Delete key on the keyboard.",
+    "other": "Delete"
+  },
+  "mono": {
+    "description": "A recording with one channel.",
+    "other": "Mono"
+  },
+  "more-files-not-added": {
+    "description": "The last line of a list of files that Vocals did not add.",
+    "one": "{{.Count}} more file was not added.",
+    "other": "{{.Count}} more files were not added."
+  },
+  "no-file-chooser": "Cannot open file chooser: {{.Error}}",
+  "polish": {
+    "description": "The name of the workspace that makes recordings sound better, and its button. A verb, as in \"polish the sound\". Not the Polish language.",
+    "other": "Polish"
+  },
+  "quit": "Quit",
+  "reading-the-files": "Reading the files",
+  "recordings-in-the-list": {
+    "one": "{{.Count}} recording",
+    "other": "{{.Count}} recordings"
+  },
+  "remove-from-the-list": "Remove from the list",
+  "same-as-the-desktop": {
+    "description": "The first choice in the list of interface languages.",
+    "other": "Same as the desktop"
+  },
+  "stereo": {
+    "description": "A recording with two channels.",
+    "other": "Stereo"
+  },
+  "translation-draft": {
+    "description": "After the name of a language. No speaker of that language has checked the translation.",
+    "other": "Draft"
+  },
+  "version": "Version {{.Version}}"
+}
