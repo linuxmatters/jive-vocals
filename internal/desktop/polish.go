@@ -372,7 +372,8 @@ func (d *detail) drawChain(c canvas, r image.Rectangle, s *pool.AdaptedSummary) 
 			y -= u / 8
 			c.code().put(c.code().fit(l.sub, 0.85, false, room), x, y+5*u/8, 0.85, ink, false, text.AlignCenter)
 		}
-		c.code().put(c.code().fit(value, 0.85, false, room), x, y, 0.85, ink, false, text.AlignCenter)
+		size := 0.85 * min(1, float64(room)/float64(c.code().measure(value, 0.85, false)))
+		c.code().put(value, x, y, size, ink, false, text.AlignCenter)
 	}
 }
 
@@ -432,16 +433,26 @@ func (d *detail) drawResult(c canvas, r image.Rectangle, o *polish) {
 			c.code().put("← "+old, x, at.Min.Y+9*u/4, 0.95, theme.subtle, false, text.AlignStart)
 		}
 	}
-	y := r.Min.Y + 31*u/8
-	for i, score := range []struct {
+	scores := []struct {
 		name  string
 		stars int
 	}{
 		{locale.Say(recordingRatingText), o.result.RecordingQuality.Stars},
 		{locale.Say(i18n.Message{ID: "processed-rating", Description: "The title of the star rating for the finished sound.", Other: "Processed"}), o.result.Quality.Stars},
-	} {
-		x := r.Min.X + i*r.Dx()/2
-		x += c.put(score.name, x, y, 1, theme.subtle, false, text.AlignStart) + u/2
-		c.rated(x, y, score.stars)
+	}
+	// Long words leave less room for the stars.
+	var words [2]int
+	for i, score := range scores {
+		words[i] = c.measure(score.name, 1, false) + c.measure(rating(score.stars), 1.1, true) + 3*u/4
+	}
+	star := min(7*u/8, (r.Dx()-words[0]-words[1]-u/2)/10-u/8)
+	x, y := r.Min.X, r.Min.Y+31*u/8
+	for i, score := range scores {
+		width := words[i] + 5*(star+u/8)
+		if i == 1 {
+			x = min(max(r.Min.X+r.Dx()/2, x), r.Max.X-width)
+		}
+		c.rated(x+c.put(score.name, x, y, 1, theme.subtle, false, text.AlignStart)+u/2, y, score.stars, star)
+		x += width + u/2
 	}
 }

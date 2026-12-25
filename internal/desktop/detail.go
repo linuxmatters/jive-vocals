@@ -241,8 +241,7 @@ func rating(stars int) string {
 }
 
 // rated draws the stars of a rating and its name.
-func (c canvas) rated(x, y, stars int) {
-	size := 7 * c.u / 8
+func (c canvas) rated(x, y, stars, size int) {
 	for i := range 5 {
 		clr := theme.warning.fill
 		if i >= stars {
@@ -289,7 +288,7 @@ func (d *detail) drawVerdict(c canvas, r image.Rectangle, a *analysis) {
 	c.box(r, theme.chrome, theme.line)
 	r = r.Inset(3 * u / 4)
 	c.put(locale.Say(recordingRatingText), r.Min.X, r.Min.Y+u/4, 1, theme.subtle, false, text.AlignStart)
-	c.rated(r.Min.X, r.Min.Y+5*u/4, a.stars)
+	c.rated(r.Min.X, r.Min.Y+5*u/4, a.stars, 7*u/8)
 
 	c.put(locale.Say(i18n.Message{ID: "input-gain", Description: "The title of advice about the control on the microphone or its interface.", Other: "Input gain"}),
 		r.Min.X, r.Min.Y+21*u/8, 1, theme.subtle, false, text.AlignStart)
@@ -315,12 +314,13 @@ func (d *detail) drawValues(c canvas, r image.Rectangle, a *analysis) {
 	rows := measurements(&a.values)
 	for i, row := range rows {
 		y := r.Min.Y + (2*i+1)*r.Dy()/(2*len(rows))
-		value, clr := row.value, theme.ink
-		if value == "" {
-			value, clr = locale.Say(notMeasuredText), theme.subtle
+		var width int
+		if row.value != "" {
+			width = c.code().put(row.value, r.Max.X, y, 1, theme.ink, false, text.AlignEnd)
+		} else {
+			width = c.put(locale.Say(notMeasuredText), r.Max.X, y, 1, theme.subtle, false, text.AlignEnd)
 		}
-		width := c.code().put(value, r.Max.X, y, 1, clr, false, text.AlignEnd)
-		c.put(c.fit(row.name, 1, false, r.Dx()-width-c.u/2), r.Min.X, y, 1, theme.subtle, false, text.AlignStart)
+		c.put(c.fit(row.name, 1, false, r.Dx()-width-c.u/4), r.Min.X, y, 1, theme.subtle, false, text.AlignStart)
 	}
 }
 

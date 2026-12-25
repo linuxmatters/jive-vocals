@@ -1,0 +1,403 @@
+{
+  "add-recordings": {
+    "hash": "sha1-054630bfd900988f722a6f52b47e174e2fbb400a",
+    "other": "Aufnahmen hinzufügen"
+  },
+  "after": {
+    "hash": "sha1-ef457307764c7ac2dfa37dd54f04c5b1e884613c",
+    "other": "Nachher"
+  },
+  "analyse": {
+    "hash": "sha1-9be31e25709f30afcba7ba5d95a38a5bad45ea4a",
+    "other": "Analysieren"
+  },
+  "analyse-recordings": {
+    "hash": "sha1-20f12479a46c6639817f7e6fd3a2a90d0b59902a",
+    "one": "{{.Count}} Aufnahme analysieren",
+    "other": "{{.Count}} Aufnahmen analysieren"
+  },
+  "analysing": {
+    "hash": "sha1-ba64c52023397f7223ba87346bffa982a02e762e",
+    "other": "Wird analysiert"
+  },
+  "before": {
+    "hash": "sha1-c0395bbfdb57936e5f6714099c59a08622ef9a3e",
+    "other": "Vorher"
+  },
+  "cancel": {
+    "hash": "sha1-ff2298cdfd95cf488332f51b6f33d25d97ffb66d",
+    "other": "Abbrechen"
+  },
+  "cancelling": {
+    "hash": "sha1-cf774712aad738b820fba8953745ef84a0e03977",
+    "other": "Wird abgebrochen"
+  },
+  "channels": {
+    "hash": "sha1-dbc234c15cc09bdc5eaa38f0d705989c059d80b3",
+    "one": "{{.Count}} Kanal",
+    "other": "{{.Count}} Kanäle"
+  },
+  "choose-a-recording": {
+    "hash": "sha1-8aab30c64004f06e06794ccf1a7d37d6b7170d70",
+    "other": "Eine Aufnahme wählen"
+  },
+  "choose-recordings": {
+    "hash": "sha1-7801ad21c47878af7aeef984c5df2b40345ecbd2",
+    "other": "Aufnahmen wählen"
+  },
+  "dismiss": {
+    "hash": "sha1-cd124fe1fc8993d09684eceee598dab2a494391b",
+    "other": "Schließen"
+  },
+  "drop-hint": {
+    "hash": "sha1-c5226c609b059af500ec0e4c5694e44f3d8dc17c",
+    "other": "Eine Datei für jede Stimme. Vocals ändert die hinzugefügten Dateien nie."
+  },
+  "drop-recordings-here": {
+    "hash": "sha1-c1d48c3b93b22ac6bff40b8a552956eb42c0cb68",
+    "other": "Aufnahmen hierher ziehen"
+  },
+  "dynamics": {
+    "hash": "sha1-d10cf54dec129f2353d2f3e30a9a3e2f2a4884e7",
+    "other": "Dynamik"
+  },
+  "elapsed": {
+    "hash": "sha1-dd5ef11f9619be0241e088cc98b55d1f5a3c57b4",
+    "other": "Zeit"
+  },
+  "file-does-not-exist": {
+    "hash": "sha1-876dcedd7ea502b87bf3333b8be1154fd62bf92c",
+    "other": "Diese Datei existiert nicht."
+  },
+  "file-error": {
+    "hash": "sha1-89d9a6bbbcd0c56fd68b388c57b29d3011c2e9a3",
+    "other": "Vocals kann diese Datei nicht lesen: {{.Error}}"
+  },
+  "file-is-a-folder": {
+    "hash": "sha1-348392a17822bab7b9b5f6f8c9b3327b3e2f9dd4",
+    "other": "Das ist ein Ordner. Bitte die Aufnahmen darin hinzufügen."
+  },
+  "file-is-not-a-recording": {
+    "hash": "sha1-b717d12ae8be7db590e9ab8059285275852847d3",
+    "other": "Das ist keine Aufnahme, die Vocals lesen kann."
+  },
+  "file-not-readable": {
+    "hash": "sha1-dc8e2af1356025a937a7cdc3fdb1d25092e9bc11",
+    "other": "Vocals darf diese Datei nicht lesen."
+  },
+  "files-not-taken": {
+    "hash": "sha1-0d62741689a00d4def60cc338e95e23caef56879",
+    "other": "Diese Dateien lassen sich nicht verwenden: {{.Error}}"
+  },
+  "filter-compressor": {
+    "hash": "sha1-c4a7f8e61cb7917b8042c7c9a57614ae7cfaa78c",
+    "other": "Kompressor"
+  },
+  "filter-de-esser": {
+    "hash": "sha1-47395070530d6a64e708cb125e64cb7f16b306a8",
+    "other": "De-Esser"
+  },
+  "filter-denoise": {
+    "hash": "sha1-f05399b2be8008a7f879a54fd35387506a3af9c2",
+    "other": "Entrausch."
+  },
+  "filter-downmix": {
+    "hash": "sha1-0d873df4a0aa716777daa6230997ca12b8126f50",
+    "other": "Downmix"
+  },
+  "filter-gate": {
+    "hash": "sha1-f10965ca11494cf9b1fb4c05141098d0e6e2ad80",
+    "other": "Gate"
+  },
+  "filter-high-pass": {
+    "hash": "sha1-b439ab58e3d0a8604082a056e0be409f2013455d",
+    "other": "Hochpass"
+  },
+  "filter-limiter": {
+    "hash": "sha1-49c2cb526210ce67b7f8affff568229b50f56896",
+    "other": "Limiter"
+  },
+  "filter-low-pass": {
+    "hash": "sha1-f28401ee3020ae2e24e4b540538061f87663a71c",
+    "other": "Tiefpass"
+  },
+  "filter-off": {
+    "hash": "sha1-db1ffadce8833cfabd3091e582eae9eeaa87477a",
+    "other": "Aus"
+  },
+  "finished-file": {
+    "hash": "sha1-380e93ed49e587d01ceac174d319b3c520b429b6",
+    "other": "Fertige Datei"
+  },
+  "gain-clipping": {
+    "hash": "sha1-4f3798f79acf7537be78a9ae812c5cbac1bcfb89",
+    "other": "Übersteuert"
+  },
+  "gain-fine": {
+    "hash": "sha1-626d803a5946be690350a32ef99af461db9bd7cb",
+    "other": "Pegel passt"
+  },
+  "gain-hot": {
+    "hash": "sha1-f3daedbcfd360c5329b576a40dc31a6ad26d2bb6",
+    "other": "Zu laut"
+  },
+  "gain-quiet": {
+    "hash": "sha1-96da94ac494a9af38eaeeb56c852e950da30d095",
+    "other": "Zu leise"
+  },
+  "gate-depth": {
+    "hash": "sha1-ee923b3b87b7fb88d23847af943839f6d5cfe985",
+    "other": "Gate-Tiefe"
+  },
+  "help": {
+    "hash": "sha1-c47ae15370cfe1ed2781eedc1dc2547d12d9e972",
+    "other": "Hilfe"
+  },
+  "help-add": {
+    "hash": "sha1-89e27c5098b69c8d3132fbe615c5dc0bcf26694a",
+    "other": "Aufnahmen hinzufügen: auf das Fenster ziehen oder auswählen."
+  },
+  "help-analyse": {
+    "hash": "sha1-c2b13ec19039ab2aaafc68eca688dd38b53e688d",
+    "other": "Analysieren: jede Aufnahme messen und sehen, wie gut sie ist und wie die nächste besser wird."
+  },
+  "help-polish": {
+    "hash": "sha1-97c7d8ed5688547ec19ae4107594099a40e74077",
+    "other": "Aufbereiten: neben jeder Aufnahme eine fertige Kopie erstellen. Das Original bleibt unverändert."
+  },
+  "help-purpose": {
+    "hash": "sha1-24b4fcad6a91d1406c3a90fbd964d56451519d27",
+    "other": "Macht aus rohen Sprachaufnahmen sendefertigen Ton."
+  },
+  "input-gain": {
+    "hash": "sha1-3fc72cf6019630cde5e811db8487dc0fab241b54",
+    "other": "Eingangspegel"
+  },
+  "interface-language": {
+    "hash": "sha1-9407e9ca65ce326b3ca3d00c32f9af4c26ca2225",
+    "other": "Sprache der Oberfläche"
+  },
+  "interface-language-not-saved": {
+    "hash": "sha1-175d4f2c3b0cdd25c15c2371f178ac4bd945f4b4",
+    "other": "Sprache der Oberfläche nicht gespeichert: {{.Error}}"
+  },
+  "keep-the-gain": {
+    "hash": "sha1-fb9d2ada2cc5e9a334fa81bc18c726cb625403d0",
+    "other": "Den Eingangspegel so lassen."
+  },
+  "keep-working": {
+    "hash": "sha1-d487803a4fb7863a3fb0927b3e4d73082704e5c0",
+    "other": "Weiterarbeiten"
+  },
+  "key-command": {
+    "hash": "sha1-c4dd6e41cf5958db6dfc4196343cd9aa89fe0677",
+    "other": "Befehl"
+  },
+  "key-ctrl": {
+    "hash": "sha1-61821ed9d9fc06232e4264e5ec4fa2c8c7c9290d",
+    "other": "Strg"
+  },
+  "key-delete": {
+    "hash": "sha1-e0628d0d3558ef1ac5d4bbb68c358ba782fcf95e",
+    "other": "Entf"
+  },
+  "loudness": {
+    "hash": "sha1-98d782ed0191c5a7c19ecc31526dbd50a07229f5",
+    "other": "Lautheit"
+  },
+  "lower-the-gain": {
+    "hash": "sha1-9152bcb776863bbc6dd249e23bb81ce8a529db41",
+    "other": "Den Eingangspegel um etwa {{.Change}} senken."
+  },
+  "mono": {
+    "hash": "sha1-6339e0162beac1932e0ddd23ff724675731ac9e9",
+    "other": "Mono"
+  },
+  "more-files-not-added": {
+    "hash": "sha1-f87f2acbf630961f787fffd0bb7103fda392c7e1",
+    "one": "{{.Count}} weitere Datei wurde nicht hinzugefügt.",
+    "other": "{{.Count}} weitere Dateien wurden nicht hinzugefügt."
+  },
+  "no-file-chooser": {
+    "hash": "sha1-247ba261949e83660f66ec33188e16411fc8a508",
+    "other": "Dateiauswahl lässt sich nicht öffnen: {{.Error}}"
+  },
+  "no-room-tone": {
+    "hash": "sha1-5f75960b872472ae92e09279f999f90596ae8496",
+    "other": "Kein Raumton gefunden"
+  },
+  "no-speech": {
+    "hash": "sha1-08714be1f35a7484d89137f6b9f8ef08b2301251",
+    "other": "Keine Sprache gefunden"
+  },
+  "noise-floor": {
+    "hash": "sha1-0765b7d9e0a5c142d73e7165e84ac08ca5a17b8e",
+    "other": "Grundrauschen"
+  },
+  "not-analysed": {
+    "hash": "sha1-37183dee1e96701c3c1802a4364b64b9ecaad3d2",
+    "other": "Analysieren misst diese Aufnahme und schreibt einen Bericht. Der Ton bleibt unverändert."
+  },
+  "not-measured": {
+    "hash": "sha1-6e95bdc32fd39824553876306fd6a8eefe0b6c98",
+    "other": "Nicht gemessen"
+  },
+  "not-polished": {
+    "hash": "sha1-f03252ee87355b77337a23b8f86b9cb60ee9e8d8",
+    "other": "Aufbereiten erstellt neben dieser Aufnahme eine sendefertige Kopie. Das Original bleibt unverändert."
+  },
+  "pass-analyse": {
+    "hash": "sha1-08d5c6546968eddee09ca13c7f319dbddc442915",
+    "other": "Analysieren"
+  },
+  "pass-measure": {
+    "hash": "sha1-98427a0fb45fb2046b31659d2227ec6f6de1ea67",
+    "other": "Messen"
+  },
+  "pass-normalise": {
+    "hash": "sha1-baa4988f736bc59e79fd3bfc08f970657b3297de",
+    "other": "Normalisieren"
+  },
+  "pass-process": {
+    "hash": "sha1-e2abc411cf92375ed6a087991fb18488c052f504",
+    "other": "Bearbeiten"
+  },
+  "polish": {
+    "hash": "sha1-52f94e0048f9f3b0df6ac340d004a09c7e38f744",
+    "other": "Aufbereiten"
+  },
+  "polish-recordings": {
+    "hash": "sha1-97f0f9bb8d6c7dc8ddc08c1a76502fdb05d9ab76",
+    "one": "{{.Count}} Aufnahme aufbereiten",
+    "other": "{{.Count}} Aufnahmen aufbereiten"
+  },
+  "processed-rating": {
+    "hash": "sha1-4c69a5f032b379e1a7819ff29147410ac753d5d1",
+    "other": "Ergebnis"
+  },
+  "progress": {
+    "hash": "sha1-3b302e159898912bcbe6687bc9674b6934b12296",
+    "other": "Fortschritt"
+  },
+  "quit": {
+    "hash": "sha1-1a2285d8881f226e13430515a9dd2b9fb6294200",
+    "other": "Beenden"
+  },
+  "quit-jive-vocals": {
+    "hash": "sha1-1a04b8cfbf541b0cb343730630b5a90e2aba275a",
+    "other": "Jive Vocals beenden?"
+  },
+  "quit-stops-the-run": {
+    "hash": "sha1-9ce1eee3e499eb5903fd35cd04d39fc72b49e5ee",
+    "other": "Vocals arbeitet noch. Beenden stoppt die Arbeit und entfernt die unfertigen Dateien."
+  },
+  "raise-the-gain": {
+    "hash": "sha1-7019fa1fa0014aef27d17d3eed069a026a35cc75",
+    "other": "Den Eingangspegel um etwa {{.Change}} erhöhen."
+  },
+  "rating-excellent": {
+    "hash": "sha1-6e8e02bd940a34df8773bd96c6bbbb45fa11ddae",
+    "other": "Exzellent"
+  },
+  "rating-fair": {
+    "hash": "sha1-f9fcd696f7e21e955abeb7ccae2aa404671b591d",
+    "other": "Mäßig"
+  },
+  "rating-good": {
+    "hash": "sha1-2998e115d759e6ead076b20c052e3a0006b6f971",
+    "other": "Gut"
+  },
+  "rating-great": {
+    "hash": "sha1-f109abc496c659330c3ff7ab54fd58780da6600c",
+    "other": "Sehr gut"
+  },
+  "rating-poor": {
+    "hash": "sha1-5f245ac8f2ecdea9eaf8c21f30b7251158e944fe",
+    "other": "Schlecht"
+  },
+  "reading-the-files": {
+    "hash": "sha1-0fe3ff5c85a0cea7fb020930178251cc7dd33944",
+    "other": "Dateien werden gelesen"
+  },
+  "recording-failed": {
+    "hash": "sha1-9d722c5a3c5bb2cd071e964a1ee4d8dc48143ea7",
+    "other": "Vocals konnte diese Aufnahme nicht verarbeiten."
+  },
+  "recording-rating": {
+    "hash": "sha1-05df27077bb1918556b56831e6fba707017ca2dc",
+    "other": "Aufnahme"
+  },
+  "recordings-in-the-list": {
+    "hash": "sha1-9a7da09f642e455e553f7a4fd9274227f131cc40",
+    "one": "{{.Count}} Aufnahme",
+    "other": "{{.Count}} Aufnahmen"
+  },
+  "remove-from-the-list": {
+    "hash": "sha1-f059d5f00cc1852d4f0166e90c8794cdd09a6d70",
+    "other": "Aus der Liste entfernen"
+  },
+  "report": {
+    "hash": "sha1-a8eb8af306f3fd2a13b0f534385b9c74e60bbe74",
+    "other": "Bericht"
+  },
+  "report-failed": {
+    "hash": "sha1-99c41d7ccb5ce0b13cb58a99eec887951a0efec4",
+    "other": "Vocals konnte nicht alle Berichte schreiben."
+  },
+  "room-tone": {
+    "hash": "sha1-2eebb887d2a7ecb223560ef38c55aa35e5c85396",
+    "other": "Raumton"
+  },
+  "same-as-the-desktop": {
+    "hash": "sha1-dc488e7b6a38a45ede1fcf5b35588d5ac14f6f0f",
+    "other": "Wie der Desktop"
+  },
+  "sibilance": {
+    "hash": "sha1-71e5d8409f9d62b896f037946c37a2491a5f7616",
+    "other": "Zischlaute"
+  },
+  "speech": {
+    "hash": "sha1-efd68fe189ff746f41bf926e2b65d62326f0aa0d",
+    "other": "Sprache"
+  },
+  "speed": {
+    "hash": "sha1-cd7b06d243ebf9efdd19a1e8da8f2fc484e0b1e7",
+    "other": "Tempo"
+  },
+  "stereo": {
+    "hash": "sha1-309698da12988697c4e7ea9867b76910c6d9a1be",
+    "other": "Stereo"
+  },
+  "too-short": {
+    "hash": "sha1-bacb84a8c4a649c81517f7f073ed2349edeb9db8",
+    "other": "Diese Aufnahme ist zu kurz für eine Wellenform."
+  },
+  "translation-draft": {
+    "hash": "sha1-6df0511ced7fbe9110ca78ae6eb7cbd8a3a32392",
+    "other": "Entwurf"
+  },
+  "true-peak": {
+    "hash": "sha1-619b56b7150e1a7e4a4045dba69b36de5d4e613c",
+    "other": "True Peak"
+  },
+  "try-again": {
+    "hash": "sha1-042c862e4467d7d057cced262e6869dd75c22b7d",
+    "other": "Erneut versuchen"
+  },
+  "version": {
+    "hash": "sha1-07329fb5b0a96e98be9a22af5225e4247d7a5e97",
+    "other": "Version {{.Version}}"
+  },
+  "voice-above-noise": {
+    "hash": "sha1-0cd5ef01f24f3f5de35427233d0e7cc08e8fc843",
+    "other": "Rauschabstand"
+  },
+  "voice-average": {
+    "hash": "sha1-1b76976e283bd84640cc8ab9df00f12d2ebc21ea",
+    "other": "Stimme im Mittel"
+  },
+  "waiting": {
+    "hash": "sha1-da709571ef5491bc06f1cc75f08c78d378e14c29",
+    "other": "Wartet auf eine andere Aufnahme"
+  }
+}
