@@ -1,0 +1,97 @@
+//kage:unit pixels
+
+// The picture of a voice: its waveform above its spectrogram. The red channel
+// of the image is the spectrogram, green is the average level and blue the peak.
+package main
+
+var Size vec2      // Of the picture, in pixels.
+var Radius float   // Of its corners.
+var Columns float  // In the image.
+var Filled float   // The part of the width that the columns cover.
+var Split float    // The part of the height for the waveform.
+var Bar float      // The distance between two bars.
+var Gate float     // Louder bars are voice.
+var Reach float    // Beyond this place, the sound has no colour yet.
+var Beam float     // The place of the light, or less than 0.
+var Paper vec3
+var Ghost vec3
+var Quiet vec3
+var Light vec3
+var Voice [3]vec3
+var Heat [6]vec3
+
+func column(x, row float) vec4 {
+	return imageSrc0UnsafeAt(imageSrc0Origin() + vec2(clamp(floor(x), 0, Columns-1)+0.5, clamp(floor(row), 0, 71)+0.5))
+}
+
+func heat(v float) vec3 {
+	v = clamp(v, 0, 1) * 5
+	clr := Heat[0]
+	for i := 0; i < 5; i++ {
+		clr = mix(clr, Heat[i+1], clamp(v-float(i), 0, 1))
+	}
+	return clr
+}
+
+func three(a, b, c vec3, at float) vec3 {
+	return mix(mix(a, b, clamp(2*at, 0, 1)), c, clamp(2*at-1, 0, 1))
+}
+
+func Fragment(dst vec4, src vec2, at vec4) vec4 {
+	place := at.xy * Size
+	clr := Paper
+	tall := Size.y * Split
+	if Split == 1 && at.x < Filled { // A low picture has the spectrogram behind the bars.
+		clr = mix(Paper, heat(column(at.x/Filled*Columns, at.y*72).r), 0.42)
+	}
+	if place.y < tall {
+		bar := floor(place.x / Bar)
+		middle := (bar + 0.5) * Bar
+		loud, peak := 0.0, 0.0
+		for i := 0; i < 8; i++ {
+			x := (bar + (float(i)+0.5)/8) * Bar / Size.x / Filled
+			if x < 1 {
+				level := column(x*Columns, 0)
+				loud = max(loud, level.g)
+				peak = max(peak, level.b)
+			}
+		}
+		half := Bar * 0.36
+		y := abs(place.y - tall/2)
+		side := max(abs(place.x-middle)-0, 0)
+		room := tall/2 - 3
+		long := max(loud*room, 1)
+		far := length(vec2(side, max(y-max(long-half, 0), 0))) - half
+		reach := max(peak*room, 1)
+		out := length(vec2(side, max(y-max(reach-half, 0), 0))) - half
+		tone := three(Voice[0], Voice[1], Voice[2], y/room*1.25)
+		if loud < Gate {
+			tone = Quiet
+		}
+		clr = mix(clr, tone, 0.16*exp(-max(out, 0)/7)*step(Gate, loud))
+		clr = mix(clr, tone, 0.42*clamp(0.5-out, 0, 1))
+		clr = mix(clr, tone, clamp(0.5-far, 0, 1))
+	} else {
+		x := at.x / Filled * Columns - 0.5
+		y := (place.y-tall)/(Size.y-tall)*72 - 0.5
+		if at.x < Filled {
+			a := mix(column(x, y).r, column(x+1, y).r, fract(x))
+			b := mix(column(x, y+1).r, column(x+1, y+1).r, fract(x))
+			clr = heat(mix(a, b, fract(y)))
+		}
+	}
+	if at.x > Reach {
+		strength := clamp(length(clr-Paper)*1.1, 0, 1)
+		clr = mix(Paper, Ghost, strength*0.55)
+	}
+	if Beam >= 0 {
+		away := place.x - Beam*Size.x
+		if away <= 0 {
+			clr = mix(clr, Light, 0.34*exp(away/70))
+		}
+		clr = mix(clr, Light, 0.5*exp(-abs(away)/7))
+		clr = mix(clr, vec3(1), clamp(1.6-abs(away), 0, 1))
+	}
+	corner := max(abs(place-Size/2)-(Size/2-Radius), 0)
+	return vec4(clr, 1) * clamp(Radius-length(corner)+0.5, 0, 1)
+}

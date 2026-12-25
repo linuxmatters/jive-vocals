@@ -458,6 +458,7 @@ func emitProcessingReport(env Env, inputPath string, result *processor.Processin
 	// fallback) so an absent end shows the input figure alone, never input->input.
 	finalNoiseFloor, haveFinalNoiseFloor := processor.OutputNoiseFloor(result)
 	inputNoiseFloor, haveInputNoiseFloor := processor.InputNoiseFloor(result)
+	inputSeparation, outputSeparation, haveSeparation := processor.VoiceAboveNoise(result)
 
 	// Surface the final-output true peak and loudness range from NormResult for
 	// the done-box before→after rows. Read-only: both are measured by ebur128 on
@@ -487,6 +488,9 @@ func emitProcessingReport(env Env, inputPath string, result *processor.Processin
 		InputNoiseFloor:     inputNoiseFloor,
 		HaveFinalNoiseFloor: haveFinalNoiseFloor,
 		HaveInputNoiseFloor: haveInputNoiseFloor,
+		InputSeparation:     inputSeparation,
+		OutputSeparation:    outputSeparation,
+		HaveSeparation:      haveSeparation,
 		OutputTP:            outputTP,
 		OutputLRA:           outputLRA,
 		OutputPath:          result.OutputPath,

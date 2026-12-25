@@ -209,10 +209,6 @@ func (c canvas) fill(r image.Rectangle, clr color.RGBA) {
 	vector.FillRect(c.dst, float32(r.Min.X), float32(r.Min.Y), float32(r.Dx()), float32(r.Dy()), clr, false)
 }
 
-func (c canvas) frame(r image.Rectangle, clr color.RGBA) {
-	vector.StrokeRect(c.dst, float32(r.Min.X)+0.5, float32(r.Min.Y)+0.5, float32(r.Dx())-1, float32(r.Dy())-1, 1, clr, false)
-}
-
 func (c canvas) dashes(r image.Rectangle, clr color.RGBA) {
 	d := c.u / 4
 	for x := r.Min.X; x < r.Max.X; x += 2 * d {

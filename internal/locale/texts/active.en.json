@@ -8,6 +8,10 @@
     "description": "The name of the workspace that measures recordings, and its button. A verb.",
     "other": "Analyse"
   },
+  "analyse-hint": {
+    "description": "The tooltip of the workspace Analyse.",
+    "other": "Measure each recording and write a report. The sound stays as it is."
+  },
   "analyse-recordings": {
     "description": "A button. It measures the recordings that have no measurements.",
     "one": "Analyse {{.Count}} recording",
@@ -51,10 +55,6 @@
   "dynamics": {
     "description": "A measurement: the difference between quiet and loud parts.",
     "other": "Dynamics"
-  },
-  "elapsed": {
-    "description": "The time since the work on this recording began.",
-    "other": "Elapsed"
   },
   "file-does-not-exist": {
     "description": "Why Vocals did not add a file.",
@@ -113,10 +113,6 @@
     "description": "A filter that does nothing for this recording.",
     "other": "Off"
   },
-  "finished-file": {
-    "description": "Before the name of the file that Vocals made.",
-    "other": "Finished file"
-  },
   "gain-clipping": {
     "description": "The recording is so loud that its peaks are cut off.",
     "other": "Clipping"
@@ -133,10 +129,6 @@
     "description": "The recording is too quiet.",
     "other": "Too quiet"
   },
-  "gate-depth": {
-    "description": "How much the noise gate lowers the sound between words.",
-    "other": "Gate depth"
-  },
   "help": "Help",
   "help-add": "Add recordings: drop them on the window, or choose them.",
   "help-analyse": "Analyse: measure each recording, and see how good it is and how to record the next one better.",
@@ -148,7 +140,6 @@
   },
   "interface-language": "Interface language",
   "interface-language-not-saved": "Interface language not saved: {{.Error}}",
-  "keep-the-gain": "Keep the input gain as it is.",
   "keep-working": {
     "description": "A button. The person does not quit, and the work continues.",
     "other": "Keep working"
@@ -169,10 +160,6 @@
     "description": "A measurement: the average loudness of the whole recording.",
     "other": "Loudness"
   },
-  "lower-the-gain": {
-    "description": "The input gain is the control on the microphone or its interface.",
-    "other": "Lower the input gain by about {{.Change}}."
-  },
   "mono": {
     "description": "A recording with one channel.",
     "other": "Mono"
@@ -183,15 +170,11 @@
     "other": "{{.Count}} more files were not added."
   },
   "no-file-chooser": "Cannot open file chooser: {{.Error}}",
-  "no-room-tone": "No room tone found",
-  "no-speech": "No speech found",
   "noise-floor": {
     "description": "A measurement: the level of the room without a voice.",
     "other": "Noise floor"
   },
-  "not-analysed": "Analyse measures this recording and writes a report. It never changes the sound.",
   "not-measured": "Not measured",
-  "not-polished": "Polish makes a broadcast-ready copy beside this recording. It never changes the original.",
   "pass-analyse": {
     "description": "The first of four steps. A verb.",
     "other": "Analyse"
@@ -212,23 +195,18 @@
     "description": "The name of the workspace that makes recordings sound better, and its button. A verb, as in \"polish the sound\". Not the Polish language.",
     "other": "Polish"
   },
+  "polish-hint": {
+    "description": "The tooltip of the workspace Polish.",
+    "other": "Make a broadcast-ready copy beside each recording. The original stays as it is."
+  },
   "polish-recordings": {
     "description": "A button. It makes a better copy of the recordings that have none. A verb. Not the Polish language.",
     "one": "Polish {{.Count}} recording",
     "other": "Polish {{.Count}} recordings"
   },
-  "processed-rating": {
-    "description": "The title of the star rating for the finished sound.",
-    "other": "Processed"
-  },
-  "progress": {
-    "description": "How much of this step is finished.",
-    "other": "Progress"
-  },
   "quit": "Quit",
   "quit-jive-vocals": "Quit Jive Vocals?",
   "quit-stops-the-run": "Vocals is still working. Quit stops the work and removes the unfinished files.",
-  "raise-the-gain": "Raise the input gain by about {{.Change}}.",
   "rating-excellent": {
     "description": "A rating with five of five stars.",
     "other": "Excellent"
@@ -251,19 +229,7 @@
   },
   "reading-the-files": "Reading the files",
   "recording-failed": "Vocals could not process this recording.",
-  "recording-rating": {
-    "description": "The title of the star rating for the recording as it is, before Vocals changes the sound.",
-    "other": "Recording"
-  },
-  "recordings-in-the-list": {
-    "one": "{{.Count}} recording",
-    "other": "{{.Count}} recordings"
-  },
   "remove-from-the-list": "Remove from the list",
-  "report": {
-    "description": "Before the name of the file with the measurements.",
-    "other": "Report"
-  },
   "report-failed": "Vocals could not write every report file.",
   "room-tone": {
     "description": "The part of a recording with only the sound of the quiet room.",
@@ -281,17 +247,9 @@
     "description": "The part of a recording with a voice.",
     "other": "Speech"
   },
-  "speed": {
-    "description": "How many times faster than playing the sound.",
-    "other": "Speed"
-  },
   "stereo": {
     "description": "A recording with two channels.",
     "other": "Stereo"
-  },
-  "too-short": {
-    "description": "In the place of the waveform of the finished file.",
-    "other": "This recording is too short for a waveform."
   },
   "translation-draft": {
     "description": "After the name of a language. No speaker of that language has checked the translation.",
@@ -306,10 +264,6 @@
   "voice-above-noise": {
     "description": "A measurement: how much louder the voice is than the noise floor.",
     "other": "Voice above noise"
-  },
-  "voice-average": {
-    "description": "A measurement: the average level of the voice.",
-    "other": "Voice average"
   },
   "waiting": {
     "description": "A recording that Vocals starts soon.",

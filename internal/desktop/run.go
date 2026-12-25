@@ -3,14 +3,12 @@ package desktop
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
-	"github.com/guigui-gui/guigui"
 	"github.com/linuxmatters/jive-vocals/internal/pool"
 	"github.com/linuxmatters/jive-vocals/internal/processor"
 )
@@ -41,25 +39,17 @@ func (o *outcome) busy() bool { return o.stage == waiting || o.stage == working 
 // An analysis is what the Analyse workspace shows of a recording.
 type analysis struct {
 	outcome
-	heard        []heard   // While the analysis reads the recording.
-	levels       []float64 // The level of each interval in dB, after it.
-	length       float64   // In seconds. The header of a file can be without it.
-	speech, room span
-	values       pool.AdaptedSummary
-	advice       processor.GainAdviceResult
-	stars        int
-	report       string // The name of the file.
+	level   float64 // In dB.
+	audible bool    // The processor reported a level.
+	values  pool.AdaptedSummary
+	advice  processor.GainAdviceResult
+	stars   int
 }
-
-// heard is one level that a worker reported on its way.
-type heard struct{ at, level float64 }
-
-// A span is a part of a recording. An empty one means that Vocals found none.
-type span struct{ from, to time.Duration }
 
 // A run is the work that starts with one press of the button. The workers put
 // their messages in it, and only Tick takes them out.
 type run struct {
+	mode       workspace
 	recordings []*recording
 	earlier    []recording // What a cancel brings back.
 	cancel     context.CancelFunc
@@ -98,13 +88,13 @@ func (v *app) start(recordings []*recording) {
 		return
 	}
 	ctx, cancel := context.WithCancel(v.ctx)
-	r := &run{recordings: recordings, cancel: cancel, over: make(chan struct{})}
+	r := &run{mode: v.mode, recordings: recordings, cancel: cancel, over: make(chan struct{})}
 	files := make([]string, len(recordings))
 	for i, rec := range recordings {
 		files[i] = rec.path
 		r.earlier = append(r.earlier, *rec)
 		if v.mode == polishing {
-			rec.polish = polish{stage: waiting, news: rec.polish.news + 1}
+			rec.polish = polish{stage: waiting}
 		} else {
 			rec.analysis = analysis{stage: waiting}
 		}
@@ -162,27 +152,14 @@ func reported(path string, slot pool.AnalysisSlot) analysis {
 	m := slot.Result.Measurements
 	a := analysis{
 		stage: finished, done: 1,
-		levels: make([]float64, len(m.Regions.IntervalSamples)),
 		values: pool.NewAdaptedSummary(slot.Result.Config, slot.Result.Diagnostics, m),
 		advice: processor.GainAdvice(m.Loudness.InputTP),
 		stars:  processor.ComputeRecordingScore(m).Stars,
 	}
-	for i, sample := range m.Regions.IntervalSamples {
-		a.levels[i] = sample.RMSLevel
-		a.length = sample.Timestamp.Seconds()
-	}
-	a.length = max(a.length, m.Duration)
-	if p := m.Regions.SpeechProfile; p != nil {
-		a.speech = span{p.Region.Start, p.Region.End}
-	}
-	if p := m.Regions.NoiseProfile; p != nil {
-		a.room = span{p.Start, p.Start + p.Duration}
-	}
-	file, _ := pool.EmitAnalysisReport(path, slot.Result, slot.Meta, false, pool.DefaultAnalysisWriters(),
+	pool.EmitAnalysisReport(path, slot.Result, slot.Meta, false, pool.DefaultAnalysisWriters(),
 		pool.AnalysisRenders{ReportErr: func(problem string) {
 			a.err = cause(problem)
 		}})
-	a.report = filepath.Base(file)
 	return a
 }
 
@@ -202,11 +179,9 @@ func (v *app) follow() {
 		case pool.AnalysisProgressMsg:
 			a := &r.recordings[m.FileIndex].analysis
 			a.done = m.Progress
-			if at := m.Progress / processor.BandPhaseProgressStart; m.HasLevel && at <= 1 {
-				a.heard = append(a.heard, heard{at, m.Level})
+			if m.HasLevel {
+				a.level, a.audible = m.Level, true
 			}
-			guigui.RequestRedraw(&v.list)
-			guigui.RequestRedraw(&v.detail)
 			continue
 		case analysed:
 			r.recordings[m.index].analysis = m.result
@@ -222,8 +197,6 @@ func (v *app) follow() {
 			p.stage, p.began, p.passed = working, time.Now(), time.Now()
 		case pool.ProgressMsg:
 			r.recordings[m.FileIndex].polish.advance(m)
-			guigui.RequestRedraw(&v.list)
-			guigui.RequestRedraw(&v.detail)
 			continue
 		case pool.AdaptedSummaryMsg:
 			r.recordings[m.FileIndex].polish.chain = m.Summary
@@ -236,7 +209,7 @@ func (v *app) follow() {
 				rec.polish = polish{stage: failed, err: m.Error.Error()}
 			default:
 				rec.polish.stage, rec.polish.done = finished, 1
-				rec.polish.pair()
+				rec.after = readVoiceprint(rec.ctx, m.OutputPath)
 				rec.polish.result, rec.polish.err = m.CompletionResult, r.unwrittenFor(rec.path)
 			}
 		case pool.AllCompleteMsg:
@@ -253,7 +226,10 @@ func (v *app) follow() {
 	}
 }
 
-func (r *run) restore(i int) { *r.recordings[i] = r.earlier[i] }
+func (r *run) restore(i int) {
+	rec, old := r.recordings[i], &r.earlier[i]
+	rec.analysis, rec.polish = old.analysis, old.polish
+}
 
 // unwrittenFor returns why the pool could not write a report file of the
 // recording. The pool sends its warnings before the result.

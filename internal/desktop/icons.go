@@ -100,12 +100,12 @@ func drawSymbol(img *ebiten.Image, name string, clr color.RGBA) {
 	stroke := &vector.StrokeOptions{Width: 2 * s, LineCap: vector.LineCapRound, LineJoin: vector.LineJoinRound}
 	var p vector.Path
 	switch name {
-	case "waveform":
-		for i, h := range []float32{2, 5, 8, 4, 2} {
-			x := float32(2+4*i) * s
-			p.MoveTo(x, (10-h)*s)
-			p.LineTo(x, (10+h)*s)
-		}
+	case "measure": // A dial with its needle.
+		p.Arc(10*s, 12*s, 8*s, math.Pi, 2*math.Pi, vector.Clockwise)
+		p.MoveTo(10*s, 12*s)
+		p.LineTo(14*s, 7.5*s)
+		p.MoveTo(5*s, 17*s)
+		p.LineTo(15*s, 17*s)
 	case "auto": // A wand with yellow sparks.
 		var sparks vector.Path
 		for _, at := range [][3]float32{{14, 6, 3.5}, {5, 5, 2}, {16, 15, 2}} {

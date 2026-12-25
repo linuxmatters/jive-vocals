@@ -27,6 +27,8 @@ type palette struct {
 	gauge         [5]color.RGBA // From too quiet, through right, to too loud.
 	stops         [3]color.RGBA // The gradient of progress.
 	loud          [4]color.RGBA // The gradient of the level meter.
+	raw           [3]color.RGBA // The sound before Vocals changes it, from quiet to loud.
+	heat          [6]color.RGBA // A spectrogram, from silence to loud.
 }
 
 // The official Catppuccin colours, named beside each role.
@@ -50,6 +52,9 @@ var (
 		stops: [3]color.RGBA{rgb(0xcba6f7), rgb(0xf5c2e7), rgb(0xfab387)}, // Mauve, Pink, Peach
 		// Green, Yellow, Peach, Red
 		loud: [4]color.RGBA{rgb(0xa6e3a1), rgb(0xf9e2af), rgb(0xfab387), rgb(0xf38ba8)},
+		raw:  [3]color.RGBA{rgb(0x89b4fa), rgb(0x74c7ec), rgb(0x94e2d5)}, // Blue, Sapphire, Teal
+		// Base, Lavender, Mauve, Maroon, Peach, Yellow
+		heat: [6]color.RGBA{rgb(0x1e1e2e), rgb(0x3b3a68), rgb(0x9a6fd0), rgb(0xeba0ac), rgb(0xfab387), rgb(0xf9e2af)},
 	})
 	latte = catppuccin(palette{
 		paper:   rgb(0xeff1f5),
@@ -68,6 +73,8 @@ var (
 		gauge:   [5]color.RGBA{rgb(0x04a5e5), rgb(0x1e66f5), rgb(0x40a02b), rgb(0xfe640b), rgb(0xd20f39)},
 		stops:   [3]color.RGBA{rgb(0x8839ef), rgb(0xea76cb), rgb(0xfe640b)},
 		loud:    [4]color.RGBA{rgb(0x40a02b), rgb(0xdf8e1d), rgb(0xfe640b), rgb(0xd20f39)},
+		raw:     [3]color.RGBA{rgb(0x1e66f5), rgb(0x209fb5), rgb(0x179299)},
+		heat:    [6]color.RGBA{rgb(0xeff1f5), rgb(0xc3cbf8), rgb(0xa675f0), rgb(0xd6459a), rgb(0xd20f39), rgb(0x7a0b22)},
 	})
 	theme = &mocha
 )

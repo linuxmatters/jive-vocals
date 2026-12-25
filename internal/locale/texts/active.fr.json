@@ -11,6 +11,10 @@
     "hash": "sha1-9be31e25709f30afcba7ba5d95a38a5bad45ea4a",
     "other": "Analyser"
   },
+  "analyse-hint": {
+    "hash": "sha1-2c28da57db7fef73b96ccc980225a0f965d74164",
+    "other": "Mesurez chaque enregistrement et créez un rapport. Le son ne change pas."
+  },
   "analyse-recordings": {
     "hash": "sha1-20f12479a46c6639817f7e6fd3a2a90d0b59902a",
     "many": "Analyser {{.Count}} enregistrements",
@@ -62,10 +66,6 @@
   "dynamics": {
     "hash": "sha1-d10cf54dec129f2353d2f3e30a9a3e2f2a4884e7",
     "other": "Dynamique"
-  },
-  "elapsed": {
-    "hash": "sha1-dd5ef11f9619be0241e088cc98b55d1f5a3c57b4",
-    "other": "Écoulé"
   },
   "file-does-not-exist": {
     "hash": "sha1-876dcedd7ea502b87bf3333b8be1154fd62bf92c",
@@ -127,10 +127,6 @@
     "hash": "sha1-db1ffadce8833cfabd3091e582eae9eeaa87477a",
     "other": "Inactif"
   },
-  "finished-file": {
-    "hash": "sha1-380e93ed49e587d01ceac174d319b3c520b429b6",
-    "other": "Fichier final"
-  },
   "gain-clipping": {
     "hash": "sha1-4f3798f79acf7537be78a9ae812c5cbac1bcfb89",
     "other": "Saturé"
@@ -146,10 +142,6 @@
   "gain-quiet": {
     "hash": "sha1-96da94ac494a9af38eaeeb56c852e950da30d095",
     "other": "Trop faible"
-  },
-  "gate-depth": {
-    "hash": "sha1-ee923b3b87b7fb88d23847af943839f6d5cfe985",
-    "other": "Profondeur du gate"
   },
   "help": {
     "hash": "sha1-c47ae15370cfe1ed2781eedc1dc2547d12d9e972",
@@ -183,10 +175,6 @@
     "hash": "sha1-175d4f2c3b0cdd25c15c2371f178ac4bd945f4b4",
     "other": "Langue de l'interface non enregistrée : {{.Error}}"
   },
-  "keep-the-gain": {
-    "hash": "sha1-fb9d2ada2cc5e9a334fa81bc18c726cb625403d0",
-    "other": "Laissez le gain d'entrée tel quel."
-  },
   "keep-working": {
     "hash": "sha1-d487803a4fb7863a3fb0927b3e4d73082704e5c0",
     "other": "Continuer"
@@ -207,10 +195,6 @@
     "hash": "sha1-98d782ed0191c5a7c19ecc31526dbd50a07229f5",
     "other": "Loudness"
   },
-  "lower-the-gain": {
-    "hash": "sha1-9152bcb776863bbc6dd249e23bb81ce8a529db41",
-    "other": "Baissez le gain d'entrée d'environ {{.Change}}."
-  },
   "mono": {
     "hash": "sha1-6339e0162beac1932e0ddd23ff724675731ac9e9",
     "other": "Mono"
@@ -225,29 +209,13 @@
     "hash": "sha1-247ba261949e83660f66ec33188e16411fc8a508",
     "other": "Impossible d'ouvrir le sélecteur de fichiers : {{.Error}}"
   },
-  "no-room-tone": {
-    "hash": "sha1-5f75960b872472ae92e09279f999f90596ae8496",
-    "other": "Aucun son d'ambiance trouvé"
-  },
-  "no-speech": {
-    "hash": "sha1-08714be1f35a7484d89137f6b9f8ef08b2301251",
-    "other": "Aucune parole trouvée"
-  },
   "noise-floor": {
     "hash": "sha1-0765b7d9e0a5c142d73e7165e84ac08ca5a17b8e",
     "other": "Bruit de fond"
   },
-  "not-analysed": {
-    "hash": "sha1-37183dee1e96701c3c1802a4364b64b9ecaad3d2",
-    "other": "Analyser mesure cet enregistrement et écrit un rapport. Le son ne change jamais."
-  },
   "not-measured": {
     "hash": "sha1-6e95bdc32fd39824553876306fd6a8eefe0b6c98",
     "other": "Non mesuré"
-  },
-  "not-polished": {
-    "hash": "sha1-f03252ee87355b77337a23b8f86b9cb60ee9e8d8",
-    "other": "Peaufiner crée à côté de cet enregistrement une copie prête à diffuser. L'original ne change jamais."
   },
   "pass-analyse": {
     "hash": "sha1-08d5c6546968eddee09ca13c7f319dbddc442915",
@@ -269,19 +237,15 @@
     "hash": "sha1-52f94e0048f9f3b0df6ac340d004a09c7e38f744",
     "other": "Peaufiner"
   },
+  "polish-hint": {
+    "hash": "sha1-5218faf2858529efae33eea800cd1f9d57903cb8",
+    "other": "Créez une copie prête à diffuser à côté de chaque enregistrement. L'original ne change pas."
+  },
   "polish-recordings": {
     "hash": "sha1-97f0f9bb8d6c7dc8ddc08c1a76502fdb05d9ab76",
     "many": "Peaufiner {{.Count}} enregistrements",
     "one": "Peaufiner {{.Count}} enregistrement",
     "other": "Peaufiner {{.Count}} enregistrements"
-  },
-  "processed-rating": {
-    "hash": "sha1-4c69a5f032b379e1a7819ff29147410ac753d5d1",
-    "other": "Résultat"
-  },
-  "progress": {
-    "hash": "sha1-3b302e159898912bcbe6687bc9674b6934b12296",
-    "other": "Progression"
   },
   "quit": {
     "hash": "sha1-1a2285d8881f226e13430515a9dd2b9fb6294200",
@@ -294,10 +258,6 @@
   "quit-stops-the-run": {
     "hash": "sha1-9ce1eee3e499eb5903fd35cd04d39fc72b49e5ee",
     "other": "Vocals travaille encore. Quitter arrête le travail et supprime les fichiers inachevés."
-  },
-  "raise-the-gain": {
-    "hash": "sha1-7019fa1fa0014aef27d17d3eed069a026a35cc75",
-    "other": "Augmentez le gain d'entrée d'environ {{.Change}}."
   },
   "rating-excellent": {
     "hash": "sha1-6e8e02bd940a34df8773bd96c6bbbb45fa11ddae",
@@ -327,23 +287,9 @@
     "hash": "sha1-9d722c5a3c5bb2cd071e964a1ee4d8dc48143ea7",
     "other": "Vocals n'a pas pu traiter cet enregistrement."
   },
-  "recording-rating": {
-    "hash": "sha1-05df27077bb1918556b56831e6fba707017ca2dc",
-    "other": "Enregistrement"
-  },
-  "recordings-in-the-list": {
-    "hash": "sha1-9a7da09f642e455e553f7a4fd9274227f131cc40",
-    "many": "{{.Count}} enregistrements",
-    "one": "{{.Count}} enregistrement",
-    "other": "{{.Count}} enregistrements"
-  },
   "remove-from-the-list": {
     "hash": "sha1-f059d5f00cc1852d4f0166e90c8794cdd09a6d70",
     "other": "Retirer de la liste"
-  },
-  "report": {
-    "hash": "sha1-a8eb8af306f3fd2a13b0f534385b9c74e60bbe74",
-    "other": "Rapport"
   },
   "report-failed": {
     "hash": "sha1-99c41d7ccb5ce0b13cb58a99eec887951a0efec4",
@@ -365,17 +311,9 @@
     "hash": "sha1-efd68fe189ff746f41bf926e2b65d62326f0aa0d",
     "other": "Parole"
   },
-  "speed": {
-    "hash": "sha1-cd7b06d243ebf9efdd19a1e8da8f2fc484e0b1e7",
-    "other": "Vitesse"
-  },
   "stereo": {
     "hash": "sha1-309698da12988697c4e7ea9867b76910c6d9a1be",
     "other": "Stéréo"
-  },
-  "too-short": {
-    "hash": "sha1-bacb84a8c4a649c81517f7f073ed2349edeb9db8",
-    "other": "Cet enregistrement est trop court pour une forme d'onde."
   },
   "translation-draft": {
     "hash": "sha1-6df0511ced7fbe9110ca78ae6eb7cbd8a3a32392",
@@ -396,10 +334,6 @@
   "voice-above-noise": {
     "hash": "sha1-0cd5ef01f24f3f5de35427233d0e7cc08e8fc843",
     "other": "Voix au-dessus du bruit"
-  },
-  "voice-average": {
-    "hash": "sha1-1b76976e283bd84640cc8ab9df00f12d2ebc21ea",
-    "other": "Moyenne de la voix"
   },
   "waiting": {
     "hash": "sha1-da709571ef5491bc06f1cc75f08c78d378e14c29",

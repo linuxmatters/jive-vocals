@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"context"
 	"errors"
 	"image"
 	"io/fs"
@@ -154,7 +155,10 @@ func (v *app) receive(group []candidate) {
 		at := slices.IndexFunc(v.recordings, func(r *recording) bool { return r.path == c.path })
 		if at < 0 {
 			at = len(v.recordings)
-			v.recordings = append(v.recordings, &recording{path: c.path, meta: *c.meta})
+			rec := &recording{path: c.path, meta: *c.meta}
+			rec.ctx, rec.stop = context.WithCancel(v.ctx)
+			rec.before = readVoiceprint(rec.ctx, c.path)
+			v.recordings = append(v.recordings, rec)
 		}
 		if first < 0 {
 			first = at
@@ -162,7 +166,7 @@ func (v *app) receive(group []candidate) {
 	}
 	if first >= 0 {
 		v.selected = first
-		v.list.reveal = true
+		v.lanes.reveal = true
 	}
 	v.generation++
 	guigui.RequestRebuild()

@@ -6,6 +6,7 @@ import (
 	"context"
 	"image"
 	"image/color"
+	"math"
 	"os"
 	"os/signal"
 	"runtime"
@@ -48,20 +49,19 @@ type app struct {
 
 	mode     workspace
 	ring     focusRing
-	tabs     [2]control
+	tabs     [2]tipped
 	language languagePicker
 	help     helpPanel
 	helps    tipped
 	quits    tipped
 	main     control // The action of the workspace.
-	retry    control
 	leaving  quitPanel
 	add      tipped
 	choose   control
 	dismiss  tipped
-	list     recordingList
 	panel    bw.Panel
-	detail   detail
+	lanes    lanes
+	intro    int  // The steps since the empty window opened.
 	covered  bool // At the last tick, so that Esc closes only one thing.
 	opened   bool
 	done     bool
@@ -82,7 +82,7 @@ func Run(version string, paths []string) (opened bool, err error) {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	v := &app{ctx: ctx, version: version, paths: paths, arrivals: make(chan []candidate)}
-	v.list.app, v.detail.app, v.leaving.app = v, v, v
+	v.lanes.app, v.leaving.app = v, v
 	if runtime.GOOS == "linux" {
 		// Without a preference Guigui runs gsettings to find the mode. Start
 		// dark and let the desktop portal change it. macOS needs neither.
@@ -93,7 +93,7 @@ func Run(version string, paths []string) (opened bool, err error) {
 	err = guigui.Run(v, &guigui.RunOptions{
 		Title:          appName,
 		RunGameOptions: &ebiten.RunGameOptions{X11ClassName: "jive-vocals", X11InstanceName: "jive-vocals"},
-		WindowSize:     image.Pt(1150, 760), WindowMinSize: image.Pt(940, 560), AppScale: 1.125,
+		WindowSize:     image.Pt(1280, 820), WindowMinSize: image.Pt(1024, 640), AppScale: 1.25,
 	})
 	cancel()
 	if v.run != nil { // The workers remove their temporary files first.
@@ -113,6 +113,12 @@ func (v *app) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 		v.quit()
 	}
 	v.follow()
+	if len(v.recordings) == 0 && v.intro < opening {
+		v.intro++
+		guigui.RequestRedraw(v)
+	} else if v.run != nil {
+		guigui.RequestRedraw(v) // The line of the whole run.
+	}
 	select {
 	case dark := <-v.dark:
 		mode := ebiten.ColorModeLight
@@ -170,7 +176,7 @@ func (v *app) shortcuts() {
 		}
 		return
 	}
-	v.list.keys()
+	v.lanes.keys()
 }
 
 func (v *app) show(mode workspace) {
@@ -218,17 +224,10 @@ func (v *app) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 			v.ring.add(a, &v.choose)
 		}
 	} else {
-		v.add.glyph = "add"
-		v.addTipped(a, &v.add, withKeys(locale.Say(addText), commandName()+"O"), v.chooseFiles)
 		a.AddWidget(&v.panel)
-		v.panel.SetContent(&v.list)
+		v.panel.SetContent(&v.lanes)
 		v.panel.SetContentConstraints(bw.PanelContentConstraintsFixedWidth)
-		v.ring.field(&v.list)
-		a.AddWidget(&v.detail)
-		if o := v.trouble(); o != nil {
-			v.retry.text = locale.Say(i18n.Message{ID: "try-again", Other: "Try again"})
-			v.ring.add(a, &v.retry)
-		}
+		v.ring.field(&v.lanes)
 	}
 	if len(v.problems) != 0 {
 		v.dismiss.glyph, v.dismiss.look = "cancel", quiet
@@ -241,21 +240,6 @@ func (v *app) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	v.buildHelp(a)
 	v.buildLeaving(a)
 	return nil
-}
-
-// trouble returns the problem of the selected recording in the workspace, and
-// prepares the button for another try. Nil means that all is well.
-func (v *app) trouble() *outcome {
-	rec := v.recordings[v.selected]
-	o := rec.outcome(v.mode)
-	if o.err == "" || len(v.problems) != 0 { // The notice covers its place.
-		return nil
-	}
-	v.retry.act = nil
-	if v.run == nil {
-		v.retry.act = func() { v.start([]*recording{rec}) }
-	}
-	return o
 }
 
 func (v *app) addTipped(a *guigui.ChildAdder, t *tipped, tip string, act func()) {
@@ -272,7 +256,7 @@ func (v *app) placeTipped(l *guigui.ChildLayouter, t *tipped, r image.Rectangle)
 
 // A plan divides the window. Layout and Draw both use it.
 type plan struct {
-	bar, list, body, notice image.Rectangle
+	bar, body, notice image.Rectangle
 }
 
 func (v *app) plan(c *guigui.Context, app image.Rectangle) plan {
@@ -286,11 +270,6 @@ func (v *app) plan(c *guigui.Context, app image.Rectangle) plan {
 		p.notice.Min.Y = app.Max.Y - noticeHeight(n, u)
 		p.body.Max.Y = p.notice.Min.Y
 	}
-	if len(v.recordings) != 0 {
-		p.list = p.body
-		p.list.Max.X = app.Min.X + max(11*u, min(16*u, 3*app.Dx()/10))
-		p.body.Min.X = p.list.Max.X
-	}
 	return p
 }
 
@@ -303,17 +282,8 @@ func (v *app) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildL
 		half := wide(c, 8*u, &v.choose) / 2
 		v.ring.place(l, &v.choose, image.Rect(mid.X-half, mid.Y+3*u, mid.X+half, mid.Y+9*u/2))
 	} else {
-		head := p.list
-		head.Max.Y = head.Min.Y + 2*u
-		v.placeTipped(l, &v.add, image.Rect(head.Max.X-7*u/4, head.Min.Y+3*u/8, head.Max.X-u/2, head.Min.Y+13*u/8))
-		rows := p.list
-		rows.Min.Y, rows.Max.X = head.Max.Y, rows.Max.X-1
-		l.LayoutWidget(&v.panel, rows)
-		l.LayoutWidget(&v.detail, p.body)
-		if o := v.trouble(); o != nil {
-			at := v.detail.troubleAt(o, p.body, u)
-			v.ring.place(l, &v.retry, image.Rect(at.Max.X-wide(c, 5*u, &v.retry), at.Min.Y, at.Max.X, at.Min.Y+5*u/4))
-		}
+		v.lanes.room = p.body.Dy()
+		l.LayoutWidget(&v.panel, p.body)
 	}
 	if n := p.notice; !n.Empty() {
 		v.placeTipped(l, &v.dismiss, image.Rect(n.Max.X-7*u/4, n.Min.Y+u/4, n.Max.X-u/2, n.Min.Y+3*u/2))
@@ -332,35 +302,47 @@ func (v *app) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildL
 
 func (v *app) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.Image) {
 	c := newCanvas(ctx, dst)
-	u, p := c.u, v.plan(ctx, b.Bounds())
+	p := v.plan(ctx, b.Bounds())
 	c.fill(b.Bounds(), theme.paper)
 	c.fill(p.bar, theme.chrome)
 	if len(v.recordings) == 0 {
 		v.drawEmpty(c, p.body)
-	} else {
-		c.fill(p.list, theme.chrome)
-		c.fill(image.Rect(p.list.Max.X-1, p.list.Min.Y, p.list.Max.X, p.list.Max.Y), theme.line)
-		count := locale.Say(i18n.Message{
-			ID:    "recordings-in-the-list",
-			One:   "{{.Count}} recording",
-			Other: "{{.Count}} recordings",
-		}, locale.With{"Count": len(v.recordings)})
-		c.put(c.fit(count, 1, true, p.list.Dx()-3*u), p.list.Min.X+3*u/4, p.list.Min.Y+u, 1, theme.ink, true, text.AlignStart)
 	}
 	c.fill(image.Rect(p.bar.Min.X, p.bar.Max.Y-1, p.bar.Max.X, p.bar.Max.Y), theme.line)
 	v.drawBar(c, p.bar)
+	v.drawRun(c, p.bar)
 	if !p.notice.Empty() {
 		v.drawNotice(c, p.notice)
 	}
 	v.ring.draw(c)
 }
 
+// drawRun shows how far the whole run is, along the lower edge of the bar.
+func (v *app) drawRun(c canvas, bar image.Rectangle) {
+	if v.run == nil {
+		return
+	}
+	done := 0.0
+	for _, rec := range v.run.recordings {
+		if o := rec.outcome(v.run.mode); !o.busy() {
+			done++
+		} else {
+			done += o.done
+		}
+	}
+	c.sweep(image.Rect(bar.Min.X, bar.Max.Y-c.u/8, bar.Max.X, bar.Max.Y), done/float64(len(v.run.recordings)))
+}
+
+// opening is how long the picture of the empty window grows, in ticks.
+const opening = 110
+
 // drawEmpty shows that the whole window takes recordings.
 func (v *app) drawEmpty(c canvas, r image.Rectangle) {
 	u := c.u
 	mid := r.Min.Add(r.Size().Div(2))
-	roomy := r.Dy() >= 16*u // A full notice leaves less in the smallest window.
-	c.dashes(r.Inset(u), theme.subtle)
+	roomy := r.Dy() >= 14*u // A full notice leaves less in the smallest window.
+	v.drawCrowd(c, r)
+	c.dashes(r.Inset(2*u/3), theme.subtle)
 	if roomy {
 		drawAppIcon(c.dst, mid.Sub(image.Pt(0, 11*u/2)), 7*u/2)
 	}
@@ -397,4 +379,22 @@ func label(t *bw.Text, value string, clr color.Color, scale float64, bold bool) 
 	t.SetScale(scale)
 	t.SetVerticalAlign(bw.VerticalAlignMiddle)
 	t.SetValue(value)
+}
+
+// drawCrowd is the background of the empty window: three voices that rise once.
+func (v *app) drawCrowd(c canvas, r image.Rectangle) {
+	step := c.u / 2
+	for x, i := r.Min.X, 0; x < r.Max.X; x, i = x+step, i+1 {
+		at := float64(x-r.Min.X) / float64(r.Dx())
+		grow := smooth(float64(v.intro)/opening*1.6 - 0.6*at)
+		clear := 0.55 * smooth(math.Abs(2*at-1)*1.5-0.6) // The texts are in the middle.
+		for voice := range 3 {
+			f, place := float64(i), float64(voice)
+			size := math.Abs(math.Sin(f*0.23+place*2.1)*math.Sin(f*0.071+place)*math.Cos(f*0.53+place*1.3)) + 0.03
+			tall := int(size * grow * float64(r.Dy()) * (0.62 - 0.12*place))
+			middle := r.Min.Y + r.Dy()/2
+			bar := image.Rect(x+voice*step/3, middle-tall/2, x+(voice+1)*step/3-1, middle+tall/2)
+			c.round(bar, blend(theme.paper, theme.gradient(math.Mod(at+place/3, 1)), clear), step/8)
+		}
+	}
 }

@@ -23,10 +23,12 @@ var (
 		Description: "The name of the workspace that makes recordings sound better, and its button. A verb, as in \"polish the sound\". Not the Polish language.",
 		Other:       "Polish",
 	}
-	addText    = i18n.Message{ID: "add-recordings", Other: "Add recordings"}
-	helpText   = i18n.Message{ID: "help", Other: "Help"}
-	cancelText = i18n.Message{ID: "cancel", Description: "A button. It stops the work that runs.", Other: "Cancel"}
-	quitText   = i18n.Message{ID: "quit", Other: "Quit"}
+	analyseHint = i18n.Message{ID: "analyse-hint", Description: "The tooltip of the workspace Analyse.", Other: "Measure each recording and write a report. The sound stays as it is."}
+	polishHint  = i18n.Message{ID: "polish-hint", Description: "The tooltip of the workspace Polish.", Other: "Make a broadcast-ready copy beside each recording. The original stays as it is."}
+	addText     = i18n.Message{ID: "add-recordings", Other: "Add recordings"}
+	helpText    = i18n.Message{ID: "help", Other: "Help"}
+	cancelText  = i18n.Message{ID: "cancel", Description: "A button. It stops the work that runs.", Other: "Cancel"}
+	quitText    = i18n.Message{ID: "quit", Other: "Quit"}
 )
 
 // The top bar has the workspaces at the left, and the language, Help and Quit
@@ -34,8 +36,8 @@ var (
 func (v *app) buildBar(a *guigui.ChildAdder) {
 	for i, name := range []i18n.Message{analyseText, polishText} {
 		tab, mode := &v.tabs[i], workspace(i)
-		tab.text, tab.glyph = locale.Say(name), []string{"waveform", "auto"}[i]
-		tab.act = func() { v.show(mode) }
+		hint := locale.Say([]i18n.Message{analyseHint, polishHint}[i])
+		tab.text, tab.glyph = locale.Say(name), []string{"measure", "auto"}[i]
 		tab.state = tab.text
 		if v.mode == mode {
 			tab.state += "*"
@@ -58,9 +60,13 @@ func (v *app) buildBar(a *guigui.ChildAdder) {
 				c.fill(image.Rect(r.Min.X+c.u/2, r.Max.Y-c.u/10, r.Max.X-c.u/2, r.Max.Y), theme.music.fill)
 			}
 		}
-		v.ring.add(a, tab)
+		v.addTipped(a, tab, hint, func() { v.show(mode) })
 	}
 	v.buildStart(a)
+	if len(v.recordings) != 0 {
+		v.add.glyph = "add"
+		v.addTipped(a, &v.add, withKeys(locale.Say(addText), commandName()+"O"), v.chooseFiles)
+	}
 	v.language.build(v, a)
 	v.helps.glyph = "help"
 	v.addTipped(a, &v.helps, withKeys(locale.Say(helpText), "F1"), v.toggleHelp)
@@ -114,7 +120,7 @@ func (v *app) buildStart(a *guigui.ChildAdder) {
 }
 
 // roomy reports that the bar has space for the application icon.
-func roomy(bar image.Rectangle, u int) bool { return bar.Dx() >= 42*u }
+func roomy(bar image.Rectangle, u int) bool { return bar.Dx() >= 38*u }
 
 func (v *app) layoutBar(c *guigui.Context, l *guigui.ChildLayouter, bar image.Rectangle) {
 	u := bw.UnitSize(c)
@@ -125,12 +131,15 @@ func (v *app) layoutBar(c *guigui.Context, l *guigui.ChildLayouter, bar image.Re
 	x := r.Min.X
 	for i := range v.tabs {
 		width := v.tabs[i].Measure(c, guigui.Constraints{}).X + u/2
-		v.ring.place(l, &v.tabs[i], image.Rect(x, r.Min.Y, x+width, r.Max.Y))
+		v.placeTipped(l, &v.tabs[i], image.Rect(x, r.Min.Y, x+width, r.Max.Y))
 		x += width + u/4
 	}
 	left := x
 	x = r.Max.X
-	for _, t := range []*tipped{&v.quits, &v.helps, &v.language.button} {
+	for _, t := range []*tipped{&v.quits, &v.helps, &v.language.button, &v.add} {
+		if t == &v.add && len(v.recordings) == 0 {
+			break
+		}
 		at := image.Rect(x-r.Dy(), r.Min.Y, x, r.Max.Y)
 		v.placeTipped(l, t, at)
 		x -= r.Dy() + 3*u/8

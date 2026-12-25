@@ -39,10 +39,16 @@ internal/
 ├── desktop/                # the window; Guigui widgets that draw through canvas in screen.go
 │   ├── app.go              # Run(), the root widget and the shared recording list; Tick applies every result from another goroutine
 │   ├── add.go              # drag and drop, file check, notice with the reason for each rejected file
-│   ├── bar.go list.go detail.go help.go language.go chooser.go shortcut.go
+│   ├── bar.go help.go language.go chooser.go shortcut.go
+│   ├── recording.go        # one recording: its results in both workspaces and its voiceprints before and after
+│   ├── voiceprint.go       # reads a whole file into at most 2048 columns of level, peak and spectrum
+│   ├── lanes.go            # one lane for each recording, all on screen together: layout, header, pointer, keys and failures
+│   ├── view.go             # the values that ease towards the real ones in each tick
+│   ├── instruments.go      # voiceprint, ring, level meter, gauge and stars
+│   ├── shaders/            # Kage shaders of the voiceprint and the ring
+│   ├── analyse.go          # the Analyse workspace: level meter, input gain and measurements
 │   ├── run.go              # one run of the shared pool: messages wait in it until Tick takes them; start(), cancelRun() and the analysis report
-│   ├── polish.go           # the Polish workspace: passes, level meter, filter chain, change of each measurement, waveforms before and after
-│   ├── waveform.go         # waveform bars, marks, gradients and stars
+│   ├── polish.go           # the Polish workspace: passes, filter chain, change of each measurement
 │   ├── quit.go             # question before Quit stops a run
 │   ├── screen.go           # control (button), canvas (text and graphics), focusRing (Tab order; Guigui has none)
 │   └── palette.go typography.go icons.go   # the only source of colours, fonts and icons
@@ -78,7 +84,8 @@ internal/
 │   ├── limiter.go          # deriveLimiterAndPreGain() + limiter/pre-gain derivation, buildPreLimiterPrefix()/buildBrickwallLimiter(), limiterPlan, LimiterDiagnostics; holds the limiter tuning constants (minLimiterCeilingDB, brickwallTruePeakHeadroomDB, measurementCushionDB, linearSafetyMargin)
 │   ├── normalise.go        # ApplyNormalisation() - Pass 3/4: loudnorm measurement + application; holds the loudnormTP bounds
 │   ├── processor.go        # ProcessAudio(), AnalyseOnlyDetailed() - pass orchestration
-│   ├── quality.go          # ComputeQualityScore() - Processed star rating: output vs -16 LUFS spec (saturates at 5★)
+│   ├── quality.go          # ComputeQualityScore() - Processed star rating: output vs -16 LUFS spec (saturates at 5★); VoiceAboveNoise() - speech above room tone, before and after
+│   ├── samples.go          # ReadSamples() - decodes a file to mono samples for the voiceprint; changes no audio
 │   ├── recording.go        # ComputeRecordingScore(*AudioMeasurements) - Recording star rating: source capture, 3 weighted axes (1-5★); shared by processing + analysis-only
 │   ├── spectrogram.go      # frozenSpectrogramSpec, generateSpectrogram(), RenderSpectrogramImage() - audio→showspectrumpic→PNG render (--diagnostics)
 │   └── spectrogram_paths.go    # SpectrogramImage, DeriveSpectrogramImages(), kind/stage constants - deterministic PNG path derivation
