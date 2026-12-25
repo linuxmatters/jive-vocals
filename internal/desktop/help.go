@@ -29,6 +29,10 @@ func helpSteps() []string {
 			ID:    "help-add",
 			Other: "Add recordings: drop them on the window, or choose them.",
 		}),
+		locale.Say(i18n.Message{
+			ID:    "help-analyse",
+			Other: "Analyse: measure each recording, and see how good it is and how to record the next one better.",
+		}),
 	}
 }
 

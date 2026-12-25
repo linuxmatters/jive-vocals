@@ -21,9 +21,21 @@ import (
 
 // A recording keeps its results until the person removes it.
 type recording struct {
-	path string
-	meta audio.Metadata
+	path     string
+	meta     audio.Metadata
+	analysis analysis
 }
+
+// outcome returns the state of the recording in a workspace.
+func (r *recording) outcome(mode workspace) *outcome {
+	if mode == polishing {
+		return &outcome{}
+	}
+	return &r.analysis.outcome
+}
+
+// busy reports that a worker needs the recording, so it must stay in the list.
+func (r *recording) busy() bool { return r.analysis.busy() }
 
 func (r *recording) name() string { return filepath.Base(r.path) }
 
@@ -43,7 +55,11 @@ func (r *recording) about() string {
 			Other:       "{{.Count}} channels",
 		}, locale.With{"Count": r.meta.Channels})
 	}
-	return facts(clock(r.meta.Duration), locale.Decimal(float64(r.meta.SampleRate)/1000, -1)+" kHz", channels)
+	length := ""
+	if r.meta.Duration > 0 {
+		length = clock(r.meta.Duration)
+	}
+	return facts(length, locale.Decimal(float64(r.meta.SampleRate)/1000, -1)+" kHz", channels)
 }
 
 // facts puts separate statements side by side on one line.
@@ -110,7 +126,7 @@ func (w *recordingList) under(c *guigui.Context, b *guigui.WidgetBounds) (row in
 	if i < 0 || i >= len(w.app.recordings) {
 		return 0, false
 	}
-	return i + 1, at.In(removeButton(w.row(b.Bounds(), i, u), u))
+	return i + 1, !w.app.recordings[i].busy() && at.In(removeButton(w.row(b.Bounds(), i, u), u))
 }
 
 func (w *recordingList) Tick(c *guigui.Context, b *guigui.WidgetBounds) error {
@@ -172,6 +188,9 @@ func (w *recordingList) keys() {
 }
 
 func (v *app) remove(i int) {
+	if v.recordings[i].busy() {
+		return
+	}
 	v.recordings = slices.Delete(v.recordings, i, i+1)
 	if v.selected > i || v.selected == len(v.recordings) {
 		v.selected = max(0, v.selected-1)
@@ -207,13 +226,34 @@ func (w *recordingList) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *e
 			about = theme.ink
 		}
 		c.put(c.fit(rec.about(), 0.95, false, room), x, r.Min.Y+3*u/2, 0.95, about, false, text.AlignStart)
-		if chosen || over {
-			ink := theme.subtle
-			if over && w.bin {
-				ink = theme.end.text
-			}
-			bin := removeButton(r, u)
-			c.glyph("remove", bin.Min.Add(bin.Size().Div(2)), 4*u/5, ink)
-		}
+		w.drawState(c, r, rec, chosen || over, over && w.bin)
 	}
+}
+
+// drawState shows how far a recording is, or its Remove button.
+func (w *recordingList) drawState(c canvas, r image.Rectangle, rec *recording, near, bin bool) {
+	u, o, at := c.u, rec.outcome(w.app.mode), removeButton(r, c.u)
+	var glyph string
+	ink := theme.subtle
+	switch {
+	case o.busy():
+		track := image.Rect(r.Min.X+3*u/4, r.Max.Y-u/4, r.Max.X-u/2, r.Max.Y-u/8)
+		c.progress(track, 0, o.done)
+		if o.stage == working && o.done > 0 {
+			c.code().put(percent(o.done), r.Max.X-u/2, (r.Min.Y+r.Max.Y)/2, 0.95, theme.ink, false, text.AlignEnd)
+		}
+		return
+	case near && !rec.busy():
+		glyph = "remove"
+		if bin {
+			ink = theme.end.text
+		}
+	case o.err != "":
+		glyph, ink = "cancel", theme.end.text
+	case o.stage == finished:
+		glyph, ink = "check", theme.accent.text
+	default:
+		return
+	}
+	c.glyph(glyph, at.Min.Add(at.Size().Div(2)), 4*u/5, ink)
 }

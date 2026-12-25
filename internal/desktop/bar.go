@@ -23,9 +23,10 @@ var (
 		Description: "The name of the workspace that makes recordings sound better, and its button. A verb, as in \"polish the sound\". Not the Polish language.",
 		Other:       "Polish",
 	}
-	addText  = i18n.Message{ID: "add-recordings", Other: "Add recordings"}
-	helpText = i18n.Message{ID: "help", Other: "Help"}
-	quitText = i18n.Message{ID: "quit", Other: "Quit"}
+	addText    = i18n.Message{ID: "add-recordings", Other: "Add recordings"}
+	helpText   = i18n.Message{ID: "help", Other: "Help"}
+	cancelText = i18n.Message{ID: "cancel", Description: "A button. It stops the work that runs.", Other: "Cancel"}
+	quitText   = i18n.Message{ID: "quit", Other: "Quit"}
 )
 
 // The top bar has the workspaces at the left, and the language, Help and Quit
@@ -43,7 +44,7 @@ func (v *app) buildBar(a *guigui.ChildAdder) {
 			chosen := v.mode == mode
 			ink := theme.subtle
 			if chosen {
-				c.box(r, theme.raised, theme.line, 1)
+				c.box(r, theme.raised, theme.line)
 			}
 			if chosen || over {
 				ink = theme.ink
@@ -59,6 +60,7 @@ func (v *app) buildBar(a *guigui.ChildAdder) {
 		}
 		v.ring.add(a, tab)
 	}
+	v.buildStart(a)
 	v.language.build(v, a)
 	v.helps.glyph = "help"
 	v.addTipped(a, &v.helps, withKeys(locale.Say(helpText), "F1"), v.toggleHelp)
@@ -68,9 +70,38 @@ func (v *app) buildBar(a *guigui.ChildAdder) {
 		if over {
 			surface = blend(surface, theme.end.fill, 0.25)
 		}
-		c.box(r, surface, blend(theme.line, theme.end.fill, 0.4), 1)
+		c.box(r, surface, blend(theme.line, theme.end.fill, 0.4))
 		c.glyph("quit", r.Min.Add(r.Size().Div(2)), 4*c.u/5, theme.end.text)
 	}
+}
+
+// buildStart adds the main action. While a run works, it stops that run.
+func (v *app) buildStart(a *guigui.ChildAdder) {
+	b := &v.start
+	b.act = nil
+	switch {
+	case v.run != nil:
+		b.look, b.glyph, b.text = plain, "cancel", locale.Say(cancelText)
+		if v.run.stopping {
+			b.text = locale.Say(i18n.Message{ID: "cancelling", Description: "Vocals stops the work, which takes a moment.", Other: "Cancelling"})
+		} else {
+			b.act = v.cancelRun
+		}
+	case v.mode == analysing && len(v.recordings) != 0:
+		b.look, b.glyph, b.text = primary, "waveform", locale.Say(analyseText)
+		if rest := v.unanalysed(); len(rest) != 0 {
+			b.text = locale.Say(i18n.Message{
+				ID:          "analyse-recordings",
+				Description: "A button. It measures the recordings that have no measurements.",
+				One:         "Analyse {{.Count}} recording",
+				Other:       "Analyse {{.Count}} recordings",
+			}, locale.With{"Count": len(rest)})
+			b.act = func() { v.analyse(rest) }
+		}
+	default:
+		return
+	}
+	v.ring.add(a, b)
 }
 
 // roomy reports that the bar has space for the application icon.
@@ -88,12 +119,17 @@ func (v *app) layoutBar(c *guigui.Context, l *guigui.ChildLayouter, bar image.Re
 		v.ring.place(l, &v.tabs[i], image.Rect(x, r.Min.Y, x+width, r.Max.Y))
 		x += width + u/4
 	}
+	left := x
 	x = r.Max.X
 	for _, t := range []*tipped{&v.quits, &v.helps, &v.language.button} {
 		at := image.Rect(x-r.Dy(), r.Min.Y, x, r.Max.Y)
 		v.placeTipped(l, t, at)
 		x -= r.Dy() + 3*u/8
 	}
+	// In the centre of the bar, unless a long language needs the space.
+	half := wide(c, 6*u, &v.start) / 2
+	middle := max(left+u/4+half, min(x-half, (bar.Min.X+bar.Max.X)/2))
+	v.ring.place(l, &v.start, image.Rect(middle-half, r.Min.Y, middle+half, r.Max.Y))
 	v.language.place(l, v.ring.at(&v.language.button.control))
 }
 

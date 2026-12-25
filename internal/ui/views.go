@@ -12,6 +12,7 @@ import (
 	"charm.land/bubbles/v2/progress"
 	"charm.land/lipgloss/v2"
 	"github.com/linuxmatters/jive-vocals/internal/cli"
+	"github.com/linuxmatters/jive-vocals/internal/pool"
 	"github.com/linuxmatters/jive-vocals/internal/processor"
 )
 
@@ -201,7 +202,7 @@ func renderTimeline(file FileProgress) string {
 	// Mini dot timeline filled to progress. Filled dots muted, empty dots use the
 	// meter empty-track colour, so the timeline reads as secondary to the main
 	// gradient bar above.
-	filled := filledCells(file.Progress, timelineWidth, 0)
+	filled := pool.FilledCells(file.Progress, timelineWidth, 0)
 	filledStyle := lipgloss.NewStyle().Foreground(cli.ColorMuted)
 	emptyStyle := lipgloss.NewStyle().Foreground(cli.ColorFill)
 	timeline := filledStyle.Render(strings.Repeat("▰", filled)) +
@@ -490,7 +491,7 @@ func peakMarkerColor(elapsed time.Duration) color.Color {
 // gainBarWidth is the cell count of the horizontal gain bar, matching the
 // separation bar's grammar (▰ filled / ▱ empty) but wider so the gradient reads
 // across width.
-const gainBarWidth = 5
+const gainBarWidth = pool.GainCells
 
 // GainBar renders the input true peak as a short horizontal bar that fills and
 // colours with the peak, mirroring separationBar's grammar. It is pure
@@ -500,22 +501,14 @@ const gainBarWidth = 5
 //   - Fine   (-12 <= TP <= -1) -> ~3 filled, green centre (the -6 target ≈0.5)
 //   - Hot    (TP > -1)         -> ~5 filled, red end
 //
-// Fill fraction is gainGlyphPosition(inputTP); filled cells = round(position *
-// width). Colour is a fixed five-stop ramp, one colour per cell
-// (bright-cyan→blue→green→amber→red), so the fill edge sits at the zone colour.
+// pool.GainLevel gives the filled cells. Colour is a fixed five-stop ramp, one
+// colour per cell (bright-cyan→blue→green→amber→red), so the fill edge sits at the zone colour.
 // Empty cells render dim. Styling goes through lipgloss so it auto-strips on a
 // non-TTY pipe, leaving the bare ▰▱ runes (which still convey fill in mono).
 // Exported so the analysis-only console path (cmd/jive-vocals) reuses one source
 // of truth.
 func GainBar(inputTP float64) string {
-	position := gainGlyphPosition(inputTP)
-	// Floor at one cell so the cold/blue end always shows a pip, an empty bar
-	// would lose the under-recorded signal. A clipping input (>= 0 dBTP) maxes
-	// the bar so the worst case reads as a full, red-tipped run.
-	filled := filledCells(position, gainBarWidth, 1)
-	if inputTP >= 0 {
-		filled = gainBarWidth
-	}
+	filled := pool.GainLevel(inputTP)
 
 	// Five fixed stops, one per cell (width == stop count, so Blend1D samples land
 	// exactly on the stops with no muddy interpolation): the fill tip reads its
@@ -523,15 +516,6 @@ func GainBar(inputTP float64) string {
 	// (clipping).
 	ramp := lipgloss.Blend1D(gainBarWidth, cli.ColorCyanBright, cli.ColorBlue, cli.ColorGreen, cli.ColorOrange, cli.ColorRed)
 	return renderFilledBar(gainBarWidth, filled, ramp)
-}
-
-// filledCells converts a fill fraction into a filled-cell count for a
-// width-cell bar: frac is clamped to [0,1], rounded to the nearest cell, and the
-// count clamped to [minFilled, width]. minFilled lets a bar pin a minimum
-// visible fill (GainBar's one-pip floor); the plain bars pass 0.
-func filledCells(frac float64, width, minFilled int) int {
-	frac = max(0, min(frac, 1))
-	return max(minFilled, min(int(math.Round(frac*float64(width))), width))
 }
 
 // renderFilledBar draws a width-cell coloured bar: the first filled cells use the
@@ -549,39 +533,6 @@ func renderFilledBar(width, filled int, ramp []color.Color) string {
 		b.WriteString(lipgloss.NewStyle().Foreground(c).Render(ch))
 	}
 	return b.String()
-}
-
-// gainGlyphPosition maps an input true peak (dBTP) to a position in [0,1] using
-// the GainAdvice zone boundaries, so the bar's fill and colour band coincide with
-// the advice category. Each band clamps at its edges.
-func gainGlyphPosition(inputTP float64) float64 {
-	const (
-		quietTP  = -12.0
-		hotTP    = -1.0
-		quietLo  = -24.0
-		hotHi    = 1.0
-		quietPos = 0.33
-		finePos  = 0.67
-	)
-	switch {
-	case inputTP < quietTP:
-		return lerpClamp(inputTP, quietLo, quietTP, 0.0, quietPos)
-	case inputTP <= hotTP:
-		return lerpClamp(inputTP, quietTP, hotTP, quietPos, finePos)
-	default:
-		return lerpClamp(inputTP, hotTP, hotHi, finePos, 1.0)
-	}
-}
-
-// lerpClamp maps v from the input range [inLo,inHi] onto [outLo,outHi], clamping
-// the result to the output range at the edges.
-func lerpClamp(v, inLo, inHi, outLo, outHi float64) float64 {
-	if inHi == inLo {
-		return outLo
-	}
-	t := (v - inLo) / (inHi - inLo)
-	t = max(0, min(1, t))
-	return outLo + t*(outHi-outLo)
 }
 
 // rgb8 resolves a color.Color to 8-bit sRGB channels.

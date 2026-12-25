@@ -4,6 +4,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -93,7 +94,7 @@ func (c canvas) button(r image.Rectangle, look look, glyph, value string, enable
 		}
 	}
 	if look != quiet {
-		c.box(r, surface, edge, 1)
+		c.box(r, surface, edge)
 	}
 	middle := r.Min.Add(r.Size().Div(2))
 	if value == "" {
@@ -198,14 +199,18 @@ func wide(c *guigui.Context, least int, w *control) int {
 }
 
 // box draws a rounded surface with its edge outside r.
-func (c canvas) box(r image.Rectangle, surface, edge color.RGBA, width int) {
+func (c canvas) box(r image.Rectangle, surface, edge color.RGBA) {
 	radius := 2 * c.u / 5
-	basicwidgetdraw.DrawRoundedRect(c.ctx, c.dst, r.Inset(-width), edge, radius+width)
+	basicwidgetdraw.DrawRoundedRect(c.ctx, c.dst, r.Inset(-1), edge, radius+1)
 	basicwidgetdraw.DrawRoundedRect(c.ctx, c.dst, r, surface, radius)
 }
 
 func (c canvas) fill(r image.Rectangle, clr color.RGBA) {
 	vector.FillRect(c.dst, float32(r.Min.X), float32(r.Min.Y), float32(r.Dx()), float32(r.Dy()), clr, false)
+}
+
+func (c canvas) frame(r image.Rectangle, clr color.RGBA) {
+	vector.StrokeRect(c.dst, float32(r.Min.X)+0.5, float32(r.Min.Y)+0.5, float32(r.Dx())-1, float32(r.Dy())-1, 1, clr, false)
 }
 
 func (c canvas) dashes(r image.Rectangle, clr color.RGBA) {
@@ -312,7 +317,8 @@ type stop struct {
 // appears with the first Tab, so a person who uses the pointer never sees it.
 type focusRing struct {
 	stops []stop
-	index int
+	index int           // The place of the last focus, for the next Tab.
+	on    guigui.Widget // A control can leave the screen. Its neighbour must not get its keys.
 	shown bool
 }
 
@@ -355,10 +361,11 @@ func (f *focusRing) at(w guigui.Widget) image.Rectangle {
 }
 
 func (f *focusRing) current() (stop, bool) {
-	if !f.shown || len(f.stops) == 0 {
+	i := slices.IndexFunc(f.stops, func(s stop) bool { return s.widget == f.on })
+	if !f.shown || i < 0 {
 		return stop{}, false
 	}
-	return f.stops[min(f.index, len(f.stops)-1)], true
+	return f.stops[i], true
 }
 
 // keys handles Tab, Enter and Space. The screen calls it in Tick, while nothing
@@ -373,14 +380,14 @@ func (f *focusRing) keys(c *guigui.Context) {
 			step = -1
 		}
 		for i, s := range f.stops {
-			if c.IsFocusedOrHasFocusedDescendant(s.widget) {
-				f.index, f.shown = i, true // Start from the list that the person clicked.
+			if s.widget == f.on || c.IsFocusedOrHasFocusedDescendant(s.widget) {
+				f.index, f.shown = i, true // Also from the list that the person clicked.
 			}
 		}
 		if f.shown {
 			f.index = (min(f.index, len(f.stops)-1) + step + len(f.stops)) % len(f.stops)
 		}
-		f.shown = true
+		f.on, f.shown = f.stops[f.index].widget, true
 	}
 	s, ok := f.current()
 	if !ok {
