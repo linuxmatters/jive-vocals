@@ -1,4 +1,4 @@
-package main
+package pool
 
 import (
 	"context"
@@ -17,7 +17,7 @@ import (
 
 // analysisIndexFromPath parses the trailing integer of a synthetic "fileN" path
 // so the seam fake and the stub openMetadata can recover a worker's index from
-// the only argument they receive (the input path). runAnalysisPool passes the
+// the only argument they receive (the input path). RunAnalysis passes the
 // path, not the index, so the index is encoded in the filename instead.
 func analysisIndexFromPath(t *testing.T, path string) int {
 	t.Helper()
@@ -57,13 +57,13 @@ func stubOpenMetadata(t *testing.T) func(string) (*audio.Metadata, error) {
 	}
 }
 
-// poolDepsWithAnalyse builds an analysisPoolDeps that injects fn as the analyse
+// poolDepsWithAnalyse builds an AnalysisDeps that injects fn as the analyse
 // seam alongside the index-encoding stub openMetadata, so a test substitutes a
 // fake to observe concurrency without running real FFmpeg or mutating package
 // state.
-func poolDepsWithAnalyse(t *testing.T, fn func(context.Context, string, *processor.BaseFilterConfig, processor.ProgressCallback) (*processor.AnalysisResult, error)) analysisPoolDeps {
+func poolDepsWithAnalyse(t *testing.T, fn func(context.Context, string, *processor.BaseFilterConfig, processor.ProgressCallback) (*processor.AnalysisResult, error)) AnalysisDeps {
 	t.Helper()
-	return analysisPoolDeps{analyse: fn, openMetadata: stubOpenMetadata(t)}
+	return AnalysisDeps{Analyse: fn, OpenMetadata: stubOpenMetadata(t)}
 }
 
 // inflightAnalysisFake observes pool concurrency without real FFmpeg. It tracks
@@ -104,21 +104,21 @@ func TestRunAnalysisPool_InFlightBoundedToJobs(t *testing.T) {
 	fake := &inflightAnalysisFake{t: t}
 
 	files := makeAnalysisFiles(t, n)
-	slots := make([]analysisSlot, len(files))
+	slots := make([]AnalysisSlot, len(files))
 	base := processor.DefaultFilterConfig()
 
-	env := poolEnv{ctx: context.Background(), p: nil, files: files, base: base, sharedLog: func(string, ...any) {}, jobs: jobs}
-	runAnalysisPool(env, slots, poolDepsWithAnalyse(t, fake.fn))
+	env := Env{Ctx: context.Background(), Files: files, Base: base, Log: func(string, ...any) {}, Jobs: jobs}
+	RunAnalysis(env, slots, poolDepsWithAnalyse(t, fake.fn))
 
 	maxSeen := fake.maxSeen.Load()
 	if maxSeen < 2 || maxSeen > jobs {
 		t.Fatalf("max in-flight with jobs=%d = %d, want in (1,%d]", jobs, maxSeen, jobs)
 	}
 	for i := range files {
-		if slots[i].err != nil {
-			t.Fatalf("errs[%d] = %v, want nil", i, slots[i].err)
+		if slots[i].Err != nil {
+			t.Fatalf("errs[%d] = %v, want nil", i, slots[i].Err)
 		}
-		if slots[i].result == nil {
+		if slots[i].Result == nil {
 			t.Fatalf("results[%d] = nil, want populated", i)
 		}
 	}
@@ -133,17 +133,17 @@ func TestRunAnalysisPool_SerialParityJobs1(t *testing.T) {
 	fake := &inflightAnalysisFake{t: t}
 
 	files := makeAnalysisFiles(t, n)
-	slots := make([]analysisSlot, len(files))
+	slots := make([]AnalysisSlot, len(files))
 	base := processor.DefaultFilterConfig()
 
-	env := poolEnv{ctx: context.Background(), p: nil, files: files, base: base, sharedLog: func(string, ...any) {}, jobs: 1}
-	runAnalysisPool(env, slots, poolDepsWithAnalyse(t, fake.fn))
+	env := Env{Ctx: context.Background(), Files: files, Base: base, Log: func(string, ...any) {}, Jobs: 1}
+	RunAnalysis(env, slots, poolDepsWithAnalyse(t, fake.fn))
 
 	if got := fake.maxSeen.Load(); got != 1 {
 		t.Fatalf("max in-flight with jobs=1 = %d, want 1", got)
 	}
 	for i := range files {
-		if slots[i].result == nil {
+		if slots[i].Result == nil {
 			t.Fatalf("results[%d] = nil, want populated", i)
 		}
 	}
@@ -152,8 +152,8 @@ func TestRunAnalysisPool_SerialParityJobs1(t *testing.T) {
 // TestRunAnalysisPool_JobsAboveFileCountNoCap asserts a jobs value far above both
 // the file count and NumCPU does NOT cap in-flight workers below the file count:
 // jobs == 64 over 3 files must reach high-water == 3 (all three run at once). The
-// worker count of 3 leaves every file free to start, and runAnalysisPool applies
-// no NumCPU cap of its own (that is resolveJobs's job, tested in main_test.go).
+// worker count of 3 leaves every file free to start, and RunAnalysis applies
+// no NumCPU cap of its own (that is ResolveJobs's job, tested in pool_test.go).
 //
 // A sync.WaitGroup barrier sized to the file count makes the assertion
 // deterministic, not timing-dependent: each worker arrives, decrements the
@@ -190,20 +190,20 @@ func TestRunAnalysisPool_JobsAboveFileCountNoCap(t *testing.T) {
 	}
 
 	files := makeAnalysisFiles(t, n)
-	slots := make([]analysisSlot, len(files))
+	slots := make([]AnalysisSlot, len(files))
 	base := processor.DefaultFilterConfig()
 
-	env := poolEnv{ctx: context.Background(), p: nil, files: files, base: base, sharedLog: func(string, ...any) {}, jobs: jobs}
-	runAnalysisPool(env, slots, poolDepsWithAnalyse(t, analyse))
+	env := Env{Ctx: context.Background(), Files: files, Base: base, Log: func(string, ...any) {}, Jobs: jobs}
+	RunAnalysis(env, slots, poolDepsWithAnalyse(t, analyse))
 
 	if got := fake.maxSeen.Load(); got != n {
 		t.Fatalf("max in-flight with jobs=%d over %d files = %d, want %d (no cap below file count)", jobs, n, got, n)
 	}
 	for i := range files {
-		if slots[i].err != nil {
-			t.Fatalf("errs[%d] = %v, want nil", i, slots[i].err)
+		if slots[i].Err != nil {
+			t.Fatalf("errs[%d] = %v, want nil", i, slots[i].Err)
 		}
-		if slots[i].result == nil {
+		if slots[i].Result == nil {
 			t.Fatalf("results[%d] = nil, want populated", i)
 		}
 	}
@@ -232,13 +232,13 @@ func TestRunAnalysisPool_OrderedSlots(t *testing.T) {
 	}
 
 	files := makeAnalysisFiles(t, n)
-	slots := make([]analysisSlot, len(files))
+	slots := make([]AnalysisSlot, len(files))
 	base := processor.DefaultFilterConfig()
 
 	// jobs >= n so all workers run concurrently and the index-derived delays
 	// alone decide completion order.
-	env := poolEnv{ctx: context.Background(), p: nil, files: files, base: base, sharedLog: func(string, ...any) {}, jobs: n}
-	runAnalysisPool(env, slots, poolDepsWithAnalyse(t, analyse))
+	env := Env{Ctx: context.Background(), Files: files, Base: base, Log: func(string, ...any) {}, Jobs: n}
+	RunAnalysis(env, slots, poolDepsWithAnalyse(t, analyse))
 
 	close(completion)
 	for idx := range completion {
@@ -259,19 +259,19 @@ func TestRunAnalysisPool_OrderedSlots(t *testing.T) {
 
 	// Despite reversed completion, each slot carries its own submission index.
 	for i := range files {
-		if slots[i].err != nil {
-			t.Fatalf("errs[%d] = %v, want nil", i, slots[i].err)
+		if slots[i].Err != nil {
+			t.Fatalf("errs[%d] = %v, want nil", i, slots[i].Err)
 		}
-		if slots[i].result == nil {
+		if slots[i].Result == nil {
 			t.Fatalf("results[%d] = nil, want populated", i)
 		}
-		if got := int(slots[i].result.AdaptationDuration); got != i {
+		if got := int(slots[i].Result.AdaptationDuration); got != i {
 			t.Fatalf("results[%d] carries index %d, want %d (slot mismatch)", i, got, i)
 		}
-		if slots[i].meta == nil {
+		if slots[i].Meta == nil {
 			t.Fatalf("metas[%d] = nil, want populated", i)
 		}
-		if got := slots[i].meta.SampleRate - 48000; got != i {
+		if got := slots[i].Meta.SampleRate - 48000; got != i {
 			t.Fatalf("metas[%d] carries index %d, want %d (slot mismatch)", i, got, i)
 		}
 	}
@@ -279,7 +279,7 @@ func TestRunAnalysisPool_OrderedSlots(t *testing.T) {
 
 // TestRunAnalysisPool_FailureIsolation drives the pool where one index errors and
 // the rest succeed. It asserts errs[failIdx] is set, sibling results are non-nil
-// with nil errs, and (with p == nil) runAnalysisPool returns only after ALL
+// with nil errs, and (with p == nil) RunAnalysis returns only after ALL
 // workers finish (no early abort).
 func TestRunAnalysisPool_FailureIsolation(t *testing.T) {
 	const n = 6
@@ -296,15 +296,15 @@ func TestRunAnalysisPool_FailureIsolation(t *testing.T) {
 	}
 
 	files := makeAnalysisFiles(t, n)
-	slots := make([]analysisSlot, len(files))
+	slots := make([]AnalysisSlot, len(files))
 	base := processor.DefaultFilterConfig()
 
-	env := poolEnv{ctx: context.Background(), p: nil, files: files, base: base, sharedLog: func(string, ...any) {}, jobs: 3}
-	runAnalysisPool(env, slots, poolDepsWithAnalyse(t, analyse))
+	env := Env{Ctx: context.Background(), Files: files, Base: base, Log: func(string, ...any) {}, Jobs: 3}
+	RunAnalysis(env, slots, poolDepsWithAnalyse(t, analyse))
 
 	// The failing slot carries its error.
-	if !errors.Is(slots[failIdx].err, sentinel) {
-		t.Fatalf("errs[%d] = %v, want sentinel", failIdx, slots[failIdx].err)
+	if !errors.Is(slots[failIdx].Err, sentinel) {
+		t.Fatalf("errs[%d] = %v, want sentinel", failIdx, slots[failIdx].Err)
 	}
 
 	// Every sibling ran to completion (no early abort): non-nil result, nil err.
@@ -312,13 +312,13 @@ func TestRunAnalysisPool_FailureIsolation(t *testing.T) {
 		if j == failIdx {
 			continue
 		}
-		if slots[j].err != nil {
-			t.Fatalf("sibling errs[%d] = %v, want nil", j, slots[j].err)
+		if slots[j].Err != nil {
+			t.Fatalf("sibling errs[%d] = %v, want nil", j, slots[j].Err)
 		}
-		if slots[j].result == nil {
+		if slots[j].Result == nil {
 			t.Fatalf("sibling results[%d] = nil, want populated (proof it ran)", j)
 		}
-		if got := int(slots[j].result.AdaptationDuration); got != j {
+		if got := int(slots[j].Result.AdaptationDuration); got != j {
 			t.Fatalf("sibling results[%d] carries index %d, want %d", j, got, j)
 		}
 	}

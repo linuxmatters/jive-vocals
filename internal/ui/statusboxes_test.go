@@ -4,15 +4,17 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/linuxmatters/jive-vocals/internal/pool"
+
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/linuxmatters/jive-vocals/internal/processor"
 )
 
-// litSummary is an in-memory AdaptedSummary with the chain + analysis rows known
+// litSummary is an in-memory pool.AdaptedSummary with the chain + analysis rows known
 // but the limiter still pending. Mirrors the spec mockup values.
-func litSummary() AdaptedSummary {
-	return AdaptedSummary{
+func litSummary() pool.AdaptedSummary {
+	return pool.AdaptedSummary{
 		ChainReady:    true,
 		DownmixMono:   true,
 		SampleRate:    44100,
@@ -43,7 +45,7 @@ func litSummary() AdaptedSummary {
 // Chain row shows the pending glyph ○ and the ⋯ placeholder, not a value. The
 // ⋯ placeholder distinguishes a pending row (○ … ⋯) from an off row (○ … OFF).
 func TestChainBoxPendingRows(t *testing.T) {
-	plain := ansi.Strip(renderChainBox(AdaptedSummary{}, 0))
+	plain := ansi.Strip(renderChainBox(pool.AdaptedSummary{}, 0))
 
 	if !strings.Contains(plain, "Filter Chain") {
 		t.Fatalf("chain box missing title:\n%s", plain)
@@ -382,9 +384,9 @@ func TestStatusBoxLineup(t *testing.T) {
 
 	for _, tc := range []struct {
 		name    string
-		summary AdaptedSummary
+		summary pool.AdaptedSummary
 	}{
-		{"pending", AdaptedSummary{}},
+		{"pending", pool.AdaptedSummary{}},
 		{"lit", litSummary()},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -458,7 +460,7 @@ func TestStatusBoxGutterSymmetric(t *testing.T) {
 // uncachedJoin renders the joined panel via a one-shot FileProgress whose cache
 // starts empty, so it is the freshly-rendered (uncached) reference for a given
 // summary, Pass box and terminal width.
-func uncachedJoin(passBox string, s AdaptedSummary, termWidth int) string {
+func uncachedJoin(passBox string, s pool.AdaptedSummary, termWidth int) string {
 	return joinStatusBoxes(passBox, &FileProgress{Summary: s}, termWidth)
 }
 
@@ -469,13 +471,13 @@ func TestStatusBoxCacheByteIdentical(t *testing.T) {
 	leftBox := "╭──────────╮\n│ passbox  │\n╰──────────╯"
 	height := lipgloss.Height(leftBox)
 
-	pending := AdaptedSummary{}
+	pending := pool.AdaptedSummary{}
 	duringPass2 := litSummary()
 	completed := litSummary().WithLimiterProgress(&processor.LimiterProgress{Enabled: true, Ceiling: -2.8})
 
 	for _, tc := range []struct {
 		name    string
-		summary AdaptedSummary
+		summary pool.AdaptedSummary
 	}{
 		{"pre-pass-2", pending},
 		{"during-pass-2", duringPass2},
@@ -561,28 +563,28 @@ func TestJoinStatusBoxesDoesNotMutateCache(t *testing.T) {
 	}
 }
 
-// TestModelInvalidatesCacheOnAdaptedSummaryMsg confirms the AdaptedSummaryMsg case
+// TestModelInvalidatesCacheOnAdaptedSummaryMsg confirms the pool.AdaptedSummaryMsg case
 // in Update clears the cache valid flag so the next render rebuilds the panels.
 func TestModelInvalidatesCacheOnAdaptedSummaryMsg(t *testing.T) {
 	m := NewModel([]string{"in.flac"})
 	// Pre-warm the cache so we can observe it being invalidated.
 	m.Files[0].statusBoxCache = statusBoxCache{valid: true, chain: "stale", analysis: "stale"}
 
-	updated, _ := m.Update(AdaptedSummaryMsg{FileIndex: 0, Summary: litSummary()})
+	updated, _ := m.Update(pool.AdaptedSummaryMsg{FileIndex: 0, Summary: litSummary()})
 	m2 := updated.(Model)
 
 	if m2.Files[0].statusBoxCache.valid {
-		t.Errorf("AdaptedSummaryMsg should invalidate the status-box cache")
+		t.Errorf("pool.AdaptedSummaryMsg should invalidate the status-box cache")
 	}
 	if m2.Files[0].Summary != litSummary() {
-		t.Errorf("AdaptedSummaryMsg should store the new summary")
+		t.Errorf("pool.AdaptedSummaryMsg should store the new summary")
 	}
 }
 
 // TestProgressiveLightingBorder confirms the box border tracks readiness: sky-blue
 // while pending (in step with the active Pass box), indigo once the chain is known.
 func TestProgressiveLightingBorder(t *testing.T) {
-	pending := renderChainBox(AdaptedSummary{}, 0)
+	pending := renderChainBox(pool.AdaptedSummary{}, 0)
 	lit := renderChainBox(litSummary(), 0)
 
 	// Indigo #6366F1 -> 99,102,241 appears only once lit.

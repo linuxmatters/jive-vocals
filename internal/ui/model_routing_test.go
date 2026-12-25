@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/linuxmatters/jive-vocals/internal/pool"
+
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
@@ -14,9 +16,9 @@ import (
 func TestProgressMsgIndexRouting(t *testing.T) {
 	m := NewModel([]string{"a.wav", "b.wav"})
 
-	updated, _ := m.Update(ProgressMsg{FileIndex: 0, Pass: processor.PassAnalysis, Progress: 0.25})
+	updated, _ := m.Update(pool.ProgressMsg{FileIndex: 0, Pass: processor.PassAnalysis, Progress: 0.25})
 	m = updated.(Model)
-	updated, _ = m.Update(ProgressMsg{FileIndex: 1, Pass: processor.PassProcessing, Progress: 0.75})
+	updated, _ = m.Update(pool.ProgressMsg{FileIndex: 1, Pass: processor.PassProcessing, Progress: 0.75})
 	m = updated.(Model)
 
 	if m.Files[0].Progress != 0.25 {
@@ -44,11 +46,11 @@ func TestFileCompleteMsgIndexRouting(t *testing.T) {
 	m := NewModel([]string{"a.wav", "b.wav"})
 
 	// Put index 0 mid-process.
-	updated, _ := m.Update(ProgressMsg{FileIndex: 0, Pass: processor.PassProcessing, Progress: 0.5})
+	updated, _ := m.Update(pool.ProgressMsg{FileIndex: 0, Pass: processor.PassProcessing, Progress: 0.5})
 	m = updated.(Model)
 	before := m.Files[0]
 
-	updated, _ = m.Update(FileCompleteMsg{FileIndex: 1, CompletionResult: CompletionResult{InputLUFS: -23, OutputLUFS: -16, OutputPath: "b-out.wav"}})
+	updated, _ = m.Update(pool.FileCompleteMsg{FileIndex: 1, CompletionResult: pool.CompletionResult{InputLUFS: -23, OutputLUFS: -16, OutputPath: "b-out.wav"}})
 	m = updated.(Model)
 
 	if m.Files[1].Status != StatusComplete {
@@ -69,9 +71,9 @@ func TestUpdateOutOfRangeSafety(t *testing.T) {
 
 	indices := []int{-1, len(m.Files)}
 	for _, idx := range indices {
-		updated, _ := m.Update(ProgressMsg{FileIndex: idx, Pass: processor.PassProcessing, Progress: 0.9})
+		updated, _ := m.Update(pool.ProgressMsg{FileIndex: idx, Pass: processor.PassProcessing, Progress: 0.9})
 		m = updated.(Model)
-		updated, _ = m.Update(FileCompleteMsg{FileIndex: idx, CompletionResult: CompletionResult{OutputPath: "x"}})
+		updated, _ = m.Update(pool.FileCompleteMsg{FileIndex: idx, CompletionResult: pool.CompletionResult{OutputPath: "x"}})
 		m = updated.(Model)
 	}
 
@@ -94,7 +96,7 @@ func TestWindowSizeMsgPreservesRoutedFiles(t *testing.T) {
 	m := NewModel([]string{"a.wav", "b.wav"})
 
 	// Route progress before any resize: the seeded default width makes ViewAs safe.
-	updated, _ := m.Update(ProgressMsg{FileIndex: 0, Pass: processor.PassProcessing, Progress: 0.5})
+	updated, _ := m.Update(pool.ProgressMsg{FileIndex: 0, Pass: processor.PassProcessing, Progress: 0.5})
 	m = updated.(Model)
 	want := append([]FileProgress(nil), m.Files...)
 	_ = m.progress.ViewAs(m.Files[0].Progress)
@@ -205,7 +207,7 @@ func TestViewportReceivesContentFromUpdate(t *testing.T) {
 	m := scrollableModel(t)
 
 	// A routed message goes through the content-refresh path in Update.
-	updated, _ := m.Update(FileStartMsg{FileIndex: 0})
+	updated, _ := m.Update(pool.FileStartMsg{FileIndex: 0})
 	m = updated.(Model)
 
 	// TotalLineCount reflects the loaded content; a scrollable viewport has more
@@ -258,11 +260,11 @@ func TestRenderOverallProgressFooter(t *testing.T) {
 	m := NewModel([]string{"a.wav", "b.wav", "c.wav"})
 
 	// One complete, one failed, one in progress.
-	updated, _ := m.Update(FileCompleteMsg{FileIndex: 0, CompletionResult: CompletionResult{OutputPath: "a-out.wav"}})
+	updated, _ := m.Update(pool.FileCompleteMsg{FileIndex: 0, CompletionResult: pool.CompletionResult{OutputPath: "a-out.wav"}})
 	m = updated.(Model)
-	updated, _ = m.Update(FileCompleteMsg{FileIndex: 1, CompletionResult: CompletionResult{Error: errors.New("boom")}})
+	updated, _ = m.Update(pool.FileCompleteMsg{FileIndex: 1, CompletionResult: pool.CompletionResult{Error: errors.New("boom")}})
 	m = updated.(Model)
-	updated, _ = m.Update(ProgressMsg{FileIndex: 2, Pass: processor.PassProcessing, Progress: 0.4})
+	updated, _ = m.Update(pool.ProgressMsg{FileIndex: 2, Pass: processor.PassProcessing, Progress: 0.4})
 	m = updated.(Model)
 
 	footer := renderOverallProgress(m)
@@ -297,7 +299,7 @@ func TestMeterTickStepsSpringWithoutMutatingRoutedFields(t *testing.T) {
 	m := NewModel([]string{"a.wav"})
 
 	// Make the file active and give the meter a target above its start floor.
-	updated, _ := m.Update(ProgressMsg{FileIndex: 0, Pass: processor.PassProcessing, Progress: 0.5, Level: -12, HasLevel: true})
+	updated, _ := m.Update(pool.ProgressMsg{FileIndex: 0, Pass: processor.PassProcessing, Progress: 0.5, Level: -12, HasLevel: true})
 	m = updated.(Model)
 
 	wantProgress := m.Files[0].Progress
@@ -331,13 +333,13 @@ func TestMeterTickStopsAfterAllComplete(t *testing.T) {
 	m := NewModel([]string{"a.wav"})
 
 	// Activate the file so a tick would normally re-schedule.
-	updated, _ := m.Update(ProgressMsg{FileIndex: 0, Pass: processor.PassProcessing, Progress: 0.5, Level: -12, HasLevel: true})
+	updated, _ := m.Update(pool.ProgressMsg{FileIndex: 0, Pass: processor.PassProcessing, Progress: 0.5, Level: -12, HasLevel: true})
 	m = updated.(Model)
 
-	updated, _ = m.Update(AllCompleteMsg{})
+	updated, _ = m.Update(pool.AllCompleteMsg{})
 	m = updated.(Model)
 	if !m.Done {
-		t.Fatal("AllCompleteMsg did not set m.Done")
+		t.Fatal("pool.AllCompleteMsg did not set m.Done")
 	}
 	posBefore := m.meters[0].pos
 

@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/linuxmatters/jive-vocals/internal/pool"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/linuxmatters/jive-vocals/internal/processor"
@@ -33,7 +35,7 @@ func completedAnalysisView(t *testing.T, res *processor.AnalysisResult) string {
 	m := NewAnalysisModel([]string{"a.wav"})
 	updated, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
 	m = updated.(AnalysisModel)
-	updated, _ = m.Update(AnalysisCompleteMsg{FileIndex: 0, Result: res})
+	updated, _ = m.Update(pool.AnalysisCompleteMsg{FileIndex: 0, Result: res})
 	m = updated.(AnalysisModel)
 	return ansi.Strip(m.View().Content)
 }
@@ -160,7 +162,7 @@ func TestAnalysisProgressMsgIndexRouting(t *testing.T) {
 	m := NewAnalysisModel([]string{"a.wav", "b.wav"})
 	before := m.Files[0]
 
-	updated, _ := m.Update(AnalysisProgressMsg{FileIndex: 1, Progress: 0.75, Level: -12.5, HasLevel: true})
+	updated, _ := m.Update(pool.AnalysisProgressMsg{FileIndex: 1, Progress: 0.75, Level: -12.5, HasLevel: true})
 	m = updated.(AnalysisModel)
 
 	if m.Files[1].Progress != 0.75 {
@@ -178,7 +180,7 @@ func TestAnalysisWindowSizeMsgPreservesRoutedFiles(t *testing.T) {
 	m := NewAnalysisModel([]string{"a.wav", "b.wav"})
 
 	// Route progress before any resize: the seeded default width makes ViewAs safe.
-	updated, _ := m.Update(AnalysisProgressMsg{FileIndex: 1, Progress: 0.75, Level: -12.5, HasLevel: true})
+	updated, _ := m.Update(pool.AnalysisProgressMsg{FileIndex: 1, Progress: 0.75, Level: -12.5, HasLevel: true})
 	m = updated.(AnalysisModel)
 	want := append([]analysisFileState(nil), m.Files...)
 	_ = m.progress.ViewAs(m.Files[1].Progress)
@@ -198,7 +200,7 @@ func TestAnalysisCompleteMsgCounts(t *testing.T) {
 	m := NewAnalysisModel([]string{"a.wav", "b.wav"})
 
 	// Success increments CompletedFiles, not FailedFiles.
-	updated, _ := m.Update(AnalysisCompleteMsg{FileIndex: 0})
+	updated, _ := m.Update(pool.AnalysisCompleteMsg{FileIndex: 0})
 	m = updated.(AnalysisModel)
 	if m.CompletedFiles != 1 {
 		t.Errorf("CompletedFiles = %d, want 1", m.CompletedFiles)
@@ -212,7 +214,7 @@ func TestAnalysisCompleteMsgCounts(t *testing.T) {
 
 	// Error increments FailedFiles and records the error on the slot.
 	wantErr := errors.New("boom")
-	updated, _ = m.Update(AnalysisCompleteMsg{FileIndex: 1, Error: wantErr})
+	updated, _ = m.Update(pool.AnalysisCompleteMsg{FileIndex: 1, Error: wantErr})
 	m = updated.(AnalysisModel)
 	if m.FailedFiles != 1 {
 		t.Errorf("FailedFiles = %d, want 1", m.FailedFiles)
@@ -229,22 +231,22 @@ func TestAnalysisQuitOnlyOnAllComplete(t *testing.T) {
 	m := NewAnalysisModel([]string{"a.wav", "b.wav"})
 
 	// Per-file completion must NOT quit.
-	updated, cmd := m.Update(AnalysisCompleteMsg{FileIndex: 0})
+	updated, cmd := m.Update(pool.AnalysisCompleteMsg{FileIndex: 0})
 	m = updated.(AnalysisModel)
 	if isQuitCmd(cmd) {
-		t.Error("per-file AnalysisCompleteMsg returned a quit cmd, want non-quit")
+		t.Error("per-file pool.AnalysisCompleteMsg returned a quit cmd, want non-quit")
 	}
 
-	updated, cmd = m.Update(AnalysisCompleteMsg{FileIndex: 1, Error: errors.New("boom")})
+	updated, cmd = m.Update(pool.AnalysisCompleteMsg{FileIndex: 1, Error: errors.New("boom")})
 	m = updated.(AnalysisModel)
 	if isQuitCmd(cmd) {
-		t.Error("failed per-file AnalysisCompleteMsg returned a quit cmd, want non-quit")
+		t.Error("failed per-file pool.AnalysisCompleteMsg returned a quit cmd, want non-quit")
 	}
 
-	// AllCompleteMsg must quit the program.
-	_, cmd = m.Update(AllCompleteMsg{})
+	// pool.AllCompleteMsg must quit the program.
+	_, cmd = m.Update(pool.AllCompleteMsg{})
 	if !isQuitCmd(cmd) {
-		t.Error("AllCompleteMsg did not return a quit cmd, want quit")
+		t.Error("pool.AllCompleteMsg did not return a quit cmd, want quit")
 	}
 }
 
@@ -263,7 +265,7 @@ func TestAnalysisMessagesDriveViewWithoutSpinner(t *testing.T) {
 	updated, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
 	m = updated.(AnalysisModel)
 
-	updated, _ = m.Update(AnalysisProgressMsg{FileIndex: 0, Progress: 0.5, Level: -12.5, HasLevel: true})
+	updated, _ = m.Update(pool.AnalysisProgressMsg{FileIndex: 0, Progress: 0.5, Level: -12.5, HasLevel: true})
 	m = updated.(AnalysisModel)
 	if m.Files[0].Progress != 0.5 || m.Files[0].Level != -12.5 {
 		t.Errorf("progress msg did not update state: %+v", m.Files[0])
@@ -277,7 +279,7 @@ func TestAnalysisMessagesDriveViewWithoutSpinner(t *testing.T) {
 		t.Errorf("level line missing ㏈ unit:\n%s", view)
 	}
 
-	updated, _ = m.Update(AnalysisCompleteMsg{FileIndex: 0})
+	updated, _ = m.Update(pool.AnalysisCompleteMsg{FileIndex: 0})
 	m = updated.(AnalysisModel)
 	if !m.Files[0].Done {
 		t.Error("complete msg did not mark file done")
@@ -295,7 +297,7 @@ func TestAnalysisViewRendersZeroLevelWhenPresent(t *testing.T) {
 	m := NewAnalysisModel([]string{"a.wav"})
 	updated, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
 	m = updated.(AnalysisModel)
-	updated, _ = m.Update(AnalysisProgressMsg{FileIndex: 0, Progress: 0.5, Level: 0, HasLevel: true})
+	updated, _ = m.Update(pool.AnalysisProgressMsg{FileIndex: 0, Progress: 0.5, Level: 0, HasLevel: true})
 	m = updated.(AnalysisModel)
 
 	view := ansi.Strip(m.View().Content)
@@ -308,7 +310,7 @@ func TestAnalysisViewSkipsMissingLevel(t *testing.T) {
 	m := NewAnalysisModel([]string{"a.wav"})
 	updated, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
 	m = updated.(AnalysisModel)
-	updated, _ = m.Update(AnalysisProgressMsg{FileIndex: 0, Progress: 0.5})
+	updated, _ = m.Update(pool.AnalysisProgressMsg{FileIndex: 0, Progress: 0.5})
 	m = updated.(AnalysisModel)
 
 	view := ansi.Strip(m.View().Content)
@@ -325,11 +327,11 @@ func TestAnalysisViewLayout(t *testing.T) {
 	m = updated.(AnalysisModel)
 
 	// a.wav active with a level; b.wav done; c.wav errored.
-	updated, _ = m.Update(AnalysisProgressMsg{FileIndex: 0, Progress: 0.4, Level: -9.0, HasLevel: true})
+	updated, _ = m.Update(pool.AnalysisProgressMsg{FileIndex: 0, Progress: 0.4, Level: -9.0, HasLevel: true})
 	m = updated.(AnalysisModel)
-	updated, _ = m.Update(AnalysisCompleteMsg{FileIndex: 1})
+	updated, _ = m.Update(pool.AnalysisCompleteMsg{FileIndex: 1})
 	m = updated.(AnalysisModel)
-	updated, _ = m.Update(AnalysisCompleteMsg{FileIndex: 2, Error: errors.New("boom")})
+	updated, _ = m.Update(pool.AnalysisCompleteMsg{FileIndex: 2, Error: errors.New("boom")})
 	m = updated.(AnalysisModel)
 
 	view := ansi.Strip(m.View().Content)
@@ -369,11 +371,11 @@ func TestAnalysisUpdateOutOfRangeSafety(t *testing.T) {
 
 	indices := []int{-1, len(m.Files)}
 	for _, idx := range indices {
-		updated, _ := m.Update(AnalysisStartMsg{FileIndex: idx, FilePath: "x.wav"})
+		updated, _ := m.Update(pool.AnalysisStartMsg{FileIndex: idx, FilePath: "x.wav"})
 		m = updated.(AnalysisModel)
-		updated, _ = m.Update(AnalysisProgressMsg{FileIndex: idx, Progress: 0.9, Level: -3, HasLevel: true})
+		updated, _ = m.Update(pool.AnalysisProgressMsg{FileIndex: idx, Progress: 0.9, Level: -3, HasLevel: true})
 		m = updated.(AnalysisModel)
-		updated, _ = m.Update(AnalysisCompleteMsg{FileIndex: idx, Error: errors.New("boom")})
+		updated, _ = m.Update(pool.AnalysisCompleteMsg{FileIndex: idx, Error: errors.New("boom")})
 		m = updated.(AnalysisModel)
 	}
 

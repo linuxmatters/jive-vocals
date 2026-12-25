@@ -5,6 +5,8 @@ import (
 	"image/color"
 	"strings"
 
+	"github.com/linuxmatters/jive-vocals/internal/pool"
+
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/linuxmatters/jive-vocals/internal/cli"
@@ -12,7 +14,7 @@ import (
 
 // Filter-chain status boxes (Filter Chain + Analysis), drawn to the right of the
 // Pass box. They show ADAPTED CONFIG + MEASURED ANALYSIS, not live metering: the
-// values are fixed within a pass, so the boxes re-render only on AdaptedSummaryMsg,
+// values are fixed within a pass, so the boxes re-render only on pool.AdaptedSummaryMsg,
 // never on the meter tick. Pure presentation, no DSP, no measurement.
 
 const (
@@ -239,7 +241,7 @@ func offRow(label string, labelWidth int, value string) string {
 // renderChainBox renders the Filter Chain box. Until the chain is known (Pass 1)
 // every row is pending; once known each row lights to its value (or settles off).
 // The Limiter row stays pending until completion supplies the ceiling.
-func renderChainBox(s AdaptedSummary, height int) string {
+func renderChainBox(s pool.AdaptedSummary, height int) string {
 	w := chainLabelWidth
 	if !s.ChainReady {
 		return pendingBox("Filter Chain", chainBoxInnerWidth, w, height, []string{
@@ -301,7 +303,7 @@ func renderChainBox(s AdaptedSummary, height int) string {
 // renderAnalysisBox renders the Analysis box: the Pass-1 measurements that drove
 // the chain. All rows light together at Pass-2 start. Rows with no measurement
 // (no SpeechProfile / no band data) stay dim/unavailable.
-func renderAnalysisBox(s AdaptedSummary, height int) string {
+func renderAnalysisBox(s pool.AdaptedSummary, height int) string {
 	w := analysisLabelWidth
 	if !s.ChainReady {
 		return pendingBox("Analysis", analysisBoxInnerWidth, w, height, []string{

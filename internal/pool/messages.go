@@ -1,4 +1,4 @@
-package ui
+package pool
 
 import (
 	"time"
@@ -83,3 +83,27 @@ type AdaptedSummaryMsg struct {
 
 // AllCompleteMsg indicates all files have been processed
 type AllCompleteMsg struct{}
+
+// AnalysisStartMsg signals analysis has started for the file at FileIndex.
+type AnalysisStartMsg struct {
+	FileIndex int
+	FileName  string
+	FilePath  string
+}
+
+// AnalysisProgressMsg carries a progress (0.0-1.0) and current level update for
+// the file at FileIndex.
+type AnalysisProgressMsg struct {
+	FileIndex int
+	Progress  float64
+	Level     float64
+	HasLevel  bool
+}
+
+// AnalysisCompleteMsg signals analysis has completed for the file at FileIndex,
+// carrying the result or an error.
+type AnalysisCompleteMsg struct {
+	FileIndex int
+	Result    *processor.AnalysisResult
+	Error     error
+}

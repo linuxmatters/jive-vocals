@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/linuxmatters/jive-vocals/internal/pool"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/linuxmatters/jive-vocals/internal/processor"
@@ -28,15 +30,15 @@ func TestStableFileEntryCacheInvalidatesOnStateTransitions(t *testing.T) {
 		t.Errorf("stable cache hit rendered %q, want sentinel", ansi.Strip(got))
 	}
 
-	updated, _ = m.Update(FileStartMsg{FileIndex: 0})
+	updated, _ = m.Update(pool.FileStartMsg{FileIndex: 0})
 	m = updated.(Model)
 	if m.fileEntryCaches[0].valid {
-		t.Fatal("FileStartMsg should invalidate the queued entry cache")
+		t.Fatal("pool.FileStartMsg should invalidate the queued entry cache")
 	}
 
-	updated, _ = m.Update(FileCompleteMsg{
+	updated, _ = m.Update(pool.FileCompleteMsg{
 		FileIndex: 0,
-		CompletionResult: CompletionResult{
+		CompletionResult: pool.CompletionResult{
 			InputLUFS:  -23,
 			OutputLUFS: -16,
 			OutputPath: "voice-LUFS-16-processed.flac",
@@ -44,7 +46,7 @@ func TestStableFileEntryCacheInvalidatesOnStateTransitions(t *testing.T) {
 	})
 	m = updated.(Model)
 	if !m.fileEntryCaches[0].valid {
-		t.Fatal("completed entry cache should be valid after FileCompleteMsg")
+		t.Fatal("completed entry cache should be valid after pool.FileCompleteMsg")
 	}
 	if m.fileEntryCaches[0].status != StatusComplete {
 		t.Errorf("completed cache status = %v, want StatusComplete", m.fileEntryCaches[0].status)
@@ -74,16 +76,16 @@ func TestStableFileEntryCacheInvalidatesOnErrorCompletion(t *testing.T) {
 	m = updated.(Model)
 	m.fileEntryCaches[0].rendered = "QUEUED SENTINEL"
 
-	updated, _ = m.Update(FileCompleteMsg{
+	updated, _ = m.Update(pool.FileCompleteMsg{
 		FileIndex: 0,
-		CompletionResult: CompletionResult{
+		CompletionResult: pool.CompletionResult{
 			Error: errors.New("decode failed"),
 		},
 	})
 	m = updated.(Model)
 
 	if !m.fileEntryCaches[0].valid {
-		t.Fatal("error entry cache should be valid after FileCompleteMsg")
+		t.Fatal("error entry cache should be valid after pool.FileCompleteMsg")
 	}
 	if m.fileEntryCaches[0].status != StatusError {
 		t.Errorf("error cache status = %v, want StatusError", m.fileEntryCaches[0].status)
@@ -102,7 +104,7 @@ func TestMeterTickNoOpRefreshSkipsViewportWrite(t *testing.T) {
 
 	updated, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 30})
 	m = updated.(Model)
-	updated, _ = m.Update(ProgressMsg{FileIndex: 0, Pass: processor.PassProcessing, Progress: 0})
+	updated, _ = m.Update(pool.ProgressMsg{FileIndex: 0, Pass: processor.PassProcessing, Progress: 0})
 	m = updated.(Model)
 
 	before := m.activeFileEntryCaches[0].rendered

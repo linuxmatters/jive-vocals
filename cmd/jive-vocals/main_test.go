@@ -101,7 +101,6 @@ func TestOpenDebugLog_CreateFailureIncludesPath(t *testing.T) {
 
 func TestProgressCallbackBoundariesUseProcessorEvent(t *testing.T) {
 	progressCallbackType := reflect.TypeFor[processor.ProgressCallback]()
-	progressUpdateType := reflect.TypeFor[processor.ProgressUpdate]()
 
 	depsType := reflect.TypeFor[analysisOnlyDeps]()
 	analyse, ok := depsType.FieldByName("analyse")
@@ -117,15 +116,6 @@ func TestProgressCallbackBoundariesUseProcessorEvent(t *testing.T) {
 	if analyse.Type.In(3) != progressCallbackType {
 		t.Fatalf("analysisOnlyDeps.analyse progress callback = %s, want %s",
 			analyse.Type.In(3), progressCallbackType)
-	}
-
-	callbackType := reflect.TypeOf((&progressHandler{}).callback)
-	if callbackType.NumIn() != 1 {
-		t.Fatalf("progressHandler.callback has %d parameters, want 1", callbackType.NumIn())
-	}
-	if callbackType.In(0) != progressUpdateType {
-		t.Fatalf("progressHandler.callback parameter = %s, want %s",
-			callbackType.In(0), progressUpdateType)
 	}
 }
 
@@ -803,28 +793,6 @@ func (c *reportCapture) content(path string) (string, bool) {
 	return body, ok
 }
 
-func TestResolveJobs(t *testing.T) {
-	tests := []struct {
-		name     string
-		numFiles int
-		numCPU   int
-		want     int
-	}{
-		{name: "fewer files than CPUs uses file count", numFiles: 3, numCPU: 8, want: 3},
-		{name: "more files than CPUs caps at CPU count", numFiles: 16, numCPU: 8, want: 8},
-		{name: "files equal CPUs uses that count", numFiles: 8, numCPU: 8, want: 8},
-		{name: "single file stays one", numFiles: 1, numCPU: 8, want: 1},
-		{name: "zero files floors to one", numFiles: 0, numCPU: 8, want: 1},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := resolveJobs(tt.numFiles, tt.numCPU); got != tt.want {
-				t.Fatalf("resolveJobs(%d, %d) = %d, want %d", tt.numFiles, tt.numCPU, got, tt.want)
-			}
-		})
-	}
-}
-
 func makeAnalysisOnlyTestMeasurements() *processor.AudioMeasurements {
 	return &processor.AudioMeasurements{
 		Dynamics: processor.DynamicsMetrics{
@@ -843,5 +811,32 @@ func makeAnalysisOnlyTestMeasurements() *processor.AudioMeasurements {
 			FloorPrescan:        -50,
 			RoomToneDetectLevel: -45,
 		},
+	}
+}
+
+func TestFormatDroppedWarningCount(t *testing.T) {
+	tests := []struct {
+		name  string
+		count uint64
+		want  string
+	}{
+		{
+			name:  "single",
+			count: 1,
+			want:  "1 warning was dropped because the warning channel was full",
+		},
+		{
+			name:  "plural",
+			count: 2,
+			want:  "2 warnings were dropped because the warning channel was full",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := formatDroppedWarningCount(tt.count); got != tt.want {
+				t.Fatalf("formatDroppedWarningCount(%d) = %q, want %q", tt.count, got, tt.want)
+			}
+		})
 	}
 }

@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/linuxmatters/jive-vocals/internal/pool"
+
 	"github.com/charmbracelet/x/ansi"
 	"github.com/linuxmatters/jive-vocals/internal/processor"
 )
@@ -41,7 +43,7 @@ func TestNewAdaptedSummaryFromConfig(t *testing.T) {
 
 	diag := &processor.AdaptiveDiagnostics{SpeechGateDepthDB: 14}
 
-	s := NewAdaptedSummary(cfg, diag, m)
+	s := pool.NewAdaptedSummary(cfg, diag, m)
 
 	if !s.ChainReady {
 		t.Fatal("ChainReady should be set when config + measurements present")
@@ -99,7 +101,7 @@ func TestNewAdaptedSummaryNoSpeech(t *testing.T) {
 	m.Noise.Floor = -85 // internal floor; must not appear in the box
 	m.Regions.ElectedRoomToneSample = &processor.RegionSample{RMSLevel: -60}
 
-	s := NewAdaptedSummary(cfg, nil, m)
+	s := pool.NewAdaptedSummary(cfg, nil, m)
 
 	if !s.ChainReady {
 		t.Fatal("chain should be ready even without speech")
@@ -168,7 +170,7 @@ func TestLiveBoxFloorMatchesDoneBoxFloor(t *testing.T) {
 	cfg := &processor.EffectiveFilterConfig{}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			live := NewAdaptedSummary(cfg, nil, tc.m)
+			live := pool.NewAdaptedSummary(cfg, nil, tc.m)
 			done, ok := processor.InputNoiseFloor(&processor.ProcessingResult{Measurements: tc.m})
 			if ok != tc.wantFloor {
 				t.Fatalf("done-box InputNoiseFloor: ok = %v, want %v", ok, tc.wantFloor)
@@ -218,7 +220,7 @@ func TestUnmeasuredFloorNoSeparation(t *testing.T) {
 	m.Regions.SpeechProfile = &processor.SpeechCandidateMetrics{}
 	m.Regions.SpeechProfile.RMSLevel = -22 // voice present, floor absent
 
-	s := NewAdaptedSummary(&processor.EffectiveFilterConfig{}, nil, m)
+	s := pool.NewAdaptedSummary(&processor.EffectiveFilterConfig{}, nil, m)
 
 	if s.HasNoiseFloor {
 		t.Fatal("HasNoiseFloor should be false with no elected room-tone sample")
@@ -243,7 +245,7 @@ func TestSeparationDBSameAxis(t *testing.T) {
 	m.Regions.SpeechProfile = &processor.SpeechCandidateMetrics{}
 	m.Regions.SpeechProfile.RMSLevel = -22
 
-	s := NewAdaptedSummary(&processor.EffectiveFilterConfig{}, nil, m)
+	s := pool.NewAdaptedSummary(&processor.EffectiveFilterConfig{}, nil, m)
 
 	if s.SeparationDB != s.VoiceAvgDB-s.NoiseFloorDB {
 		t.Errorf("SeparationDB = %v, want VoiceAvgDB - NoiseFloorDB = %v", s.SeparationDB, s.VoiceAvgDB-s.NoiseFloorDB)
@@ -268,7 +270,7 @@ func TestSeparationDBVoiceActivatedMomentary(t *testing.T) {
 	m.Regions.SpeechProfile.MomentaryLUFS = -24
 	m.Regions.SpeechProfile.RMSLevel = -22 // astats voice term; must NOT enter the gap
 
-	s := NewAdaptedSummary(&processor.EffectiveFilterConfig{}, nil, m)
+	s := pool.NewAdaptedSummary(&processor.EffectiveFilterConfig{}, nil, m)
 
 	// Noise floor is the VAD momentary-LUFS floor (-62), NOT the astats -120 sentinel.
 	if s.NoiseFloorDB != -62 {
@@ -303,7 +305,7 @@ func TestSeparationDBNotVoiceActivatedAstats(t *testing.T) {
 	m.Regions.SpeechProfile.MomentaryLUFS = -24
 	m.Regions.SpeechProfile.RMSLevel = -22
 
-	s := NewAdaptedSummary(&processor.EffectiveFilterConfig{}, nil, m)
+	s := pool.NewAdaptedSummary(&processor.EffectiveFilterConfig{}, nil, m)
 
 	// Floor stays the astats room-tone RMS (-70), not the momentary -62.
 	if s.NoiseFloorDB != -70 {
@@ -331,7 +333,7 @@ func TestSeparationDBVoiceActivatedUnmeasuredFloor(t *testing.T) {
 	m.Regions.SpeechProfile.MomentaryLUFS = -24 // must NOT enter the gap with a 0 floor
 	m.Regions.SpeechProfile.RMSLevel = -22
 
-	s := NewAdaptedSummary(&processor.EffectiveFilterConfig{}, nil, m)
+	s := pool.NewAdaptedSummary(&processor.EffectiveFilterConfig{}, nil, m)
 
 	// Floor falls back to the astats room-tone RMS (-70); the momentary 0 is unusable.
 	if s.NoiseFloorDB != -70 {
@@ -352,10 +354,10 @@ func TestSeparationDBVoiceActivatedUnmeasuredFloor(t *testing.T) {
 // TestNewAdaptedSummaryNilGuards confirms nil config or measurements yields a
 // not-ready summary (boxes stay pending) rather than panicking.
 func TestNewAdaptedSummaryNilGuards(t *testing.T) {
-	if NewAdaptedSummary(nil, nil, &processor.AudioMeasurements{}).ChainReady {
+	if pool.NewAdaptedSummary(nil, nil, &processor.AudioMeasurements{}).ChainReady {
 		t.Errorf("nil config should not be chain-ready")
 	}
-	if NewAdaptedSummary(&processor.EffectiveFilterConfig{}, nil, nil).ChainReady {
+	if pool.NewAdaptedSummary(&processor.EffectiveFilterConfig{}, nil, nil).ChainReady {
 		t.Errorf("nil measurements should not be chain-ready")
 	}
 }
@@ -410,7 +412,7 @@ func TestWithLimiterProgress(t *testing.T) {
 func TestAdaptedSummaryMsgUpdate(t *testing.T) {
 	m := NewModel([]string{"a.wav", "b.wav"})
 
-	updated, _ := m.Update(AdaptedSummaryMsg{FileIndex: 1, Summary: litSummary()})
+	updated, _ := m.Update(pool.AdaptedSummaryMsg{FileIndex: 1, Summary: litSummary()})
 	m = updated.(Model)
 
 	if !m.Files[1].Summary.ChainReady {
@@ -421,6 +423,6 @@ func TestAdaptedSummaryMsgUpdate(t *testing.T) {
 	}
 
 	// Out-of-range index is a no-op (no panic).
-	updated, _ = m.Update(AdaptedSummaryMsg{FileIndex: 99, Summary: litSummary()})
+	updated, _ = m.Update(pool.AdaptedSummaryMsg{FileIndex: 99, Summary: litSummary()})
 	_ = updated.(Model)
 }
