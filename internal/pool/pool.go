@@ -261,8 +261,8 @@ func runWorkerPool(env Env, diagnostics bool, reportWarnings chan<- string, deps
 				}
 				wlog("[POOL] ProcessAudio failed: %v", err)
 				env.Send(FileCompleteMsg{
-					FileIndex:        i,
-					CompletionResult: CompletionResult{Error: err},
+					FileIndex: i,
+					Error:     err,
 				})
 				return
 			}
@@ -480,20 +480,18 @@ func emitProcessingReport(env Env, inputPath string, result *processor.Processin
 
 	wlog("[POOL] Sending FileCompleteMsg for file %d", i)
 	env.Send(FileCompleteMsg{
-		FileIndex: i,
-		CompletionResult: CompletionResult{
-			InputLUFS:           result.InputLUFS,
-			OutputLUFS:          result.OutputLUFS,
-			FinalNoiseFloor:     finalNoiseFloor,
-			InputNoiseFloor:     inputNoiseFloor,
-			HaveFinalNoiseFloor: haveFinalNoiseFloor,
-			HaveInputNoiseFloor: haveInputNoiseFloor,
-			OutputTP:            outputTP,
-			OutputLRA:           outputLRA,
-			OutputPath:          result.OutputPath,
-			Quality:             processor.ComputeQualityScore(result),
-			RecordingQuality:    processor.ComputeRecordingScore(result.Measurements),
-			ProcessingTime:      time.Since(t.fileStart),
-		},
+		FileIndex:           i,
+		InputLUFS:           result.InputLUFS,
+		OutputLUFS:          result.OutputLUFS,
+		FinalNoiseFloor:     finalNoiseFloor,
+		InputNoiseFloor:     inputNoiseFloor,
+		HaveFinalNoiseFloor: haveFinalNoiseFloor,
+		HaveInputNoiseFloor: haveInputNoiseFloor,
+		OutputTP:            outputTP,
+		OutputLRA:           outputLRA,
+		OutputPath:          result.OutputPath,
+		Quality:             processor.ComputeQualityScore(result),
+		RecordingQuality:    processor.ComputeRecordingScore(result.Measurements),
+		ProcessingTime:      time.Since(t.fileStart),
 	})
 }

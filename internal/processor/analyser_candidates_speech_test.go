@@ -10,10 +10,8 @@ import (
 // derived from RMSLevel minus the noise floor passed to the scorer).
 func groundedCandidate(rmsLevel float64, duration time.Duration) *SpeechCandidateMetrics {
 	return &SpeechCandidateMetrics{
-		Region: SpeechRegion{Duration: duration},
-		RegionSample: RegionSample{
-			RMSLevel: rmsLevel,
-		},
+		Region:   SpeechRegion{Duration: duration},
+		RMSLevel: rmsLevel,
 	}
 }
 

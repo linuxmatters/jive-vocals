@@ -171,10 +171,8 @@ func TestChainBoxDeesserEngaged(t *testing.T) {
 // summary carries the completion limiter data.
 func TestChainBoxLimiterLit(t *testing.T) {
 	s := litSummary().WithLimiter(&processor.NormalisationResult{
-		LimiterDiagnostics: processor.LimiterDiagnostics{
-			LimiterEnabled: true,
-			LimiterCeiling: -2.8,
-		},
+		LimiterEnabled: true,
+		LimiterCeiling: -2.8,
 	})
 	plain := ansi.Strip(renderChainBox(s, 0))
 
