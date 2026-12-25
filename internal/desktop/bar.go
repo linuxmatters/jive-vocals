@@ -77,7 +77,7 @@ func (v *app) buildBar(a *guigui.ChildAdder) {
 
 // buildStart adds the main action. While a run works, it stops that run.
 func (v *app) buildStart(a *guigui.ChildAdder) {
-	b := &v.start
+	b := &v.main
 	b.act = nil
 	switch {
 	case v.run != nil:
@@ -87,16 +87,25 @@ func (v *app) buildStart(a *guigui.ChildAdder) {
 		} else {
 			b.act = v.cancelRun
 		}
-	case v.mode == analysing && len(v.recordings) != 0:
-		b.look, b.glyph, b.text = primary, "waveform", locale.Say(analyseText)
-		if rest := v.unanalysed(); len(rest) != 0 {
-			b.text = locale.Say(i18n.Message{
-				ID:          "analyse-recordings",
-				Description: "A button. It measures the recordings that have no measurements.",
-				One:         "Analyse {{.Count}} recording",
-				Other:       "Analyse {{.Count}} recordings",
-			}, locale.With{"Count": len(rest)})
-			b.act = func() { v.analyse(rest) }
+	case len(v.recordings) != 0:
+		name, some := analyseText, i18n.Message{
+			ID:          "analyse-recordings",
+			Description: "A button. It measures the recordings that have no measurements.",
+			One:         "Analyse {{.Count}} recording",
+			Other:       "Analyse {{.Count}} recordings",
+		}
+		if v.mode == polishing {
+			name, some = polishText, i18n.Message{
+				ID:          "polish-recordings",
+				Description: "A button. It makes a better copy of the recordings that have none. A verb. Not the Polish language.",
+				One:         "Polish {{.Count}} recording",
+				Other:       "Polish {{.Count}} recordings",
+			}
+		}
+		b.look, b.glyph, b.text = primary, v.tabs[v.mode].glyph, locale.Say(name)
+		if rest := v.rest(); len(rest) != 0 {
+			b.text = locale.Say(some, locale.With{"Count": len(rest)})
+			b.act = func() { v.start(rest) }
 		}
 	default:
 		return
@@ -127,9 +136,9 @@ func (v *app) layoutBar(c *guigui.Context, l *guigui.ChildLayouter, bar image.Re
 		x -= r.Dy() + 3*u/8
 	}
 	// In the centre of the bar, unless a long language needs the space.
-	half := wide(c, 6*u, &v.start) / 2
+	half := wide(c, 6*u, &v.main) / 2
 	middle := max(left+u/4+half, min(x-half, (bar.Min.X+bar.Max.X)/2))
-	v.ring.place(l, &v.start, image.Rect(middle-half, r.Min.Y, middle+half, r.Max.Y))
+	v.ring.place(l, &v.main, image.Rect(middle-half, r.Min.Y, middle+half, r.Max.Y))
 	v.language.place(l, v.ring.at(&v.language.button.control))
 }
 

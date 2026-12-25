@@ -19,8 +19,15 @@ import (
 type detail struct {
 	guigui.DefaultWidget
 	app   *app
-	wave  waveform
 	ticks int
+	wave  waveform
+
+	// The Polish workspace eases these to the latest values.
+	sides       [2]waveform // Before and after.
+	level, peak float64     // In dB.
+	of          *recording
+	stage       stage
+	shift       float64 // From 0 to 1, after a recording finishes.
 }
 
 func (d *detail) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
@@ -60,13 +67,28 @@ func planDetail(r image.Rectangle, u int) detailPlan {
 	return p
 }
 
-// plan ignores the notice, which covers the lower part until the person
+// whole ignores the notice, which covers the lower part until the person
 // dismisses it.
-func (d *detail) plan(b image.Rectangle, u int) detailPlan {
+func (d *detail) whole(b image.Rectangle, u int) image.Rectangle {
 	if n := d.app.noticeLines(); n != 0 {
 		b.Max.Y += noticeHeight(n, u)
 	}
-	return planDetail(b, u)
+	return b
+}
+
+// troubleAt returns the place of a problem and the button for another try.
+func (d *detail) troubleAt(o *outcome, b image.Rectangle, u int) image.Rectangle {
+	b = d.whole(b, u)
+	switch {
+	case d.app.mode == polishing && o.stage == failed:
+		return planPolish(b, u).top
+	case d.app.mode == polishing:
+		return planPolish(b, u).foot
+	case o.stage == failed:
+		p := planDetail(b, u)
+		return image.Rect(p.foot.Min.X, p.under.Min.Y+u/2, p.foot.Max.X, p.foot.Max.Y)
+	}
+	return planDetail(b, u).foot
 }
 
 func (d *detail) selected() *recording {
@@ -78,11 +100,26 @@ func (d *detail) selected() *recording {
 
 func (d *detail) Tick(c *guigui.Context, b *guigui.WidgetBounds) error {
 	u, rec := bw.UnitSize(c), d.selected()
-	if rec == nil || d.app.mode != analysing {
+	if rec == nil {
 		return nil
 	}
 	d.ticks++
-	if d.wave.tick(rec, d.plan(b.Bounds(), u).wave.Dx()/barStep(u)) || rec.analysis.stage == working && rec.analysis.done == 0 {
+	if d.app.mode == polishing {
+		if d.tickPolish(rec, planPolish(d.whole(b.Bounds(), u), u).before.Dx()/barStep(u)) {
+			guigui.RequestRedraw(d)
+		}
+		return nil
+	}
+	a := &rec.analysis
+	bars := planDetail(d.whole(b.Bounds(), u), u).wave.Dx() / barStep(u)
+	moved := d.wave.tick(rec, bars, len(a.heard)+len(a.levels), func(bars []float64) {
+		if len(a.levels) != 0 {
+			loudness(bars, a.levels)
+		} else {
+			arriving(bars, a.heard)
+		}
+	})
+	if moved || a.stage == working && a.done == 0 {
 		guigui.RequestRedraw(d)
 	}
 	return nil
@@ -94,12 +131,18 @@ func (d *detail) Draw(ctx *guigui.Context, b *guigui.WidgetBounds, dst *ebiten.I
 		return
 	}
 	c := newCanvas(ctx, dst)
-	u, p := c.u, d.plan(b.Bounds(), c.u)
+	u, whole := c.u, d.whole(b.Bounds(), c.u)
+	p := planDetail(whole, u)
 	r := p.head
 	c.code().put(c.code().fit(rec.name(), 1.5, true, r.Dx()), r.Min.X, r.Min.Y+u/2, 1.5, theme.ink, true, text.AlignStart)
 	c.put(rec.about(), r.Min.X, r.Min.Y+3*u/2, 1.05, theme.subtle, false, text.AlignStart)
 	if d.app.mode == analysing {
 		d.drawAnalysis(c, p, rec)
+	} else {
+		d.drawPolish(c, planPolish(whole, u), rec)
+	}
+	if o := rec.outcome(d.app.mode); o.err != "" {
+		c.trouble(d.troubleAt(o, b.Bounds(), u), o)
 	}
 }
 
@@ -122,24 +165,21 @@ func (d *detail) drawAnalysis(c canvas, p detailPlan, rec *recording) {
 	case waiting:
 		c.put(locale.Say(waitingText), middle.X, middle.Y, 1, theme.subtle, false, text.AlignCenter)
 	case working:
-		d.wave.draw(c, p.wave, 0, nil)
+		d.wave.draw(c, p.wave, theme.subtle, 0, nil)
 		name := locale.Say(i18n.Message{ID: "analysing", Description: "Vocals measures a recording now.", Other: "Analysing"})
 		c.running(status, name, a.done, d.ticks)
 	case failed:
-		c.trouble(p, status.Min.Y, locale.Say(i18n.Message{ID: "analysis-failed", Other: "Vocals could not analyse this recording."}), a.err)
 	case finished:
 		marks := []mark{
 			{a.speech, locale.Say(speechText), locale.Say(i18n.Message{ID: "no-speech", Other: "No speech found"}), theme.speech, false},
 			{a.room, locale.Say(roomText), locale.Say(i18n.Message{ID: "no-room-tone", Other: "No room tone found"}), theme.room, true},
 		}
-		d.wave.draw(c, p.wave, a.length, marks)
+		d.wave.draw(c, p.wave, theme.subtle, a.length, marks)
 		marks[0].label(c, p.wave, p.above, a.length)
 		marks[1].label(c, p.wave, p.under, a.length)
 		d.drawVerdict(c, p.verdict, a)
 		d.drawValues(c, p.values, a)
-		if a.err != "" {
-			c.trouble(p, p.foot.Min.Y, locale.Say(i18n.Message{ID: "report-failed", Other: "Vocals could not write every report file."}), a.err)
-		} else {
+		if a.err == "" {
 			c.written(p.foot, locale.Say(i18n.Message{ID: "report", Description: "Before the name of the file with the measurements.", Other: "Report"}), a.report)
 		}
 	}
@@ -171,22 +211,18 @@ func (c canvas) written(r image.Rectangle, name, file string) {
 	c.code().put(c.code().fit(file, 1, false, r.Max.X-x), x, y, 1, theme.ink, false, text.AlignStart)
 }
 
-// retryAt is the place of the button that repeats a failed action.
-func (p detailPlan) retryAt(o *outcome, width, u int) image.Rectangle {
-	top := p.foot.Min.Y
-	if o.stage == failed {
-		top = p.under.Min.Y + u/2
+// trouble says what failed, beside the button for another try. The cause comes
+// from the processor, in English.
+func (c canvas) trouble(r image.Rectangle, o *outcome) {
+	what := locale.Say(i18n.Message{ID: "recording-failed", Other: "Vocals could not process this recording."})
+	if o.stage == finished {
+		what = locale.Say(i18n.Message{ID: "report-failed", Other: "Vocals could not write every report file."})
 	}
-	return image.Rect(p.foot.Max.X-width, top, p.foot.Max.X, top+5*u/4)
-}
-
-// trouble says what failed at the height y, beside the button for another try.
-// The cause comes from the processor, in English.
-func (c canvas) trouble(p detailPlan, y int, what, cause string) {
-	u, x, room := c.u, p.foot.Min.X, p.foot.Dx()-7*c.u
-	c.put(c.fit(what, 1, true, room), x, y+u/4, 1, theme.warning.text, true, text.AlignStart)
-	for i, line := range c.code().lines(strings.TrimSpace(cause), 0.95, room, 3) {
-		c.code().put(line, x, y+u+i*3*u/4, 0.95, theme.subtle, false, text.AlignStart)
+	u, room := c.u, r.Dx()-7*c.u
+	c.put(c.fit(what, 1, true, room), r.Min.X, r.Min.Y+u/4, 1, theme.warning.text, true, text.AlignStart)
+	n := max(1, min(3, (r.Dy()-u/2)/(3*u/4)))
+	for i, line := range c.code().lines(strings.TrimSpace(o.err), 0.95, room, n) {
+		c.code().put(line, r.Min.X, r.Min.Y+u+i*3*u/4, 0.95, theme.subtle, false, text.AlignStart)
 	}
 }
 
@@ -217,6 +253,20 @@ func (c canvas) rated(x, y, stars int) {
 	c.put(rating(stars), x+5*(size+c.u/8)+c.u/4, y, 1.1, theme.ink, true, text.AlignStart)
 }
 
+// Both workspaces show these.
+var (
+	recordingRatingText = i18n.Message{
+		ID:          "recording-rating",
+		Description: "The title of the star rating for the recording as it is, before Vocals changes the sound.",
+		Other:       "Recording",
+	}
+	notMeasuredText = i18n.Message{ID: "not-measured", Other: "Not measured"}
+	truePeakText    = i18n.Message{ID: "true-peak", Description: "A measurement: the highest level of the sound.", Other: "True peak"}
+	noiseFloorText  = i18n.Message{ID: "noise-floor", Description: "A measurement: the level of the room without a voice.", Other: "Noise floor"}
+	dynamicsText    = i18n.Message{ID: "dynamics", Description: "A measurement: the difference between quiet and loud parts.", Other: "Dynamics"}
+	loudnessText    = i18n.Message{ID: "loudness", Description: "A measurement: the average loudness of the whole recording.", Other: "Loudness"}
+)
+
 func gainTexts(g processor.GainAdviceResult) (state, change string) {
 	by := locale.With{"Change": locale.Decimal(max(g.DeltaDB, -g.DeltaDB), 0) + " dB"}
 	lower := i18n.Message{ID: "lower-the-gain", Description: "The input gain is the control on the microphone or its interface.", Other: "Lower the input gain by about {{.Change}}."}
@@ -238,11 +288,7 @@ func (d *detail) drawVerdict(c canvas, r image.Rectangle, a *analysis) {
 	u := c.u
 	c.box(r, theme.chrome, theme.line)
 	r = r.Inset(3 * u / 4)
-	c.put(locale.Say(i18n.Message{
-		ID:          "recording-rating",
-		Description: "The title of the star rating for the recording as it is, before Vocals changes the sound.",
-		Other:       "Recording",
-	}), r.Min.X, r.Min.Y+u/4, 1, theme.subtle, false, text.AlignStart)
+	c.put(locale.Say(recordingRatingText), r.Min.X, r.Min.Y+u/4, 1, theme.subtle, false, text.AlignStart)
 	c.rated(r.Min.X, r.Min.Y+5*u/4, a.stars)
 
 	c.put(locale.Say(i18n.Message{ID: "input-gain", Description: "The title of advice about the control on the microphone or its interface.", Other: "Input gain"}),
@@ -271,7 +317,7 @@ func (d *detail) drawValues(c canvas, r image.Rectangle, a *analysis) {
 		y := r.Min.Y + (2*i+1)*r.Dy()/(2*len(rows))
 		value, clr := row.value, theme.ink
 		if value == "" {
-			value, clr = locale.Say(i18n.Message{ID: "not-measured", Other: "Not measured"}), theme.subtle
+			value, clr = locale.Say(notMeasuredText), theme.subtle
 		}
 		width := c.code().put(value, r.Max.X, y, 1, clr, false, text.AlignEnd)
 		c.put(c.fit(row.name, 1, false, r.Dx()-width-c.u/2), r.Min.X, y, 1, theme.subtle, false, text.AlignStart)
@@ -288,13 +334,13 @@ func measurements(s *pool.AdaptedSummary) []measurement {
 		return locale.Decimal(v, digits) + " " + unit
 	}
 	return []measurement{
-		{locale.Say(i18n.Message{ID: "true-peak", Description: "A measurement: the highest level of the sound.", Other: "True peak"}), when(true, s.TruePeakDBTP, 1, "dBTP")},
+		{locale.Say(truePeakText), when(true, s.TruePeakDBTP, 1, "dBTP")},
 		{locale.Say(i18n.Message{ID: "voice-average", Description: "A measurement: the average level of the voice.", Other: "Voice average"}), when(s.HasSpeech, s.VoiceAvgDB, 1, "dB")},
-		{locale.Say(i18n.Message{ID: "noise-floor", Description: "A measurement: the level of the room without a voice.", Other: "Noise floor"}), when(s.HasNoiseFloor, s.NoiseFloorDB, 0, "dB")},
+		{locale.Say(noiseFloorText), when(s.HasNoiseFloor, s.NoiseFloorDB, 0, "dB")},
 		{locale.Say(i18n.Message{ID: "voice-above-noise", Description: "A measurement: how much louder the voice is than the noise floor.", Other: "Voice above noise"}), when(s.HasSpeech && s.HasNoiseFloor, s.SeparationDB, 0, "dB")},
 		{locale.Say(i18n.Message{ID: "gate-depth", Description: "How much the noise gate lowers the sound between words.", Other: "Gate depth"}), when(s.GateDepthDB > 0, s.GateDepthDB, 0, "dB")},
-		{locale.Say(i18n.Message{ID: "dynamics", Description: "A measurement: the difference between quiet and loud parts.", Other: "Dynamics"}), when(true, s.InputLRA, 1, "LU → "+locale.Decimal(s.GateRatio, 1)+":1")},
+		{locale.Say(dynamicsText), when(true, s.InputLRA, 1, "LU → "+locale.Decimal(s.GateRatio, 1)+":1")},
 		{locale.Say(i18n.Message{ID: "sibilance", Description: "A measurement: how strong the hiss of the letter S is.", Other: "Sibilance"}), when(s.HasSibilance, s.SibilanceDB, 0, "dB")},
-		{locale.Say(i18n.Message{ID: "loudness", Description: "A measurement: the average loudness of the whole recording.", Other: "Loudness"}), when(true, s.InputLUFS, 1, "LUFS")},
+		{locale.Say(loudnessText), when(true, s.InputLUFS, 1, "LUFS")},
 	}
 }

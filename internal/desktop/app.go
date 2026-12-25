@@ -53,7 +53,7 @@ type app struct {
 	help     helpPanel
 	helps    tipped
 	quits    tipped
-	start    control
+	main     control // The action of the workspace.
 	retry    control
 	leaving  quitPanel
 	add      tipped
@@ -246,18 +246,16 @@ func (v *app) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 // trouble returns the problem of the selected recording in the workspace, and
 // prepares the button for another try. Nil means that all is well.
 func (v *app) trouble() *outcome {
-	if v.mode != analysing || len(v.problems) != 0 { // The notice covers its place.
-		return nil
-	}
 	rec := v.recordings[v.selected]
-	if rec.analysis.err == "" {
+	o := rec.outcome(v.mode)
+	if o.err == "" || len(v.problems) != 0 { // The notice covers its place.
 		return nil
 	}
 	v.retry.act = nil
 	if v.run == nil {
-		v.retry.act = func() { v.analyse([]*recording{rec}) }
+		v.retry.act = func() { v.start([]*recording{rec}) }
 	}
-	return &rec.analysis.outcome
+	return o
 }
 
 func (v *app) addTipped(a *guigui.ChildAdder, t *tipped, tip string, act func()) {
@@ -313,7 +311,8 @@ func (v *app) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildL
 		l.LayoutWidget(&v.panel, rows)
 		l.LayoutWidget(&v.detail, p.body)
 		if o := v.trouble(); o != nil {
-			v.ring.place(l, &v.retry, v.detail.plan(p.body, u).retryAt(o, wide(c, 5*u, &v.retry), u))
+			at := v.detail.troubleAt(o, p.body, u)
+			v.ring.place(l, &v.retry, image.Rect(at.Max.X-wide(c, 5*u, &v.retry), at.Min.Y, at.Max.X, at.Min.Y+5*u/4))
 		}
 	}
 	if n := p.notice; !n.Empty() {

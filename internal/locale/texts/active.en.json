@@ -1,5 +1,9 @@
 {
   "add-recordings": "Add recordings",
+  "after": {
+    "description": "The sound of a recording after Vocals changed it.",
+    "other": "After"
+  },
   "analyse": {
     "description": "The name of the workspace that measures recordings, and its button. A verb.",
     "other": "Analyse"
@@ -13,7 +17,10 @@
     "description": "Vocals measures a recording now.",
     "other": "Analysing"
   },
-  "analysis-failed": "Vocals could not analyse this recording.",
+  "before": {
+    "description": "The sound of a recording before Vocals changes it.",
+    "other": "Before"
+  },
   "cancel": {
     "description": "A button. It stops the work that runs.",
     "other": "Cancel"
@@ -45,6 +52,10 @@
     "description": "A measurement: the difference between quiet and loud parts.",
     "other": "Dynamics"
   },
+  "elapsed": {
+    "description": "The time since the work on this recording began.",
+    "other": "Elapsed"
+  },
   "file-does-not-exist": {
     "description": "Why Vocals did not add a file.",
     "other": "This file does not exist."
@@ -66,6 +77,46 @@
     "other": "Vocals has no permission to read this file."
   },
   "files-not-taken": "Could not take these files: {{.Error}}",
+  "filter-compressor": {
+    "description": "An audio compressor. At most 10 characters.",
+    "other": "Compressor"
+  },
+  "filter-de-esser": {
+    "description": "A step that softens the hiss of the letter S. At most 10 characters.",
+    "other": "De-esser"
+  },
+  "filter-denoise": {
+    "description": "A step that removes noise. At most 10 characters.",
+    "other": "Denoise"
+  },
+  "filter-downmix": {
+    "description": "A step that makes one channel from two. At most 10 characters.",
+    "other": "Downmix"
+  },
+  "filter-gate": {
+    "description": "A noise gate. At most 10 characters.",
+    "other": "Gate"
+  },
+  "filter-high-pass": {
+    "description": "A filter that removes the lowest sounds. At most 10 characters.",
+    "other": "High-pass"
+  },
+  "filter-limiter": {
+    "description": "An audio limiter. At most 10 characters.",
+    "other": "Limiter"
+  },
+  "filter-low-pass": {
+    "description": "A filter that removes the highest sounds. At most 10 characters.",
+    "other": "Low-pass"
+  },
+  "filter-off": {
+    "description": "A filter that does nothing for this recording.",
+    "other": "Off"
+  },
+  "finished-file": {
+    "description": "Before the name of the file that Vocals made.",
+    "other": "Finished file"
+  },
   "gain-clipping": {
     "description": "The recording is so loud that its peaks are cut off.",
     "other": "Clipping"
@@ -89,6 +140,7 @@
   "help": "Help",
   "help-add": "Add recordings: drop them on the window, or choose them.",
   "help-analyse": "Analyse: measure each recording, and see how good it is and how to record the next one better.",
+  "help-polish": "Polish: make a finished copy beside each recording. The original stays as it is.",
   "help-purpose": "Turn raw voice recordings into broadcast-ready audio.",
   "input-gain": {
     "description": "The title of advice about the control on the microphone or its interface.",
@@ -139,9 +191,39 @@
   },
   "not-analysed": "Analyse measures this recording and writes a report. It never changes the sound.",
   "not-measured": "Not measured",
+  "not-polished": "Polish makes a broadcast-ready copy beside this recording. It never changes the original.",
+  "pass-analyse": {
+    "description": "The first of four steps. A verb.",
+    "other": "Analyse"
+  },
+  "pass-measure": {
+    "description": "The third of four steps: Vocals measures the changed sound. A verb.",
+    "other": "Measure"
+  },
+  "pass-normalise": {
+    "description": "The last of four steps: Vocals sets the final loudness. A verb.",
+    "other": "Normalise"
+  },
+  "pass-process": {
+    "description": "The second of four steps: the filters change the sound. A verb.",
+    "other": "Process"
+  },
   "polish": {
     "description": "The name of the workspace that makes recordings sound better, and its button. A verb, as in \"polish the sound\". Not the Polish language.",
     "other": "Polish"
+  },
+  "polish-recordings": {
+    "description": "A button. It makes a better copy of the recordings that have none. A verb. Not the Polish language.",
+    "one": "Polish {{.Count}} recording",
+    "other": "Polish {{.Count}} recordings"
+  },
+  "processed-rating": {
+    "description": "The title of the star rating for the finished sound.",
+    "other": "Processed"
+  },
+  "progress": {
+    "description": "How much of this step is finished.",
+    "other": "Progress"
   },
   "quit": "Quit",
   "quit-jive-vocals": "Quit Jive Vocals?",
@@ -168,6 +250,7 @@
     "other": "Poor"
   },
   "reading-the-files": "Reading the files",
+  "recording-failed": "Vocals could not process this recording.",
   "recording-rating": {
     "description": "The title of the star rating for the recording as it is, before Vocals changes the sound.",
     "other": "Recording"
@@ -198,9 +281,17 @@
     "description": "The part of a recording with a voice.",
     "other": "Speech"
   },
+  "speed": {
+    "description": "How many times faster than playing the sound.",
+    "other": "Speed"
+  },
   "stereo": {
     "description": "A recording with two channels.",
     "other": "Stereo"
+  },
+  "too-short": {
+    "description": "In the place of the waveform of the finished file.",
+    "other": "This recording is too short for a waveform."
   },
   "translation-draft": {
     "description": "After the name of a language. No speaker of that language has checked the translation.",

@@ -14,29 +14,22 @@ import (
 // A waveform eases its bars to the latest heights.
 type waveform struct {
 	of     *recording
-	key    waveKey // What the heights come from.
+	news   int // How much the heights come from.
 	target []float64
 	bars   []float64 // From 0 to 1.
 }
 
-type waveKey struct{ bars, heard, levels int }
-
 func barStep(u int) int { return max(3, u/7) }
 
-// tick reports whether the picture changed.
-func (w *waveform) tick(rec *recording, n int) bool {
-	a := &rec.analysis
-	key := waveKey{n, len(a.heard), len(a.levels)}
+// tick moves n bars towards their heights, and reports whether the picture
+// changed. It asks for new heights when there is news.
+func (w *waveform) tick(rec *recording, n, news int, heights func(bars []float64)) bool {
 	fresh := w.of != rec || len(w.bars) != n
-	if fresh || w.key != key {
+	if fresh || w.news != news {
 		w.target = make([]float64, n)
-		if len(a.levels) != 0 {
-			w.target = loudness(a.levels, n)
-		} else {
-			arriving(w.target, a.heard)
-		}
+		heights(w.target)
 	}
-	w.of, w.key = rec, key
+	w.of, w.news = rec, news
 	if fresh { // Another recording or another size is not news, so nothing moves.
 		w.bars = slices.Clone(w.target)
 		return true
@@ -54,19 +47,17 @@ func (w *waveform) tick(rec *recording, n int) bool {
 	return moved
 }
 
-// loudness reduces the levels to n bars. The loudest bar has a height of 1.
-func loudness(levels []float64, n int) []float64 {
-	bars := make([]float64, n)
+// loudness gives each bar its part of the levels. The loudest bar has a height of 1.
+func loudness(bars, levels []float64) {
 	for i := range bars {
-		from := i * len(levels) / n
-		part := levels[from:max(from+1, (i+1)*len(levels)/n)]
+		from := i * len(levels) / len(bars)
+		part := levels[from:max(from+1, (i+1)*len(levels)/len(bars))]
 		for _, db := range part {
 			bars[i] += math.Pow(10, db/10)
 		}
 		bars[i] = math.Sqrt(bars[i] / float64(len(part)))
 	}
 	level(bars)
-	return bars
 }
 
 // arriving fills the bars up to the newest level. The processor reports a level
@@ -85,6 +76,24 @@ func arriving(bars []float64, levels []heard) {
 	level(bars)
 }
 
+// samples returns how many bars the levels of a whole pass fill: one for each,
+// or fewer in a narrow picture.
+func samples(levels []heard, room int) int {
+	if len(levels) < 2 {
+		return room
+	}
+	apart := (levels[len(levels)-1].at - levels[0].at) / float64(len(levels)-1)
+	return max(1, min(room, int(1/apart)))
+}
+
+// sampled shows the loudest level in each bar, on the scale of the level meter.
+func sampled(bars []float64, levels []heard) {
+	for _, l := range levels {
+		i := min(len(bars)-1, int(l.at*0.999*float64(len(bars))))
+		bars[i] = max(bars[i], 0.01, 1-l.level/quietest)
+	}
+}
+
 func level(bars []float64) {
 	peak := max(1e-3, slices.Max(append(bars, 0)))
 	for i := range bars {
@@ -94,8 +103,9 @@ func level(bars []float64) {
 
 // draw shows the bars in r, and the marked parts of the recording in their
 // colours.
-func (w *waveform) draw(c canvas, r image.Rectangle, length float64, marks []mark) {
-	middle, step := float32(r.Min.Y+r.Max.Y)/2, barStep(c.u)
+func (w *waveform) draw(c canvas, r image.Rectangle, bar color.RGBA, length float64, marks []mark) {
+	middle, step := float32(r.Min.Y+r.Max.Y)/2, max(1, r.Dx()/max(1, len(w.bars)))
+	first := r.Min.X + (r.Dx()-step*len(w.bars))/2
 	for _, m := range marks {
 		if at := m.place(r, length); !at.Empty() {
 			c.fill(at, m.tone.wash)
@@ -103,18 +113,18 @@ func (w *waveform) draw(c canvas, r image.Rectangle, length float64, marks []mar
 	}
 	c.fill(image.Rect(r.Min.X, int(middle), r.Max.X, int(middle)+1), theme.subtle)
 	for i, v := range w.bars {
-		x := r.Min.X + i*step
+		x := first + i*step
 		if v == 0 {
 			continue
 		}
-		clr := theme.subtle
+		clr := bar
 		for _, m := range marks {
 			if at := m.place(r, length); x >= at.Min.X && x < at.Max.X {
 				clr = m.tone.fill
 			}
 		}
 		h := float32(max(2, 0.94*v*float64(r.Dy())))
-		vector.FillRect(c.dst, float32(x), middle-h/2, float32(step-1), h, clr, false)
+		vector.FillRect(c.dst, float32(x), middle-h/2, float32(step-max(1, step/5)), h, clr, false)
 	}
 }
 
@@ -160,9 +170,13 @@ func (m mark) label(c canvas, wave, lane image.Rectangle, length float64) {
 func (c canvas) progress(r image.Rectangle, from, to float64) {
 	c.fill(r, theme.line)
 	width := float64(r.Dx())
-	end := int(min(1, to) * width)
-	for x := int(from * width); x < end; x += 3 {
-		c.fill(image.Rect(r.Min.X+x, r.Min.Y, r.Min.X+min(x+3, end), r.Max.Y), theme.gradient(float64(x)/width))
+	c.sweep(r, r.Min.X+int(from*width), r.Min.X+int(min(1, to)*width), theme.gradient)
+}
+
+// sweep fills r from x to end. The colour depends on the place in r, from 0 to 1.
+func (c canvas) sweep(r image.Rectangle, x, end int, at func(float64) color.RGBA) {
+	for ; x < end; x += 3 {
+		c.fill(image.Rect(x, r.Min.Y, min(x+3, end), r.Max.Y), at(float64(x-r.Min.X)/float64(r.Dx())))
 	}
 }
 

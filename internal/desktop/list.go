@@ -24,18 +24,21 @@ type recording struct {
 	path     string
 	meta     audio.Metadata
 	analysis analysis
+	polish   polish
 }
 
 // outcome returns the state of the recording in a workspace.
 func (r *recording) outcome(mode workspace) *outcome {
 	if mode == polishing {
-		return &outcome{}
+		return &r.polish.outcome
 	}
 	return &r.analysis.outcome
 }
 
 // busy reports that a worker needs the recording, so it must stay in the list.
-func (r *recording) busy() bool { return r.analysis.busy() }
+func (r *recording) busy() bool { return r.analysis.busy() || r.polish.busy() }
+
+var monoText = i18n.Message{ID: "mono", Description: "A recording with one channel.", Other: "Mono"}
 
 func (r *recording) name() string { return filepath.Base(r.path) }
 
@@ -44,7 +47,7 @@ func (r *recording) about() string {
 	var channels string
 	switch r.meta.Channels {
 	case 1:
-		channels = locale.Say(i18n.Message{ID: "mono", Description: "A recording with one channel.", Other: "Mono"})
+		channels = locale.Say(monoText)
 	case 2:
 		channels = locale.Say(i18n.Message{ID: "stereo", Description: "A recording with two channels.", Other: "Stereo"})
 	default:

@@ -26,6 +26,7 @@ type palette struct {
 	speech, room  tone          // The marked parts of a recording.
 	gauge         [5]color.RGBA // From too quiet, through right, to too loud.
 	stops         [3]color.RGBA // The gradient of progress.
+	loud          [4]color.RGBA // The gradient of the level meter.
 }
 
 // The official Catppuccin colours, named beside each role.
@@ -47,6 +48,8 @@ var (
 		// Sky, Blue, Green, Peach, Red
 		gauge: [5]color.RGBA{rgb(0x89dceb), rgb(0x89b4fa), rgb(0xa6e3a1), rgb(0xfab387), rgb(0xf38ba8)},
 		stops: [3]color.RGBA{rgb(0xcba6f7), rgb(0xf5c2e7), rgb(0xfab387)}, // Mauve, Pink, Peach
+		// Green, Yellow, Peach, Red
+		loud: [4]color.RGBA{rgb(0xa6e3a1), rgb(0xf9e2af), rgb(0xfab387), rgb(0xf38ba8)},
 	})
 	latte = catppuccin(palette{
 		paper:   rgb(0xeff1f5),
@@ -64,6 +67,7 @@ var (
 		room:    tone{fill: rgb(0x8839ef)},
 		gauge:   [5]color.RGBA{rgb(0x04a5e5), rgb(0x1e66f5), rgb(0x40a02b), rgb(0xfe640b), rgb(0xd20f39)},
 		stops:   [3]color.RGBA{rgb(0x8839ef), rgb(0xea76cb), rgb(0xfe640b)},
+		loud:    [4]color.RGBA{rgb(0x40a02b), rgb(0xdf8e1d), rgb(0xfe640b), rgb(0xd20f39)},
 	})
 	theme = &mocha
 )
@@ -97,6 +101,9 @@ func catppuccin(p palette) palette {
 	for i := range p.stops {
 		p.stops[i] = darken(p.stops[i], p.line, 3)
 	}
+	for i := range p.loud {
+		p.loud[i] = darken(p.loud[i], p.line, 3)
+	}
 	return p
 }
 
@@ -106,6 +113,20 @@ func (p *palette) gradient(at float64) color.RGBA {
 		return blend(p.stops[0], p.stops[1], 2*at)
 	}
 	return blend(p.stops[1], p.stops[2], 2*at-1)
+}
+
+// loudness returns the colour of the level meter at a level in dB. It turns to
+// yellow at -16 dB, as in the terminal.
+func (p *palette) loudness(db float64) color.RGBA {
+	const loud = -16.0
+	if db < loud {
+		return blend(p.loud[0], p.loud[1], max(0, 1-(loud-db)/(loud-quietest)))
+	}
+	at := 2 * (1 - db/loud)
+	if at < 1 {
+		return blend(p.loud[1], p.loud[2], at)
+	}
+	return blend(p.loud[2], p.loud[3], min(1, at-1))
 }
 
 func rgb(n uint32) color.RGBA {
