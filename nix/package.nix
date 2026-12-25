@@ -59,6 +59,8 @@ pkgs.buildGoModule {
   postInstall = ''
     install -Dm644 packaging/jive-vocals.desktop -t "$out/share/applications"
     install -Dm644 pages/icon.svg "$out/share/icons/hicolor/scalable/apps/jive-vocals.svg"
+    install -Dm644 internal/desktop/fonts/*-OFL.txt internal/fonts/NotoSansCJK-OFL.txt -t "$out/share/doc/jive-vocals"
+    install -Dm644 internal/desktop/icons/OFL.txt "$out/share/doc/jive-vocals/FontAwesome-OFL.txt"
   '';
   postFixup = ''
     addDriverRunpath "$out/bin/jive-vocals"

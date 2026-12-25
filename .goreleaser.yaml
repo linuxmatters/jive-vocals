@@ -77,6 +77,19 @@ nfpms:
         dst: /usr/share/icons/hicolor/scalable/apps/jive-vocals.svg
         file_info:
           mode: 0644
+      # The licences of the fonts in the window ask for a copy.
+      - src: internal/desktop/fonts/*-OFL.txt
+        dst: /usr/share/doc/jive-vocals/
+        file_info:
+          mode: 0644
+      - src: internal/fonts/NotoSansCJK-OFL.txt
+        dst: /usr/share/doc/jive-vocals/NotoSansCJK-OFL.txt
+        file_info:
+          mode: 0644
+      - src: internal/desktop/icons/OFL.txt
+        dst: /usr/share/doc/jive-vocals/FontAwesome-OFL.txt
+        file_info:
+          mode: 0644
     # The static FFmpeg library is built on Ubuntu 24.04, so the binaries
     # need glibc 2.39 and GLIBCXX_3.4.29 (GCC 11) or later. Only the window
     # needs the recommended packages, so a server can leave them out.
