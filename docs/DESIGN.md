@@ -58,8 +58,8 @@ audio.
 - The waveform of a recording appears from left to right as the analysis reads it.
 - The selected recording shows its whole waveform, with the speech and the room tone
   that Vocals chose marked on it and named.
-- Beside the waveform are the Recording stars, the gain advice with its level
-  gauge, and the measurements that the terminal shows.
+- Under the waveform, which needs the whole width, are the Recording stars, the gain
+  advice with its level gauge, and the measurements that the terminal shows.
 
 ### Polish
 

@@ -6,7 +6,10 @@ import (
 	"context"
 	"image"
 	"image/color"
+	"os"
+	"os/signal"
 	"runtime"
+	"syscall"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
@@ -35,6 +38,7 @@ type app struct {
 	speaks  interfaceLanguage
 
 	recordings []*recording
+	run        *run // Nil while nothing works.
 	selected   int
 	generation int // Counts the changes to the list.
 	arrivals   chan []candidate
@@ -49,6 +53,9 @@ type app struct {
 	help     helpPanel
 	helps    tipped
 	quits    tipped
+	start    control
+	retry    control
+	leaving  quitPanel
 	add      tipped
 	choose   control
 	dismiss  tipped
@@ -72,21 +79,26 @@ func Run(version string, paths []string) (opened bool, err error) {
 	if err := setAppIcon(); err != nil {
 		return false, err
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
 	v := &app{ctx: ctx, version: version, paths: paths, arrivals: make(chan []candidate)}
-	v.list.app, v.detail.app = v, v
+	v.list.app, v.detail.app, v.leaving.app = v, v, v
 	if runtime.GOOS == "linux" {
 		// Without a preference Guigui runs gsettings to find the mode. Start
 		// dark and let the desktop portal change it. macOS needs neither.
 		ebiten.SetPreferredColorMode(ebiten.ColorModeDark)
 		v.dark = appearance.Watch(ctx)
 	}
+	ebiten.SetWindowClosingHandled(true) // The window can ask first.
 	err = guigui.Run(v, &guigui.RunOptions{
 		Title:          appName,
 		RunGameOptions: &ebiten.RunGameOptions{X11ClassName: "jive-vocals", X11InstanceName: "jive-vocals"},
 		WindowSize:     image.Pt(1150, 760), WindowMinSize: image.Pt(940, 560), AppScale: 1.125,
 	})
+	cancel()
+	if v.run != nil { // The workers remove their temporary files first.
+		<-v.run.over
+	}
 	return v.opened, err
 }
 
@@ -94,9 +106,13 @@ const appName = "Jive Vocals"
 
 func (v *app) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 	v.opened = true
-	if v.done {
+	if v.done || v.ctx.Err() != nil {
 		return ebiten.Termination
 	}
+	if ebiten.IsWindowBeingClosed() {
+		v.quit()
+	}
+	v.follow()
 	select {
 	case dark := <-v.dark:
 		mode := ebiten.ColorModeLight
@@ -162,11 +178,9 @@ func (v *app) show(mode workspace) {
 	guigui.RequestRebuild()
 }
 
-func (v *app) quit() { v.done = true }
-
 // hidden reports that something covers the screen, so its keys must wait.
 func (v *app) hidden() bool {
-	return v.chooser.pending != nil || v.help.popup.IsOpen() || v.language.menu.IsOpen()
+	return v.chooser.pending != nil || v.help.popup.IsOpen() || v.language.menu.IsOpen() || v.leaving.popup.IsOpen()
 }
 
 func (v *app) front() bool { return !v.covered && !v.hidden() }
@@ -180,6 +194,7 @@ func (v *app) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 	k.WriteBool(v.chooser.pending != nil)
 	k.WriteBool(v.help.popup.IsOpen())
 	k.WriteBool(v.language.menu.IsOpen())
+	k.WriteBool(v.leaving.popup.IsOpen())
 	v.ring.writeStateKey(k)
 }
 
@@ -210,6 +225,10 @@ func (v *app) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		v.panel.SetContentConstraints(bw.PanelContentConstraintsFixedWidth)
 		v.ring.field(&v.list)
 		a.AddWidget(&v.detail)
+		if o := v.trouble(); o != nil {
+			v.retry.text = locale.Say(i18n.Message{ID: "try-again", Other: "Try again"})
+			v.ring.add(a, &v.retry)
+		}
 	}
 	if len(v.problems) != 0 {
 		v.dismiss.glyph, v.dismiss.look = "cancel", quiet
@@ -220,7 +239,25 @@ func (v *app) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 		}), v.dismissProblems)
 	}
 	v.buildHelp(a)
+	v.buildLeaving(a)
 	return nil
+}
+
+// trouble returns the problem of the selected recording in the workspace, and
+// prepares the button for another try. Nil means that all is well.
+func (v *app) trouble() *outcome {
+	if v.mode != analysing || len(v.problems) != 0 { // The notice covers its place.
+		return nil
+	}
+	rec := v.recordings[v.selected]
+	if rec.analysis.err == "" {
+		return nil
+	}
+	v.retry.act = nil
+	if v.run == nil {
+		v.retry.act = func() { v.analyse([]*recording{rec}) }
+	}
+	return &rec.analysis.outcome
 }
 
 func (v *app) addTipped(a *guigui.ChildAdder, t *tipped, tip string, act func()) {
@@ -275,9 +312,17 @@ func (v *app) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildL
 		rows.Min.Y, rows.Max.X = head.Max.Y, rows.Max.X-1
 		l.LayoutWidget(&v.panel, rows)
 		l.LayoutWidget(&v.detail, p.body)
+		if o := v.trouble(); o != nil {
+			v.ring.place(l, &v.retry, v.detail.plan(p.body, u).retryAt(o, wide(c, 5*u, &v.retry), u))
+		}
 	}
 	if n := p.notice; !n.Empty() {
 		v.placeTipped(l, &v.dismiss, image.Rect(n.Max.X-7*u/4, n.Min.Y+u/4, n.Max.X-u/2, n.Min.Y+3*u/2))
+	}
+	if v.leaving.popup.IsOpen() {
+		half := v.leaving.Measure(c, guigui.Constraints{}).Div(2)
+		mid := b.Bounds().Min.Add(b.Bounds().Size().Div(2))
+		l.LayoutWidget(&v.leaving.popup, image.Rectangle{Min: mid.Sub(half), Max: mid.Add(half)})
 	}
 	if v.help.popup.IsOpen() {
 		size := v.help.Measure(c, guigui.Constraints{})

@@ -1,12 +1,13 @@
-package ui
+package pool
 
 import "testing"
 
 // TestFilledCells covers the three call-site parameterisations: the dot
 // timeline (timelineWidth, minFilled 0), the separation bar
-// (separationBarWidth, minFilled 0), and GainBar (gainBarWidth, minFilled 1,
+// (separationBarWidth, minFilled 0), and the gain gauge (GainCells, minFilled 1,
 // its clipping override lives outside the helper).
 func TestFilledCells(t *testing.T) {
+	const timelineWidth, separationBarWidth = 8, 3 // As in the terminal.
 	tests := []struct {
 		name      string
 		frac      float64
@@ -30,18 +31,18 @@ func TestFilledCells(t *testing.T) {
 		{"separation above range clamps", 2, separationBarWidth, 0, separationBarWidth},
 
 		// GainBar: width 5, minFilled 1 (one-pip floor).
-		{"gain zero pins one pip", 0, gainBarWidth, 1, 1},
-		{"gain full", 1, gainBarWidth, 1, gainBarWidth},
-		{"gain mid rounds up", 0.5, gainBarWidth, 1, 3},
-		{"gain tiny fraction pins one pip", 0.05, gainBarWidth, 1, 1},
-		{"gain below range pins one pip", -1, gainBarWidth, 1, 1},
-		{"gain above range clamps", 1.2, gainBarWidth, 1, gainBarWidth},
+		{"gain zero pins one pip", 0, GainCells, 1, 1},
+		{"gain full", 1, GainCells, 1, GainCells},
+		{"gain mid rounds up", 0.5, GainCells, 1, 3},
+		{"gain tiny fraction pins one pip", 0.05, GainCells, 1, 1},
+		{"gain below range pins one pip", -1, GainCells, 1, 1},
+		{"gain above range clamps", 1.2, GainCells, 1, GainCells},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			got := filledCells(tc.frac, tc.width, tc.minFilled)
+			got := FilledCells(tc.frac, tc.width, tc.minFilled)
 			if got != tc.want {
-				t.Fatalf("filledCells(%v, %d, %d) = %d, want %d",
+				t.Fatalf("FilledCells(%v, %d, %d) = %d, want %d",
 					tc.frac, tc.width, tc.minFilled, got, tc.want)
 			}
 		})

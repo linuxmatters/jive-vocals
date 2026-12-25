@@ -363,7 +363,7 @@ func renderAnalysisBox(s pool.AdaptedSummary, height int) string {
 // wider separation reads greener (cleaner). Reuses the meter's colour grammar.
 func separationBar(separationDB float64) string {
 	const span = 60.0
-	filled := filledCells(separationDB/span, separationBarWidth, 0)
+	filled := pool.FilledCells(separationDB/span, separationBarWidth, 0)
 
 	ramp := lipgloss.Blend1D(separationBarWidth, cli.ColorRed, cli.ColorYellow, cli.ColorGreen)
 	return renderFilledBar(separationBarWidth, filled, ramp)

@@ -23,6 +23,9 @@ type palette struct {
 	sync          tone // The keyboard focus.
 	end, music    tone // Quit and removal. The current choice.
 	warning       tone
+	speech, room  tone          // The marked parts of a recording.
+	gauge         [5]color.RGBA // From too quiet, through right, to too loud.
+	stops         [3]color.RGBA // The gradient of progress.
 }
 
 // The official Catppuccin colours, named beside each role.
@@ -39,6 +42,11 @@ var (
 		end:     tone{fill: rgb(0xf38ba8)}, // Red
 		music:   tone{fill: rgb(0xf5c2e7)}, // Pink
 		warning: tone{fill: rgb(0xf9e2af)}, // Yellow
+		speech:  tone{fill: rgb(0x94e2d5)}, // Teal
+		room:    tone{fill: rgb(0xcba6f7)}, // Mauve
+		// Sky, Blue, Green, Peach, Red
+		gauge: [5]color.RGBA{rgb(0x89dceb), rgb(0x89b4fa), rgb(0xa6e3a1), rgb(0xfab387), rgb(0xf38ba8)},
+		stops: [3]color.RGBA{rgb(0xcba6f7), rgb(0xf5c2e7), rgb(0xfab387)}, // Mauve, Pink, Peach
 	})
 	latte = catppuccin(palette{
 		paper:   rgb(0xeff1f5),
@@ -52,6 +60,10 @@ var (
 		end:     tone{fill: rgb(0xd20f39)},
 		music:   tone{fill: rgb(0xea76cb)},
 		warning: tone{fill: rgb(0xdf8e1d)},
+		speech:  tone{fill: rgb(0x179299)},
+		room:    tone{fill: rgb(0x8839ef)},
+		gauge:   [5]color.RGBA{rgb(0x04a5e5), rgb(0x1e66f5), rgb(0x40a02b), rgb(0xfe640b), rgb(0xd20f39)},
+		stops:   [3]color.RGBA{rgb(0x8839ef), rgb(0xea76cb), rgb(0xfe640b)},
 	})
 	theme = &mocha
 )
@@ -71,7 +83,7 @@ func usePalette(mode ebiten.ColorMode) {
 // the two backgrounds. Mocha's accents already pass, so they stay official.
 func catppuccin(p palette) palette {
 	p.subtle = darken(p.subtle, p.chrome, 4.5)
-	tones := []*tone{&p.accent, &p.sync, &p.end, &p.music, &p.warning}
+	tones := []*tone{&p.accent, &p.sync, &p.end, &p.music, &p.warning, &p.speech, &p.room}
 	for _, t := range tones {
 		official := t.fill
 		t.fill = darken(official, p.chrome, 3)
@@ -79,7 +91,21 @@ func catppuccin(p palette) palette {
 		// Ink keeps 4.5:1 on a quarter of any accent in either flavour.
 		t.wash = blend(p.paper, official, 0.25)
 	}
+	for i := range p.gauge {
+		p.gauge[i] = darken(p.gauge[i], p.chrome, 3)
+	}
+	for i := range p.stops {
+		p.stops[i] = darken(p.stops[i], p.line, 3)
+	}
 	return p
+}
+
+// gradient returns the colour of progress at a place from 0 to 1.
+func (p *palette) gradient(at float64) color.RGBA {
+	if at < 0.5 {
+		return blend(p.stops[0], p.stops[1], 2*at)
+	}
+	return blend(p.stops[1], p.stops[2], 2*at-1)
 }
 
 func rgb(n uint32) color.RGBA {

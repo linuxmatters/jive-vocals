@@ -4,6 +4,24 @@
     "description": "The name of the workspace that measures recordings, and its button. A verb.",
     "other": "Analyse"
   },
+  "analyse-recordings": {
+    "description": "A button. It measures the recordings that have no measurements.",
+    "one": "Analyse {{.Count}} recording",
+    "other": "Analyse {{.Count}} recordings"
+  },
+  "analysing": {
+    "description": "Vocals measures a recording now.",
+    "other": "Analysing"
+  },
+  "analysis-failed": "Vocals could not analyse this recording.",
+  "cancel": {
+    "description": "A button. It stops the work that runs.",
+    "other": "Cancel"
+  },
+  "cancelling": {
+    "description": "Vocals stops the work, which takes a moment.",
+    "other": "Cancelling"
+  },
   "channels": {
     "description": "The channels of a sound recording.",
     "one": "{{.Count}} channel",
@@ -23,6 +41,10 @@
     "other": "One file for each voice. Vocals never changes the files that you add."
   },
   "drop-recordings-here": "Drop recordings here",
+  "dynamics": {
+    "description": "A measurement: the difference between quiet and loud parts.",
+    "other": "Dynamics"
+  },
   "file-does-not-exist": {
     "description": "Why Vocals did not add a file.",
     "other": "This file does not exist."
@@ -44,11 +66,41 @@
     "other": "Vocals has no permission to read this file."
   },
   "files-not-taken": "Could not take these files: {{.Error}}",
+  "gain-clipping": {
+    "description": "The recording is so loud that its peaks are cut off.",
+    "other": "Clipping"
+  },
+  "gain-fine": {
+    "description": "The input gain is right.",
+    "other": "Level well set"
+  },
+  "gain-hot": {
+    "description": "The recording is a little too loud.",
+    "other": "Too loud"
+  },
+  "gain-quiet": {
+    "description": "The recording is too quiet.",
+    "other": "Too quiet"
+  },
+  "gate-depth": {
+    "description": "How much the noise gate lowers the sound between words.",
+    "other": "Gate depth"
+  },
   "help": "Help",
   "help-add": "Add recordings: drop them on the window, or choose them.",
+  "help-analyse": "Analyse: measure each recording, and see how good it is and how to record the next one better.",
   "help-purpose": "Turn raw voice recordings into broadcast-ready audio.",
+  "input-gain": {
+    "description": "The title of advice about the control on the microphone or its interface.",
+    "other": "Input gain"
+  },
   "interface-language": "Interface language",
   "interface-language-not-saved": "Interface language not saved: {{.Error}}",
+  "keep-the-gain": "Keep the input gain as it is.",
+  "keep-working": {
+    "description": "A button. The person does not quit, and the work continues.",
+    "other": "Keep working"
+  },
   "key-command": {
     "description": "A key on the keyboard of a Mac.",
     "other": "Command"
@@ -61,6 +113,14 @@
     "description": "The Delete key on the keyboard.",
     "other": "Delete"
   },
+  "loudness": {
+    "description": "A measurement: the average loudness of the whole recording.",
+    "other": "Loudness"
+  },
+  "lower-the-gain": {
+    "description": "The input gain is the control on the microphone or its interface.",
+    "other": "Lower the input gain by about {{.Change}}."
+  },
   "mono": {
     "description": "A recording with one channel.",
     "other": "Mono"
@@ -71,20 +131,72 @@
     "other": "{{.Count}} more files were not added."
   },
   "no-file-chooser": "Cannot open file chooser: {{.Error}}",
+  "no-room-tone": "No room tone found",
+  "no-speech": "No speech found",
+  "noise-floor": {
+    "description": "A measurement: the level of the room without a voice.",
+    "other": "Noise floor"
+  },
+  "not-analysed": "Analyse measures this recording and writes a report. It never changes the sound.",
+  "not-measured": "Not measured",
   "polish": {
     "description": "The name of the workspace that makes recordings sound better, and its button. A verb, as in \"polish the sound\". Not the Polish language.",
     "other": "Polish"
   },
   "quit": "Quit",
+  "quit-jive-vocals": "Quit Jive Vocals?",
+  "quit-stops-the-run": "Vocals is still working. Quit stops the work and removes the unfinished files.",
+  "raise-the-gain": "Raise the input gain by about {{.Change}}.",
+  "rating-excellent": {
+    "description": "A rating with five of five stars.",
+    "other": "Excellent"
+  },
+  "rating-fair": {
+    "description": "A rating with two of five stars.",
+    "other": "Fair"
+  },
+  "rating-good": {
+    "description": "A rating with three of five stars.",
+    "other": "Good"
+  },
+  "rating-great": {
+    "description": "A rating with four of five stars.",
+    "other": "Great"
+  },
+  "rating-poor": {
+    "description": "The lowest rating, with one of five stars.",
+    "other": "Poor"
+  },
   "reading-the-files": "Reading the files",
+  "recording-rating": {
+    "description": "The title of the star rating for the recording as it is, before Vocals changes the sound.",
+    "other": "Recording"
+  },
   "recordings-in-the-list": {
     "one": "{{.Count}} recording",
     "other": "{{.Count}} recordings"
   },
   "remove-from-the-list": "Remove from the list",
+  "report": {
+    "description": "Before the name of the file with the measurements.",
+    "other": "Report"
+  },
+  "report-failed": "Vocals could not write every report file.",
+  "room-tone": {
+    "description": "The part of a recording with only the sound of the quiet room.",
+    "other": "Room tone"
+  },
   "same-as-the-desktop": {
     "description": "The first choice in the list of interface languages.",
     "other": "Same as the desktop"
+  },
+  "sibilance": {
+    "description": "A measurement: how strong the hiss of the letter S is.",
+    "other": "Sibilance"
+  },
+  "speech": {
+    "description": "The part of a recording with a voice.",
+    "other": "Speech"
   },
   "stereo": {
     "description": "A recording with two channels.",
@@ -94,5 +206,22 @@
     "description": "After the name of a language. No speaker of that language has checked the translation.",
     "other": "Draft"
   },
-  "version": "Version {{.Version}}"
+  "true-peak": {
+    "description": "A measurement: the highest level of the sound.",
+    "other": "True peak"
+  },
+  "try-again": "Try again",
+  "version": "Version {{.Version}}",
+  "voice-above-noise": {
+    "description": "A measurement: how much louder the voice is than the noise floor.",
+    "other": "Voice above noise"
+  },
+  "voice-average": {
+    "description": "A measurement: the average level of the voice.",
+    "other": "Voice average"
+  },
+  "waiting": {
+    "description": "A recording that Vocals starts soon.",
+    "other": "Waiting for another recording to finish"
+  }
 }

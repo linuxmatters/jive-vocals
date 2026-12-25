@@ -38,6 +38,9 @@ internal/
 │   ├── app.go              # Run(), the root widget and the shared recording list; Tick applies every result from another goroutine
 │   ├── add.go              # drag and drop, file check, notice with the reason for each rejected file
 │   ├── bar.go list.go detail.go help.go language.go chooser.go shortcut.go
+│   ├── run.go              # one run of the shared pool: messages wait in it until Tick takes them; analyse() and the report of each recording
+│   ├── waveform.go         # waveform bars, marks, progress and stars
+│   ├── quit.go             # question before Quit stops a run
 │   ├── screen.go           # control (button), canvas (text and graphics), focusRing (Tab order; Guigui has none)
 │   └── palette.go typography.go icons.go   # the only source of colours, fonts and icons
 ├── appearance/             # light or dark preference of the Linux desktop, from its portal
@@ -48,6 +51,7 @@ internal/
 │   ├── analysis.go         # RunAnalysis() - bounded concurrent multi-file analysis; EmitAnalysisReport()
 │   ├── progress.go         # progressHandler - relays processor progress as messages, brackets pass times
 │   ├── messages.go         # ProgressMsg, FileStartMsg, FileCompleteMsg, AllCompleteMsg, Analysis*Msg, CompletionResult
+│   ├── gain.go             # GainLevel() - filled cells of the gain gauge, for both interfaces
 │   ├── summary.go          # AdaptedSummary - filter-chain values that both interfaces show
 │   └── debugsink.go        # DebugSink - serialised debug log writer
 ├── audio/reader.go         # FFmpeg demuxer/decoder wrapper (Reader, Metadata, OpenAudioFile)
