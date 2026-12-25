@@ -12,7 +12,19 @@ import (
 	"sync/atomic"
 
 	"github.com/go-playground/locales"
+	"github.com/go-playground/locales/de"
+	"github.com/go-playground/locales/el"
 	"github.com/go-playground/locales/en_GB"
+	"github.com/go-playground/locales/es"
+	"github.com/go-playground/locales/fr"
+	"github.com/go-playground/locales/it"
+	"github.com/go-playground/locales/ja"
+	"github.com/go-playground/locales/ko"
+	"github.com/go-playground/locales/nl"
+	"github.com/go-playground/locales/pl"
+	"github.com/go-playground/locales/pt_BR"
+	"github.com/go-playground/locales/vi"
+	"github.com/go-playground/locales/zh"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"golang.org/x/text/language"
 )
@@ -46,7 +58,19 @@ type Language struct {
 
 // Languages is in the order of the names.
 var Languages = []Language{
+	{"de", "Deutsch", true, de.New},
 	{"en", "English", false, en_GB.New},
+	{"es", "Español", true, es.New},
+	{"fr", "Français", true, fr.New},
+	{"it", "Italiano", true, it.New},
+	{"nl", "Nederlands", true, nl.New},
+	{"pl", "Polski", true, pl.New},
+	{"pt", "Português (Brasil)", true, pt_BR.New},
+	{"vi", "Tiếng Việt", true, vi.New},
+	{"el", "Ελληνικά", true, el.New},
+	{"ko", "한국어", true, ko.New},
+	{"ja", "日本語", true, ja.New},
+	{"zh", "简体中文", true, zh.New},
 }
 
 // Find returns the language with this code.

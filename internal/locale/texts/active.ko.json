@@ -1,0 +1,398 @@
+{
+  "add-recordings": {
+    "hash": "sha1-054630bfd900988f722a6f52b47e174e2fbb400a",
+    "other": "녹음 추가"
+  },
+  "after": {
+    "hash": "sha1-ef457307764c7ac2dfa37dd54f04c5b1e884613c",
+    "other": "처리 후"
+  },
+  "analyse": {
+    "hash": "sha1-9be31e25709f30afcba7ba5d95a38a5bad45ea4a",
+    "other": "분석"
+  },
+  "analyse-recordings": {
+    "hash": "sha1-20f12479a46c6639817f7e6fd3a2a90d0b59902a",
+    "other": "녹음 {{.Count}}개 분석"
+  },
+  "analysing": {
+    "hash": "sha1-ba64c52023397f7223ba87346bffa982a02e762e",
+    "other": "분석 중"
+  },
+  "before": {
+    "hash": "sha1-c0395bbfdb57936e5f6714099c59a08622ef9a3e",
+    "other": "처리 전"
+  },
+  "cancel": {
+    "hash": "sha1-ff2298cdfd95cf488332f51b6f33d25d97ffb66d",
+    "other": "취소"
+  },
+  "cancelling": {
+    "hash": "sha1-cf774712aad738b820fba8953745ef84a0e03977",
+    "other": "취소하는 중"
+  },
+  "channels": {
+    "hash": "sha1-dbc234c15cc09bdc5eaa38f0d705989c059d80b3",
+    "other": "채널 {{.Count}}개"
+  },
+  "choose-a-recording": {
+    "hash": "sha1-8aab30c64004f06e06794ccf1a7d37d6b7170d70",
+    "other": "녹음 선택"
+  },
+  "choose-recordings": {
+    "hash": "sha1-7801ad21c47878af7aeef984c5df2b40345ecbd2",
+    "other": "녹음 선택"
+  },
+  "dismiss": {
+    "hash": "sha1-cd124fe1fc8993d09684eceee598dab2a494391b",
+    "other": "닫기"
+  },
+  "drop-hint": {
+    "hash": "sha1-c5226c609b059af500ec0e4c5694e44f3d8dc17c",
+    "other": "목소리마다 파일 하나입니다. Vocals는 추가한 파일을 바꾸지 않습니다."
+  },
+  "drop-recordings-here": {
+    "hash": "sha1-c1d48c3b93b22ac6bff40b8a552956eb42c0cb68",
+    "other": "여기에 녹음을 놓으세요"
+  },
+  "dynamics": {
+    "hash": "sha1-d10cf54dec129f2353d2f3e30a9a3e2f2a4884e7",
+    "other": "다이내믹"
+  },
+  "elapsed": {
+    "hash": "sha1-dd5ef11f9619be0241e088cc98b55d1f5a3c57b4",
+    "other": "경과"
+  },
+  "file-does-not-exist": {
+    "hash": "sha1-876dcedd7ea502b87bf3333b8be1154fd62bf92c",
+    "other": "이 파일은 없습니다."
+  },
+  "file-error": {
+    "hash": "sha1-89d9a6bbbcd0c56fd68b388c57b29d3011c2e9a3",
+    "other": "Vocals가 이 파일을 읽을 수 없습니다: {{.Error}}"
+  },
+  "file-is-a-folder": {
+    "hash": "sha1-348392a17822bab7b9b5f6f8c9b3327b3e2f9dd4",
+    "other": "폴더입니다. 안에 있는 녹음을 추가하세요."
+  },
+  "file-is-not-a-recording": {
+    "hash": "sha1-b717d12ae8be7db590e9ab8059285275852847d3",
+    "other": "Vocals가 읽을 수 있는 녹음이 아닙니다."
+  },
+  "file-not-readable": {
+    "hash": "sha1-dc8e2af1356025a937a7cdc3fdb1d25092e9bc11",
+    "other": "Vocals에 이 파일을 읽을 권한이 없습니다."
+  },
+  "files-not-taken": {
+    "hash": "sha1-0d62741689a00d4def60cc338e95e23caef56879",
+    "other": "이 파일을 사용할 수 없습니다: {{.Error}}"
+  },
+  "filter-compressor": {
+    "hash": "sha1-c4a7f8e61cb7917b8042c7c9a57614ae7cfaa78c",
+    "other": "컴프레서"
+  },
+  "filter-de-esser": {
+    "hash": "sha1-47395070530d6a64e708cb125e64cb7f16b306a8",
+    "other": "디에서"
+  },
+  "filter-denoise": {
+    "hash": "sha1-f05399b2be8008a7f879a54fd35387506a3af9c2",
+    "other": "노이즈 제거"
+  },
+  "filter-downmix": {
+    "hash": "sha1-0d873df4a0aa716777daa6230997ca12b8126f50",
+    "other": "다운믹스"
+  },
+  "filter-gate": {
+    "hash": "sha1-f10965ca11494cf9b1fb4c05141098d0e6e2ad80",
+    "other": "게이트"
+  },
+  "filter-high-pass": {
+    "hash": "sha1-b439ab58e3d0a8604082a056e0be409f2013455d",
+    "other": "하이패스"
+  },
+  "filter-limiter": {
+    "hash": "sha1-49c2cb526210ce67b7f8affff568229b50f56896",
+    "other": "리미터"
+  },
+  "filter-low-pass": {
+    "hash": "sha1-f28401ee3020ae2e24e4b540538061f87663a71c",
+    "other": "로우패스"
+  },
+  "filter-off": {
+    "hash": "sha1-db1ffadce8833cfabd3091e582eae9eeaa87477a",
+    "other": "꺼짐"
+  },
+  "finished-file": {
+    "hash": "sha1-380e93ed49e587d01ceac174d319b3c520b429b6",
+    "other": "완성 파일"
+  },
+  "gain-clipping": {
+    "hash": "sha1-4f3798f79acf7537be78a9ae812c5cbac1bcfb89",
+    "other": "클리핑"
+  },
+  "gain-fine": {
+    "hash": "sha1-626d803a5946be690350a32ef99af461db9bd7cb",
+    "other": "알맞은 레벨"
+  },
+  "gain-hot": {
+    "hash": "sha1-f3daedbcfd360c5329b576a40dc31a6ad26d2bb6",
+    "other": "너무 큼"
+  },
+  "gain-quiet": {
+    "hash": "sha1-96da94ac494a9af38eaeeb56c852e950da30d095",
+    "other": "너무 작음"
+  },
+  "gate-depth": {
+    "hash": "sha1-ee923b3b87b7fb88d23847af943839f6d5cfe985",
+    "other": "게이트 깊이"
+  },
+  "help": {
+    "hash": "sha1-c47ae15370cfe1ed2781eedc1dc2547d12d9e972",
+    "other": "도움말"
+  },
+  "help-add": {
+    "hash": "sha1-89e27c5098b69c8d3132fbe615c5dc0bcf26694a",
+    "other": "녹음 추가: 창에 놓거나 선택하세요."
+  },
+  "help-analyse": {
+    "hash": "sha1-c2b13ec19039ab2aaafc68eca688dd38b53e688d",
+    "other": "분석: 녹음을 측정해 품질과 다음 녹음을 더 좋게 하는 방법을 보여 줍니다."
+  },
+  "help-polish": {
+    "hash": "sha1-97c7d8ed5688547ec19ae4107594099a40e74077",
+    "other": "다듬기: 녹음마다 옆에 완성본을 만듭니다. 원본은 그대로 둡니다."
+  },
+  "help-purpose": {
+    "hash": "sha1-24b4fcad6a91d1406c3a90fbd964d56451519d27",
+    "other": "가공하지 않은 음성 녹음을 방송할 수 있는 오디오로 만듭니다."
+  },
+  "input-gain": {
+    "hash": "sha1-3fc72cf6019630cde5e811db8487dc0fab241b54",
+    "other": "입력 게인"
+  },
+  "interface-language": {
+    "hash": "sha1-9407e9ca65ce326b3ca3d00c32f9af4c26ca2225",
+    "other": "화면 언어"
+  },
+  "interface-language-not-saved": {
+    "hash": "sha1-175d4f2c3b0cdd25c15c2371f178ac4bd945f4b4",
+    "other": "화면 언어를 저장하지 못했습니다: {{.Error}}"
+  },
+  "keep-the-gain": {
+    "hash": "sha1-fb9d2ada2cc5e9a334fa81bc18c726cb625403d0",
+    "other": "입력 게인을 그대로 두세요."
+  },
+  "keep-working": {
+    "hash": "sha1-d487803a4fb7863a3fb0927b3e4d73082704e5c0",
+    "other": "계속 작업"
+  },
+  "key-command": {
+    "hash": "sha1-c4dd6e41cf5958db6dfc4196343cd9aa89fe0677",
+    "other": "Command"
+  },
+  "key-ctrl": {
+    "hash": "sha1-61821ed9d9fc06232e4264e5ec4fa2c8c7c9290d",
+    "other": "Ctrl"
+  },
+  "key-delete": {
+    "hash": "sha1-e0628d0d3558ef1ac5d4bbb68c358ba782fcf95e",
+    "other": "Delete"
+  },
+  "loudness": {
+    "hash": "sha1-98d782ed0191c5a7c19ecc31526dbd50a07229f5",
+    "other": "라우드니스"
+  },
+  "lower-the-gain": {
+    "hash": "sha1-9152bcb776863bbc6dd249e23bb81ce8a529db41",
+    "other": "입력 게인을 약 {{.Change}} 낮추세요."
+  },
+  "mono": {
+    "hash": "sha1-6339e0162beac1932e0ddd23ff724675731ac9e9",
+    "other": "모노"
+  },
+  "more-files-not-added": {
+    "hash": "sha1-f87f2acbf630961f787fffd0bb7103fda392c7e1",
+    "other": "파일 {{.Count}}개를 더 추가하지 못했습니다."
+  },
+  "no-file-chooser": {
+    "hash": "sha1-247ba261949e83660f66ec33188e16411fc8a508",
+    "other": "파일 선택 창을 열 수 없습니다: {{.Error}}"
+  },
+  "no-room-tone": {
+    "hash": "sha1-5f75960b872472ae92e09279f999f90596ae8496",
+    "other": "룸 톤을 찾지 못함"
+  },
+  "no-speech": {
+    "hash": "sha1-08714be1f35a7484d89137f6b9f8ef08b2301251",
+    "other": "음성을 찾지 못함"
+  },
+  "noise-floor": {
+    "hash": "sha1-0765b7d9e0a5c142d73e7165e84ac08ca5a17b8e",
+    "other": "노이즈 플로어"
+  },
+  "not-analysed": {
+    "hash": "sha1-37183dee1e96701c3c1802a4364b64b9ecaad3d2",
+    "other": "분석은 이 녹음을 측정하고 보고서를 씁니다. 소리는 바꾸지 않습니다."
+  },
+  "not-measured": {
+    "hash": "sha1-6e95bdc32fd39824553876306fd6a8eefe0b6c98",
+    "other": "측정 안 됨"
+  },
+  "not-polished": {
+    "hash": "sha1-f03252ee87355b77337a23b8f86b9cb60ee9e8d8",
+    "other": "다듬기는 이 녹음 옆에 방송할 수 있는 복사본을 만듭니다. 원본은 바꾸지 않습니다."
+  },
+  "pass-analyse": {
+    "hash": "sha1-08d5c6546968eddee09ca13c7f319dbddc442915",
+    "other": "분석"
+  },
+  "pass-measure": {
+    "hash": "sha1-98427a0fb45fb2046b31659d2227ec6f6de1ea67",
+    "other": "측정"
+  },
+  "pass-normalise": {
+    "hash": "sha1-baa4988f736bc59e79fd3bfc08f970657b3297de",
+    "other": "정규화"
+  },
+  "pass-process": {
+    "hash": "sha1-e2abc411cf92375ed6a087991fb18488c052f504",
+    "other": "처리"
+  },
+  "polish": {
+    "hash": "sha1-52f94e0048f9f3b0df6ac340d004a09c7e38f744",
+    "other": "다듬기"
+  },
+  "polish-recordings": {
+    "hash": "sha1-97f0f9bb8d6c7dc8ddc08c1a76502fdb05d9ab76",
+    "other": "녹음 {{.Count}}개 다듬기"
+  },
+  "processed-rating": {
+    "hash": "sha1-4c69a5f032b379e1a7819ff29147410ac753d5d1",
+    "other": "결과"
+  },
+  "progress": {
+    "hash": "sha1-3b302e159898912bcbe6687bc9674b6934b12296",
+    "other": "진행 상황"
+  },
+  "quit": {
+    "hash": "sha1-1a2285d8881f226e13430515a9dd2b9fb6294200",
+    "other": "종료"
+  },
+  "quit-jive-vocals": {
+    "hash": "sha1-1a04b8cfbf541b0cb343730630b5a90e2aba275a",
+    "other": "Jive Vocals를 종료할까요?"
+  },
+  "quit-stops-the-run": {
+    "hash": "sha1-9ce1eee3e499eb5903fd35cd04d39fc72b49e5ee",
+    "other": "Vocals가 아직 작업 중입니다. 종료하면 작업을 멈추고 완성되지 않은 파일을 지웁니다."
+  },
+  "raise-the-gain": {
+    "hash": "sha1-7019fa1fa0014aef27d17d3eed069a026a35cc75",
+    "other": "입력 게인을 약 {{.Change}} 높이세요."
+  },
+  "rating-excellent": {
+    "hash": "sha1-6e8e02bd940a34df8773bd96c6bbbb45fa11ddae",
+    "other": "최고"
+  },
+  "rating-fair": {
+    "hash": "sha1-f9fcd696f7e21e955abeb7ccae2aa404671b591d",
+    "other": "보통"
+  },
+  "rating-good": {
+    "hash": "sha1-2998e115d759e6ead076b20c052e3a0006b6f971",
+    "other": "좋음"
+  },
+  "rating-great": {
+    "hash": "sha1-f109abc496c659330c3ff7ab54fd58780da6600c",
+    "other": "아주 좋음"
+  },
+  "rating-poor": {
+    "hash": "sha1-5f245ac8f2ecdea9eaf8c21f30b7251158e944fe",
+    "other": "나쁨"
+  },
+  "reading-the-files": {
+    "hash": "sha1-0fe3ff5c85a0cea7fb020930178251cc7dd33944",
+    "other": "파일을 읽는 중"
+  },
+  "recording-failed": {
+    "hash": "sha1-9d722c5a3c5bb2cd071e964a1ee4d8dc48143ea7",
+    "other": "Vocals가 이 녹음을 처리하지 못했습니다."
+  },
+  "recording-rating": {
+    "hash": "sha1-05df27077bb1918556b56831e6fba707017ca2dc",
+    "other": "녹음"
+  },
+  "recordings-in-the-list": {
+    "hash": "sha1-9a7da09f642e455e553f7a4fd9274227f131cc40",
+    "other": "녹음 {{.Count}}개"
+  },
+  "remove-from-the-list": {
+    "hash": "sha1-f059d5f00cc1852d4f0166e90c8794cdd09a6d70",
+    "other": "목록에서 빼기"
+  },
+  "report": {
+    "hash": "sha1-a8eb8af306f3fd2a13b0f534385b9c74e60bbe74",
+    "other": "보고서"
+  },
+  "report-failed": {
+    "hash": "sha1-99c41d7ccb5ce0b13cb58a99eec887951a0efec4",
+    "other": "일부 보고서를 쓰지 못했습니다."
+  },
+  "room-tone": {
+    "hash": "sha1-2eebb887d2a7ecb223560ef38c55aa35e5c85396",
+    "other": "룸 톤"
+  },
+  "same-as-the-desktop": {
+    "hash": "sha1-dc488e7b6a38a45ede1fcf5b35588d5ac14f6f0f",
+    "other": "시스템과 같게"
+  },
+  "sibilance": {
+    "hash": "sha1-71e5d8409f9d62b896f037946c37a2491a5f7616",
+    "other": "치찰음"
+  },
+  "speech": {
+    "hash": "sha1-efd68fe189ff746f41bf926e2b65d62326f0aa0d",
+    "other": "음성"
+  },
+  "speed": {
+    "hash": "sha1-cd7b06d243ebf9efdd19a1e8da8f2fc484e0b1e7",
+    "other": "속도"
+  },
+  "stereo": {
+    "hash": "sha1-309698da12988697c4e7ea9867b76910c6d9a1be",
+    "other": "스테레오"
+  },
+  "too-short": {
+    "hash": "sha1-bacb84a8c4a649c81517f7f073ed2349edeb9db8",
+    "other": "이 녹음은 너무 짧아 파형을 표시할 수 없습니다."
+  },
+  "translation-draft": {
+    "hash": "sha1-6df0511ced7fbe9110ca78ae6eb7cbd8a3a32392",
+    "other": "초안"
+  },
+  "true-peak": {
+    "hash": "sha1-619b56b7150e1a7e4a4045dba69b36de5d4e613c",
+    "other": "트루 피크"
+  },
+  "try-again": {
+    "hash": "sha1-042c862e4467d7d057cced262e6869dd75c22b7d",
+    "other": "다시 시도"
+  },
+  "version": {
+    "hash": "sha1-07329fb5b0a96e98be9a22af5225e4247d7a5e97",
+    "other": "버전 {{.Version}}"
+  },
+  "voice-above-noise": {
+    "hash": "sha1-0cd5ef01f24f3f5de35427233d0e7cc08e8fc843",
+    "other": "음성과 노이즈의 차이"
+  },
+  "voice-average": {
+    "hash": "sha1-1b76976e283bd84640cc8ab9df00f12d2ebc21ea",
+    "other": "음성 평균"
+  },
+  "waiting": {
+    "hash": "sha1-da709571ef5491bc06f1cc75f08c78d378e14c29",
+    "other": "다른 녹음의 처리가 끝나기를 기다리는 중"
+  }
+}

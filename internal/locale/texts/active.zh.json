@@ -1,0 +1,398 @@
+{
+  "add-recordings": {
+    "hash": "sha1-054630bfd900988f722a6f52b47e174e2fbb400a",
+    "other": "添加录音"
+  },
+  "after": {
+    "hash": "sha1-ef457307764c7ac2dfa37dd54f04c5b1e884613c",
+    "other": "处理后"
+  },
+  "analyse": {
+    "hash": "sha1-9be31e25709f30afcba7ba5d95a38a5bad45ea4a",
+    "other": "分析"
+  },
+  "analyse-recordings": {
+    "hash": "sha1-20f12479a46c6639817f7e6fd3a2a90d0b59902a",
+    "other": "分析 {{.Count}} 个录音"
+  },
+  "analysing": {
+    "hash": "sha1-ba64c52023397f7223ba87346bffa982a02e762e",
+    "other": "正在分析"
+  },
+  "before": {
+    "hash": "sha1-c0395bbfdb57936e5f6714099c59a08622ef9a3e",
+    "other": "处理前"
+  },
+  "cancel": {
+    "hash": "sha1-ff2298cdfd95cf488332f51b6f33d25d97ffb66d",
+    "other": "取消"
+  },
+  "cancelling": {
+    "hash": "sha1-cf774712aad738b820fba8953745ef84a0e03977",
+    "other": "正在取消"
+  },
+  "channels": {
+    "hash": "sha1-dbc234c15cc09bdc5eaa38f0d705989c059d80b3",
+    "other": "{{.Count}} 个声道"
+  },
+  "choose-a-recording": {
+    "hash": "sha1-8aab30c64004f06e06794ccf1a7d37d6b7170d70",
+    "other": "选择录音"
+  },
+  "choose-recordings": {
+    "hash": "sha1-7801ad21c47878af7aeef984c5df2b40345ecbd2",
+    "other": "选择录音"
+  },
+  "dismiss": {
+    "hash": "sha1-cd124fe1fc8993d09684eceee598dab2a494391b",
+    "other": "关闭"
+  },
+  "drop-hint": {
+    "hash": "sha1-c5226c609b059af500ec0e4c5694e44f3d8dc17c",
+    "other": "每位说话者一个文件。Vocals 绝不会更改您添加的文件。"
+  },
+  "drop-recordings-here": {
+    "hash": "sha1-c1d48c3b93b22ac6bff40b8a552956eb42c0cb68",
+    "other": "将录音拖到这里"
+  },
+  "dynamics": {
+    "hash": "sha1-d10cf54dec129f2353d2f3e30a9a3e2f2a4884e7",
+    "other": "动态"
+  },
+  "elapsed": {
+    "hash": "sha1-dd5ef11f9619be0241e088cc98b55d1f5a3c57b4",
+    "other": "已用"
+  },
+  "file-does-not-exist": {
+    "hash": "sha1-876dcedd7ea502b87bf3333b8be1154fd62bf92c",
+    "other": "此文件不存在。"
+  },
+  "file-error": {
+    "hash": "sha1-89d9a6bbbcd0c56fd68b388c57b29d3011c2e9a3",
+    "other": "Vocals 无法读取此文件：{{.Error}}"
+  },
+  "file-is-a-folder": {
+    "hash": "sha1-348392a17822bab7b9b5f6f8c9b3327b3e2f9dd4",
+    "other": "这是文件夹。请添加其中的录音。"
+  },
+  "file-is-not-a-recording": {
+    "hash": "sha1-b717d12ae8be7db590e9ab8059285275852847d3",
+    "other": "这不是 Vocals 可以读取的录音。"
+  },
+  "file-not-readable": {
+    "hash": "sha1-dc8e2af1356025a937a7cdc3fdb1d25092e9bc11",
+    "other": "Vocals 没有读取此文件的权限。"
+  },
+  "files-not-taken": {
+    "hash": "sha1-0d62741689a00d4def60cc338e95e23caef56879",
+    "other": "无法使用这些文件：{{.Error}}"
+  },
+  "filter-compressor": {
+    "hash": "sha1-c4a7f8e61cb7917b8042c7c9a57614ae7cfaa78c",
+    "other": "压缩"
+  },
+  "filter-de-esser": {
+    "hash": "sha1-47395070530d6a64e708cb125e64cb7f16b306a8",
+    "other": "去齿音"
+  },
+  "filter-denoise": {
+    "hash": "sha1-f05399b2be8008a7f879a54fd35387506a3af9c2",
+    "other": "降噪"
+  },
+  "filter-downmix": {
+    "hash": "sha1-0d873df4a0aa716777daa6230997ca12b8126f50",
+    "other": "混为单声道"
+  },
+  "filter-gate": {
+    "hash": "sha1-f10965ca11494cf9b1fb4c05141098d0e6e2ad80",
+    "other": "噪声门"
+  },
+  "filter-high-pass": {
+    "hash": "sha1-b439ab58e3d0a8604082a056e0be409f2013455d",
+    "other": "高通"
+  },
+  "filter-limiter": {
+    "hash": "sha1-49c2cb526210ce67b7f8affff568229b50f56896",
+    "other": "限制器"
+  },
+  "filter-low-pass": {
+    "hash": "sha1-f28401ee3020ae2e24e4b540538061f87663a71c",
+    "other": "低通"
+  },
+  "filter-off": {
+    "hash": "sha1-db1ffadce8833cfabd3091e582eae9eeaa87477a",
+    "other": "关闭"
+  },
+  "finished-file": {
+    "hash": "sha1-380e93ed49e587d01ceac174d319b3c520b429b6",
+    "other": "最终文件"
+  },
+  "gain-clipping": {
+    "hash": "sha1-4f3798f79acf7537be78a9ae812c5cbac1bcfb89",
+    "other": "削波"
+  },
+  "gain-fine": {
+    "hash": "sha1-626d803a5946be690350a32ef99af461db9bd7cb",
+    "other": "电平合适"
+  },
+  "gain-hot": {
+    "hash": "sha1-f3daedbcfd360c5329b576a40dc31a6ad26d2bb6",
+    "other": "音量过大"
+  },
+  "gain-quiet": {
+    "hash": "sha1-96da94ac494a9af38eaeeb56c852e950da30d095",
+    "other": "音量过小"
+  },
+  "gate-depth": {
+    "hash": "sha1-ee923b3b87b7fb88d23847af943839f6d5cfe985",
+    "other": "噪声门深度"
+  },
+  "help": {
+    "hash": "sha1-c47ae15370cfe1ed2781eedc1dc2547d12d9e972",
+    "other": "帮助"
+  },
+  "help-add": {
+    "hash": "sha1-89e27c5098b69c8d3132fbe615c5dc0bcf26694a",
+    "other": "添加录音：拖到窗口中，或进行选择。"
+  },
+  "help-analyse": {
+    "hash": "sha1-c2b13ec19039ab2aaafc68eca688dd38b53e688d",
+    "other": "分析：测量每个录音，了解其质量以及如何改进下一次录音。"
+  },
+  "help-polish": {
+    "hash": "sha1-97c7d8ed5688547ec19ae4107594099a40e74077",
+    "other": "精修：在每个录音旁生成一份成品副本。原文件保持不变。"
+  },
+  "help-purpose": {
+    "hash": "sha1-24b4fcad6a91d1406c3a90fbd964d56451519d27",
+    "other": "将原始人声录音变成可直接播出的音频。"
+  },
+  "input-gain": {
+    "hash": "sha1-3fc72cf6019630cde5e811db8487dc0fab241b54",
+    "other": "输入增益"
+  },
+  "interface-language": {
+    "hash": "sha1-9407e9ca65ce326b3ca3d00c32f9af4c26ca2225",
+    "other": "界面语言"
+  },
+  "interface-language-not-saved": {
+    "hash": "sha1-175d4f2c3b0cdd25c15c2371f178ac4bd945f4b4",
+    "other": "未能保存界面语言：{{.Error}}"
+  },
+  "keep-the-gain": {
+    "hash": "sha1-fb9d2ada2cc5e9a334fa81bc18c726cb625403d0",
+    "other": "输入增益保持不变即可。"
+  },
+  "keep-working": {
+    "hash": "sha1-d487803a4fb7863a3fb0927b3e4d73082704e5c0",
+    "other": "继续处理"
+  },
+  "key-command": {
+    "hash": "sha1-c4dd6e41cf5958db6dfc4196343cd9aa89fe0677",
+    "other": "Command"
+  },
+  "key-ctrl": {
+    "hash": "sha1-61821ed9d9fc06232e4264e5ec4fa2c8c7c9290d",
+    "other": "Ctrl"
+  },
+  "key-delete": {
+    "hash": "sha1-e0628d0d3558ef1ac5d4bbb68c358ba782fcf95e",
+    "other": "Delete"
+  },
+  "loudness": {
+    "hash": "sha1-98d782ed0191c5a7c19ecc31526dbd50a07229f5",
+    "other": "响度"
+  },
+  "lower-the-gain": {
+    "hash": "sha1-9152bcb776863bbc6dd249e23bb81ce8a529db41",
+    "other": "将输入增益降低约 {{.Change}}。"
+  },
+  "mono": {
+    "hash": "sha1-6339e0162beac1932e0ddd23ff724675731ac9e9",
+    "other": "单声道"
+  },
+  "more-files-not-added": {
+    "hash": "sha1-f87f2acbf630961f787fffd0bb7103fda392c7e1",
+    "other": "另有 {{.Count}} 个文件未添加。"
+  },
+  "no-file-chooser": {
+    "hash": "sha1-247ba261949e83660f66ec33188e16411fc8a508",
+    "other": "无法打开文件选择窗口：{{.Error}}"
+  },
+  "no-room-tone": {
+    "hash": "sha1-5f75960b872472ae92e09279f999f90596ae8496",
+    "other": "未找到房间环境声"
+  },
+  "no-speech": {
+    "hash": "sha1-08714be1f35a7484d89137f6b9f8ef08b2301251",
+    "other": "未找到人声"
+  },
+  "noise-floor": {
+    "hash": "sha1-0765b7d9e0a5c142d73e7165e84ac08ca5a17b8e",
+    "other": "本底噪声"
+  },
+  "not-analysed": {
+    "hash": "sha1-37183dee1e96701c3c1802a4364b64b9ecaad3d2",
+    "other": "分析会测量此录音并生成报告，绝不会改变声音。"
+  },
+  "not-measured": {
+    "hash": "sha1-6e95bdc32fd39824553876306fd6a8eefe0b6c98",
+    "other": "未测量"
+  },
+  "not-polished": {
+    "hash": "sha1-f03252ee87355b77337a23b8f86b9cb60ee9e8d8",
+    "other": "精修会在此录音旁生成一份可直接播出的副本，绝不会更改原文件。"
+  },
+  "pass-analyse": {
+    "hash": "sha1-08d5c6546968eddee09ca13c7f319dbddc442915",
+    "other": "分析"
+  },
+  "pass-measure": {
+    "hash": "sha1-98427a0fb45fb2046b31659d2227ec6f6de1ea67",
+    "other": "测量"
+  },
+  "pass-normalise": {
+    "hash": "sha1-baa4988f736bc59e79fd3bfc08f970657b3297de",
+    "other": "标准化"
+  },
+  "pass-process": {
+    "hash": "sha1-e2abc411cf92375ed6a087991fb18488c052f504",
+    "other": "处理"
+  },
+  "polish": {
+    "hash": "sha1-52f94e0048f9f3b0df6ac340d004a09c7e38f744",
+    "other": "精修"
+  },
+  "polish-recordings": {
+    "hash": "sha1-97f0f9bb8d6c7dc8ddc08c1a76502fdb05d9ab76",
+    "other": "精修 {{.Count}} 个录音"
+  },
+  "processed-rating": {
+    "hash": "sha1-4c69a5f032b379e1a7819ff29147410ac753d5d1",
+    "other": "处理结果"
+  },
+  "progress": {
+    "hash": "sha1-3b302e159898912bcbe6687bc9674b6934b12296",
+    "other": "进度"
+  },
+  "quit": {
+    "hash": "sha1-1a2285d8881f226e13430515a9dd2b9fb6294200",
+    "other": "退出"
+  },
+  "quit-jive-vocals": {
+    "hash": "sha1-1a04b8cfbf541b0cb343730630b5a90e2aba275a",
+    "other": "要退出 Jive Vocals 吗？"
+  },
+  "quit-stops-the-run": {
+    "hash": "sha1-9ce1eee3e499eb5903fd35cd04d39fc72b49e5ee",
+    "other": "Vocals 仍在处理。退出会停止处理并删除未完成的文件。"
+  },
+  "raise-the-gain": {
+    "hash": "sha1-7019fa1fa0014aef27d17d3eed069a026a35cc75",
+    "other": "将输入增益提高约 {{.Change}}。"
+  },
+  "rating-excellent": {
+    "hash": "sha1-6e8e02bd940a34df8773bd96c6bbbb45fa11ddae",
+    "other": "极佳"
+  },
+  "rating-fair": {
+    "hash": "sha1-f9fcd696f7e21e955abeb7ccae2aa404671b591d",
+    "other": "一般"
+  },
+  "rating-good": {
+    "hash": "sha1-2998e115d759e6ead076b20c052e3a0006b6f971",
+    "other": "良好"
+  },
+  "rating-great": {
+    "hash": "sha1-f109abc496c659330c3ff7ab54fd58780da6600c",
+    "other": "很好"
+  },
+  "rating-poor": {
+    "hash": "sha1-5f245ac8f2ecdea9eaf8c21f30b7251158e944fe",
+    "other": "较差"
+  },
+  "reading-the-files": {
+    "hash": "sha1-0fe3ff5c85a0cea7fb020930178251cc7dd33944",
+    "other": "正在读取文件"
+  },
+  "recording-failed": {
+    "hash": "sha1-9d722c5a3c5bb2cd071e964a1ee4d8dc48143ea7",
+    "other": "Vocals 无法处理此录音。"
+  },
+  "recording-rating": {
+    "hash": "sha1-05df27077bb1918556b56831e6fba707017ca2dc",
+    "other": "录音"
+  },
+  "recordings-in-the-list": {
+    "hash": "sha1-9a7da09f642e455e553f7a4fd9274227f131cc40",
+    "other": "{{.Count}} 个录音"
+  },
+  "remove-from-the-list": {
+    "hash": "sha1-f059d5f00cc1852d4f0166e90c8794cdd09a6d70",
+    "other": "从列表中移除"
+  },
+  "report": {
+    "hash": "sha1-a8eb8af306f3fd2a13b0f534385b9c74e60bbe74",
+    "other": "报告"
+  },
+  "report-failed": {
+    "hash": "sha1-99c41d7ccb5ce0b13cb58a99eec887951a0efec4",
+    "other": "Vocals 未能写入所有报告文件。"
+  },
+  "room-tone": {
+    "hash": "sha1-2eebb887d2a7ecb223560ef38c55aa35e5c85396",
+    "other": "房间环境声"
+  },
+  "same-as-the-desktop": {
+    "hash": "sha1-dc488e7b6a38a45ede1fcf5b35588d5ac14f6f0f",
+    "other": "与系统相同"
+  },
+  "sibilance": {
+    "hash": "sha1-71e5d8409f9d62b896f037946c37a2491a5f7616",
+    "other": "齿音"
+  },
+  "speech": {
+    "hash": "sha1-efd68fe189ff746f41bf926e2b65d62326f0aa0d",
+    "other": "人声"
+  },
+  "speed": {
+    "hash": "sha1-cd7b06d243ebf9efdd19a1e8da8f2fc484e0b1e7",
+    "other": "速度"
+  },
+  "stereo": {
+    "hash": "sha1-309698da12988697c4e7ea9867b76910c6d9a1be",
+    "other": "立体声"
+  },
+  "too-short": {
+    "hash": "sha1-bacb84a8c4a649c81517f7f073ed2349edeb9db8",
+    "other": "此录音太短，无法显示波形。"
+  },
+  "translation-draft": {
+    "hash": "sha1-6df0511ced7fbe9110ca78ae6eb7cbd8a3a32392",
+    "other": "草稿"
+  },
+  "true-peak": {
+    "hash": "sha1-619b56b7150e1a7e4a4045dba69b36de5d4e613c",
+    "other": "真峰值"
+  },
+  "try-again": {
+    "hash": "sha1-042c862e4467d7d057cced262e6869dd75c22b7d",
+    "other": "重试"
+  },
+  "version": {
+    "hash": "sha1-07329fb5b0a96e98be9a22af5225e4247d7a5e97",
+    "other": "版本 {{.Version}}"
+  },
+  "voice-above-noise": {
+    "hash": "sha1-0cd5ef01f24f3f5de35427233d0e7cc08e8fc843",
+    "other": "人声高于噪声"
+  },
+  "voice-average": {
+    "hash": "sha1-1b76976e283bd84640cc8ab9df00f12d2ebc21ea",
+    "other": "人声平均"
+  },
+  "waiting": {
+    "hash": "sha1-da709571ef5491bc06f1cc75f08c78d378e14c29",
+    "other": "正在等待其他录音处理完成"
+  }
+}
