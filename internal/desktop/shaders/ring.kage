@@ -1,0 +1,40 @@
+//kage:unit pixels
+
+// The four passes as a ring of four arcs.
+package main
+
+var Size float
+var Thick float
+var Done float  // From 0 to 4.
+var Pulse float // From 0 to 1.
+var Track vec3
+var Stops [3]vec3
+
+func Fragment(dst vec4, src vec2, at vec4) vec4 {
+	place := (at.xy - 0.5) * Size
+	far := length(place)
+	radius := Size/2 - Thick*1.7
+	turn := fract(atan2(place.x, -place.y)/6.2831853 + 1)
+	part := fract(turn * 4)
+	gap := min(part, 1-part) / 4 * 6.2831853 * far
+	body := clamp(Thick/2-abs(far-radius)+0.5, 0, 1) * clamp(gap-Thick*0.3+0.5, 0, 1)
+	tone := mix(mix(Stops[0], Stops[1], clamp(2*turn, 0, 1)), Stops[2], clamp(2*turn-1, 0, 1))
+	lit := step(turn*4, Done)
+	out := vec4(mix(Track, tone, lit), 1) * body
+	ends := 1.0 // The glow fades at both ends of the lit part.
+	if Done < 4 {
+		ends = clamp(min(turn, Done/4-turn)*14, 0, 1)
+	}
+	glow := 0.32 * ends * lit * exp(-abs(far-radius)/Thick) * (1 - body)
+	out += vec4(tone, 1) * glow
+	angle := Done / 4 * 6.2831853
+	head := vec2(sin(angle), -cos(angle)) * radius
+	spot := length(place-head) - Thick*(0.62+0.16*Pulse)
+	if Done < 4 {
+		clr := vec4(mix(tone, vec3(1), 0.75), 1)
+		out = mix(out, clr, clamp(0.5-spot, 0, 1))
+		out += vec4(tone, 1) * 0.4 * exp(-max(spot, 0)/Thick) * clamp(spot, 0, 1) * (1 - out.a)
+	}
+	edge := min(min(at.x, 1-at.x), min(at.y, 1-at.y))
+	return out * clamp(edge*9, 0, 1)
+}

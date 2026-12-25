@@ -42,6 +42,11 @@ type CompletionResult struct {
 	InputNoiseFloor     float64
 	HaveFinalNoiseFloor bool
 	HaveInputNoiseFloor bool
+	// InputSeparation and OutputSeparation are the voice above the noise in dB,
+	// before and after. HaveSeparation is false when either end is unknown.
+	InputSeparation  float64
+	OutputSeparation float64
+	HaveSeparation   bool
 	// OutputTP is the post-normalisation true peak (dBTP), measured by ebur128 on
 	// the final output (NormResult.OutputTP). Paired with Summary.TruePeakDBTP it
 	// drives the done-box True peak before→after row.

@@ -38,9 +38,17 @@ Vocals does not record, edit, mix, play or publish audio.
 
 ## Workspaces
 
-There are two workspaces, **Analyse** and **Polish**. They share one list of
-recordings.
+There are two workspaces, **Analyse** and **Polish**. Both show the same recordings.
 
+- Each recording has one lane across the whole window. All lanes show at once and
+  share the height, so three recordings fit in the smallest window. More than three
+  scroll when the pictures become too low.
+- A lane has the name and the rating above, the sound in the middle, and the numbers
+  below. Nothing shows only for a selected recording.
+- The sound is a waveform above a spectrogram. In a low lane, the spectrogram is
+  behind the waveform. Vocals reads both from the audio file, in memory.
+- Raw sound has cool colours and finished sound has warm ones. The scales are the
+  same for every recording, before and after, so a person can compare them.
 - Add recordings by drag and drop, with the file chooser, or on the command line.
 - A recording keeps its results in both workspaces until the person removes it.
 - One run happens at a time. A recording that arrives during a run waits for the
@@ -55,25 +63,28 @@ recordings.
 Analyse measures each recording and writes its analysis report. It never makes
 audio.
 
-- The waveform of a recording appears from left to right as the analysis reads it.
-- The selected recording shows its whole waveform, with the speech and the room tone
-  that Vocals chose marked on it and named.
-- Under the waveform, which needs the whole width, are the Recording stars, the gain
-  advice with its level gauge, and the measurements that the terminal shows.
+- A light crosses the sound as the analysis reads it. The part that is not read yet
+  has no colour. A level meter runs below.
+- When a recording finishes, its bars show which parts are louder than the gate
+  threshold, as speech, and which are room tone. A legend names the two colours.
+- The numbers are the input gain with its advice, loudness, true peak, voice above
+  noise, dynamics and sibilance, each on its scale. The rating is the Recording stars.
 
 ### Polish
 
 Polish runs all four passes and writes the processed audio and its report.
 
-- Each recording shows the four passes, the current one, its progress, the elapsed
-  time and the speed.
-- The level meter moves smoothly and holds its peak.
-- The filter chain is a row of eight stages: Downmix, High-pass, Low-pass, Denoise,
-  Gate, Compressor, De-esser and Limiter. A stage lights when Vocals sets it, and
-  shows the value that it chose. A stage that is off says so.
-- When a recording finishes, loudness, true peak, dynamics and noise floor move from
-  their old value to the new one. The waveforms before and after appear together,
-  on the same scale, with the Recording and Processed stars.
+- During a run, the raw sound moves to the left half of the lane, with the light of
+  the current pass. The right half shows the four passes as a ring, the name of the
+  pass, the elapsed time, the speed, and a level meter that holds its peak.
+- The filter chain is a row of eight lights: Downmix, High-pass, Low-pass, Denoise,
+  Gate, Compressor, De-esser and Limiter. A light comes on when Vocals sets the
+  filter, and shows the value that it chose. A filter that is off says so.
+- When a recording finishes, the finished sound appears in the right half, beside the
+  raw sound. Loudness, true peak, dynamics, noise floor and voice above noise move
+  from their old value to the new one. Each half has its own stars.
+- The noise floor of a quiet recording rises, because the whole recording becomes
+  louder. Voice above noise shows the improvement, so always show the two together.
 
 ## Interface rules
 
@@ -81,10 +92,11 @@ Polish runs all four passes and writes the processed audio and its report.
 
 - Follow Studio: the workspaces on the left of the top bar, the main action in the
   centre, and Help and **Quit** at the far right.
-- Support 940 × 560, 1150 × 760 and 1640 × 940. The window opens at 1150 × 760.
+- Support 1024 × 640, 1280 × 820 and 1640 × 940. The window opens at 1280 × 820.
 - Put an action beside the item that it changes, and an error beside the action that
   failed.
-- With no recordings, the whole window is the place to drop them.
+- With no recordings, the whole window is the place to drop them. Three voices rise
+  once behind it, away from the text.
 - The only setting is the interface language. It follows the desktop until the
   person chooses another.
 
@@ -93,7 +105,8 @@ Polish runs all four passes and writes the processed audio and its report.
 - Use Catppuccin Mocha in dark mode and Latte in light mode. Follow the desktop, and
   change with it while Vocals runs. Without a preference, use dark.
 - Take every colour from one palette file, with the same roles as Studio. Progress
-  uses the gradient from mauve through pink to peach.
+  and finished sound use the gradient from mauve through pink to peach. Raw sound uses
+  blue, sapphire and teal.
 - Use Work Sans for the interface, and Fira Code for measurements and file names.
 - Graphics need a contrast of 3:1 and small text needs 4.5:1, in both themes. Never
   use colour or movement as the only way to give information.
@@ -103,7 +116,8 @@ Polish runs all four passes and writes the processed audio and its report.
 - Motion shows real data. Every level, waveform and percentage comes from the
   processor.
 - The filters do not report how much they change the sound at each moment. Never
-  draw a value that suggests it.
+  draw a value that suggests it. The sparks on the filter chain show only that the
+  filters work.
 - A long step without news shows that work continues, without inventing progress.
 - When nothing runs and nothing eases to a new value, the window does not redraw.
 
@@ -132,7 +146,7 @@ English, such as a rating or gain advice, needs an interface text of its own.
 ## Checking a screen
 
 - Check the three window sizes in both themes. No text may overlap or lose its end.
-- Check German at 940 × 560, and one of Chinese, Japanese or Korean.
+- Check German at 1024 × 640, and one of Chinese, Japanese or Korean.
 - Use every control with the keyboard.
 - Use the public `LMP-81s` clips for screenshots. Never publish another recording,
   its name or its measurements.

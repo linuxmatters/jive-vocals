@@ -161,6 +161,26 @@ func InputNoiseFloor(result *ProcessingResult) (float64, bool) {
 	return InputDisplayNoiseFloorDB(result.Measurements)
 }
 
+// VoiceAboveNoise gives the distance in dB between the elected speech and the
+// elected room tone, in the input and in the final output. All four levels are
+// astats RMS. It is false without both regions, and for a voice-activated
+// capture, whose room tone is digital silence.
+func VoiceAboveNoise(result *ProcessingResult) (before, after float64, ok bool) {
+	if result == nil || result.Measurements == nil || result.Measurements.Noise.VoiceActivated {
+		return 0, 0, false
+	}
+	speech := result.Measurements.Regions.SpeechProfile
+	inputFloor, measured := InputRoomToneFloorDB(result.Measurements)
+	outputFloor, landed := finalRoomToneRMS(result)
+	if speech == nil || !measured || !landed || result.NormResult.FinalMeasurements.SpeechSample == nil {
+		return 0, 0, false
+	}
+	before = speech.RMSLevel - inputFloor
+	after = result.NormResult.FinalMeasurements.SpeechSample.RMSLevel - outputFloor
+	bad := math.IsNaN(before+after) || math.IsInf(before+after, 0)
+	return before, after, !bad
+}
+
 // InputRoomToneFloorDB resolves the canonical input room-tone RMS floor (dBFS)
 // for display, the single source of truth shared by the done-box "before"
 // (via InputNoiseFloor) and the live Analysis box (summary.go). Both surfaces
