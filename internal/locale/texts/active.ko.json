@@ -53,7 +53,7 @@
   },
   "advice-steadier-why": {
     "hash": "sha1-bc1c4cdbd0058346eb8b0ec35bea4b74b694546c",
-    "other": "작은 부분과 큰 부분의 차이는 {{.LU}} LU입니다."
+    "other": "조용한 부분과 큰 소리 부분의 음량 차이는 {{.LU}} LU입니다."
   },
   "after": {
     "hash": "sha1-ef457307764c7ac2dfa37dd54f04c5b1e884613c",

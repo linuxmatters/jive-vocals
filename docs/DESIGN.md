@@ -99,8 +99,8 @@ workspaces.
   advice for the next recording. The measurements follow, and after Polish the
   filters.
 - It uses lists and no tables, because a chat shows tables badly.
-- It goes only to the clipboard. The report files keep only measurements, without
-  ratings or advice.
+- It goes only to the clipboard. The report files stay without ratings and
+  advice.
 - A check mark replaces the icon for two seconds.
 
 ## Interface rules

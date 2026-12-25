@@ -33,7 +33,7 @@
   },
   "advice-headroom-why": {
     "hash": "sha1-123e663bb5e2dc628ebfc5880190d4bbab1faf53",
-    "other": "Η υψηλότερη κορυφή είναι {{.Peak}} dBTP, οπότε ένα γέλιο ή μια φωνή μπορεί να κοπεί."
+    "other": "Η υψηλότερη κορυφή είναι {{.Peak}} dBTP, οπότε ένα γέλιο ή μια κραυγή μπορεί να κοπεί."
   },
   "advice-none": {
     "hash": "sha1-034ed0b34580e9af67ddd11a542e28a5beb3ddc4",

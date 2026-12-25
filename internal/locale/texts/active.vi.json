@@ -381,7 +381,7 @@
   },
   "report-polish": {
     "hash": "sha1-5a66624f625fc89096b7bc1dd3e27d237baa52be",
-    "other": "Bản ghi đã cải thiện {{.File}}"
+    "other": "Bản ghi đã được xử lý {{.File}}"
   },
   "room-tone": {
     "hash": "sha1-2eebb887d2a7ecb223560ef38c55aa35e5c85396",
