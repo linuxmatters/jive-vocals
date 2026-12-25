@@ -384,8 +384,9 @@ func (f *focusRing) keys(c *guigui.Context) {
 				f.index, f.shown = i, true // Also from the list that the person clicked.
 			}
 		}
+		f.index = min(f.index, len(f.stops)-1) // Controls can leave the screen.
 		if f.shown {
-			f.index = (min(f.index, len(f.stops)-1) + step + len(f.stops)) % len(f.stops)
+			f.index = (f.index + step + len(f.stops)) % len(f.stops)
 		}
 		f.on, f.shown = f.stops[f.index].widget, true
 	}
