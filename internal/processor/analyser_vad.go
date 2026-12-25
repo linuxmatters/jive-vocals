@@ -527,12 +527,12 @@ func buildSpeechRuns(intervals []IntervalSample, split, margin float64, tol int,
 	return runs
 }
 
-// idealDurationMin and idealDurationMax bound the duration the noise-profile
+// shortestIdealDuration and longestIdealDuration bound the duration the noise-profile
 // extraction treats as ideal; outside this range it emits a short/long
 // extraction warning. Read by extractNoiseProfileFromIntervals below.
 const (
-	idealDurationMin = 8 * time.Second  // Ideal range lower bound
-	idealDurationMax = 18 * time.Second // Ideal range upper bound
+	shortestIdealDuration = 8 * time.Second  // Ideal range lower bound
+	longestIdealDuration  = 18 * time.Second // Ideal range upper bound
 )
 
 // extractNoiseProfileFromIntervals creates a NoiseProfile using pre-collected interval data.
@@ -573,10 +573,10 @@ func extractNoiseProfileFromIntervals(region *RoomToneRegion, intervals []Interv
 		Spectral: avgSpectral,
 	}
 
-	if region.Duration < idealDurationMin {
-		profile.ExtractionWarning = fmt.Sprintf("using short room tone region (%.1fs) - ideally need >=%ds", region.Duration.Seconds(), int(idealDurationMin.Seconds()))
-	} else if region.Duration > idealDurationMax {
-		profile.ExtractionWarning = fmt.Sprintf("using long room tone region (%.1fs) - ideally <=%ds", region.Duration.Seconds(), int(idealDurationMax.Seconds()))
+	if region.Duration < shortestIdealDuration {
+		profile.ExtractionWarning = fmt.Sprintf("using short room tone region (%.1fs) - ideally need >=%ds", region.Duration.Seconds(), int(shortestIdealDuration.Seconds()))
+	} else if region.Duration > longestIdealDuration {
+		profile.ExtractionWarning = fmt.Sprintf("using long room tone region (%.1fs) - ideally <=%ds", region.Duration.Seconds(), int(longestIdealDuration.Seconds()))
 	}
 
 	return profile
