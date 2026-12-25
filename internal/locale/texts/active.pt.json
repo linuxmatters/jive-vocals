@@ -403,6 +403,6 @@
   },
   "waiting": {
     "hash": "sha1-da709571ef5491bc06f1cc75f08c78d378e14c29",
-    "other": "Aguardando outra gravação"
+    "other": "Aguardando o término de outra gravação"
   }
 }
