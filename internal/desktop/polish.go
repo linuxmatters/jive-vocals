@@ -132,7 +132,10 @@ func (w *lanes) drawMachine(c canvas, p lanePlan, o *polish, v *view) {
 	}
 	after := x + c.put(c.fit(passName(o.pass), big, true, end-x-2*u), x, first, big, theme.ink, true, text.AlignStart) + u/2
 	if low {
-		step = facts(percent(o.done), step, spent)
+		step = facts(percent(o.done), spent) // The ring shows the pass.
+		if c.code().measure(step, 1, false) > end-after {
+			step = percent(o.done)
+		}
 	} else {
 		middle := ring.Min.Add(ring.Size().Div(2))
 		c.code().put(percent(o.done), middle.X, middle.Y, 0.42*float64(size)/float64(u), theme.ink, true, text.AlignCenter)
@@ -178,7 +181,7 @@ func links(s *pool.AdaptedSummary) [stages]link {
 		{locale.Say(i18n.Message{ID: "filter-gate", Description: "A noise gate. At most 10 characters.", Other: "Gate"}), ready, true, level(s.GateThreshDB)},
 		{locale.Say(i18n.Message{ID: "filter-compressor", Description: "An audio compressor. At most 10 characters.", Other: "Compressor"}), ready, true, level(s.CompThreshDB)},
 		{locale.Say(i18n.Message{ID: "filter-de-esser", Description: "A step that softens the hiss of the letter S. At most 10 characters.", Other: "De-esser"}), ready, s.DeesserOn, locale.Decimal(s.DeesserI, 2)},
-		{locale.Say(i18n.Message{ID: "filter-limiter", Description: "An audio limiter. At most 10 characters.", Other: "Limiter"}), s.LimiterReady, s.LimiterEnabled, level(s.LimiterCeiling)},
+		{locale.Say(i18n.Message{ID: "filter-limiter", Description: "An audio limiter. At most 10 characters.", Other: "Limiter"}), s.LimiterReady, s.LimiterEnabled, level(s.LimiterCeiling) + "TP"},
 	}
 }
 
@@ -237,7 +240,7 @@ func changes(o *polish) []gauge {
 	return []gauge{
 		{name: locale.Say(loudnessText), unit: "LUFS", low: -50, high: 0, from: r.InputLUFS, to: r.OutputLUFS, hasFrom: true, known: true, digits: 1, target: -16, tone: theme.stops[0]},
 		{name: locale.Say(truePeakText), unit: "dBTP", low: -40, high: 0, from: s.TruePeakDBTP, to: r.OutputTP, hasFrom: s.ChainReady, known: true, digits: 1, target: -1, tone: theme.stops[1]},
-		{name: locale.Say(dynamicsText), unit: "LU", low: 0, high: 30, from: s.InputLRA, to: r.OutputLRA, hasFrom: s.ChainReady, known: true, digits: 1, tone: theme.stops[2]},
+		{name: locale.Say(dynamicsText), unit: "LU", low: 0, high: 30, from: s.InputLRA, to: r.OutputLRA, hasFrom: s.ChainReady, known: r.OutputLRA > 0, digits: 1, tone: theme.stops[2]},
 		{name: locale.Say(noiseFloorText), unit: "dB", low: -96, high: -30, from: r.InputNoiseFloor, to: r.FinalNoiseFloor, hasFrom: r.HaveInputNoiseFloor, known: r.HaveFinalNoiseFloor, tone: theme.raw[1]},
 		{name: locale.Say(voiceAboveNoiseText), unit: "dB", low: 0, high: 80, from: r.InputSeparation, to: r.OutputSeparation, hasFrom: true, known: r.HaveSeparation, tone: theme.speech.fill},
 	}

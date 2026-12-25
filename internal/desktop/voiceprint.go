@@ -46,8 +46,7 @@ type voiceprint struct {
 	mu      sync.Mutex
 	columns []moment
 	seconds float64 // Of each column.
-	done    bool
-	failed  bool
+	done    bool    // Read to its end, without a failure.
 	news    int
 
 	// Only the window uses these.
@@ -74,7 +73,7 @@ func readVoiceprint(ctx context.Context, path string) *voiceprint {
 		err := processor.ReadSamples(ctx, path, s.take)
 		v.mu.Lock()
 		defer v.mu.Unlock()
-		v.done, v.failed = true, err != nil && len(v.columns) == 0
+		v.done = err == nil
 		v.news++
 	}()
 	return v
@@ -98,7 +97,7 @@ func (s *spectrum) take(rate int, samples []float32) {
 		top := min(highest, 0.49*float64(rate))
 		for i := range s.edges {
 			hertz := lowest * math.Pow(top/lowest, float64(i)/pitches)
-			s.edges[i] = hertz * window / float64(rate)
+			s.edges[i] = min(window/2, hertz*window/float64(rate)) // Some files have a very low rate.
 		}
 	}
 	for _, v := range samples {

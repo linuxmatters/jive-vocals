@@ -229,6 +229,7 @@ func (v *app) follow() {
 func (r *run) restore(i int) {
 	rec, old := r.recordings[i], &r.earlier[i]
 	rec.analysis, rec.polish = old.analysis, old.polish
+	rec.views[r.mode].stage = rec.outcome(r.mode).stage // An older result is not news.
 }
 
 // unwrittenFor returns why the pool could not write a report file of the
