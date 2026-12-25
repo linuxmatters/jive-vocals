@@ -37,6 +37,10 @@ let
     } -C $out
   '';
   runtime = import ./lib/go-ebitengine-runtime.nix { inherit pkgs; } ++ [ pkgs.gtk3 ];
+  desktopFlags = [
+    "-X main.mesaBin=${pkgs.mesa-demos}/bin"
+    "-X main.gtkData=${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}:${pkgs.adwaita-icon-theme}/share"
+  ];
 in
 pkgs.buildGoModule {
   pname = "jive-vocals";
@@ -75,9 +79,10 @@ pkgs.buildGoModule {
     "-s"
     "-w"
     "-X main.version=${version}"
-    "-X main.mesaBin=${pkgs.mesa-demos}/bin"
-    "-X main.gtkData=${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}:${pkgs.adwaita-icon-theme}/share"
-  ];
+  ]
+  ++ desktopFlags;
+  # The development shell gives these to `just build`.
+  passthru = { inherit desktopFlags; };
   meta = {
     description = "Raw microphone recordings into broadcast-ready audio";
     homepage = "https://linuxmatters.sh/jive/vocals/";

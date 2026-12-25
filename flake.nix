@@ -40,9 +40,13 @@
         system:
         let
           pkgs = import nixpkgs { inherit system; };
+          package = import ./nix/package.nix { inherit pkgs self; };
         in
         {
           default = pkgs.mkShell {
+            # `just build` links the window as the package does, so that its file chooser finds GTK.
+            JIVE_VOCALS_LDFLAGS = pkgs.lib.optionalString pkgs.stdenv.isLinux (toString package.desktopFlags);
+            NIX_LDFLAGS = pkgs.lib.optionalString pkgs.stdenv.isLinux package.NIX_LDFLAGS;
             shellHook = import ./nix/hooks.nix { inherit pkgs; };
             packages =
               with pkgs;

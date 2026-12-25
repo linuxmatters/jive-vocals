@@ -14,6 +14,7 @@ Go CLI tool for podcast audio preprocessing using embedded FFmpeg. Transforms ra
 ## Build and test commands
 
 - **Build binary:** `just build` (never use `go build` directly - requires CGO + version injection)
+- **Open the window:** `just run [files]` (builds first)
 - **Run tests:** `just test`
 - **Fetch R2 test fixtures:** `just fetch-testdata` (downloads and verifies the 3 short `LMP-81s-*` clips listed in `just/project/testdata.sha256` for `integrationtest` and `record`)
 - **Fetch full validation corpus:** `just fetch-corpus` (fetches the 63 full-length recordings listed in `just/project/corpus.sha256` for `testdata/justfile` corpus and A/B recipes)
