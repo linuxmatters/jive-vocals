@@ -56,6 +56,10 @@ pkgs.buildGoModule {
   };
   dontPatchELF = true;
   nativeBuildInputs = [ pkgs.addDriverRunpath ];
+  postInstall = ''
+    install -Dm644 packaging/jive-vocals.desktop -t "$out/share/applications"
+    install -Dm644 pages/icon.svg "$out/share/icons/hicolor/scalable/apps/jive-vocals.svg"
+  '';
   postFixup = ''
     addDriverRunpath "$out/bin/jive-vocals"
   '';
@@ -73,7 +77,7 @@ pkgs.buildGoModule {
     "-X main.gtkData=${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}:${pkgs.adwaita-icon-theme}/share"
   ];
   meta = {
-    description = "Raw microphone recordings into broadcast-ready audio in one command";
+    description = "Raw microphone recordings into broadcast-ready audio";
     homepage = "https://linuxmatters.sh/jive/vocals/";
     license = pkgs.lib.licenses.gpl3Only;
     mainProgram = "jive-vocals";

@@ -25,6 +25,7 @@ Go CLI tool for podcast audio preprocessing using embedded FFmpeg. Transforms ra
 - **Install to ~/.local/bin:** `just install`
 - **Terminal demo recording:** `just record` (fetches demo fixtures, captures `pages/quality-ratings.png` via `just screenshot-ratings`, and records `just/project/demo.tape` with `ntrecord` for all three `LMP-81s-*` clips)
 - **Quality ratings screenshot:** `just screenshot-ratings` (fetches demo fixtures and captures `pages/quality-ratings.png` via `just/project/quality-ratings.tape`)
+- **Packages:** `packaging/` holds the desktop entry, `flatpak.sh` (makes the Flatpak from the deb), `verify-flatpak.sh` (uses the installed Flatpak on a virtual display) and `macos.sh` (makes and checks the application bundle). The `build` job of `.github/workflows/builder.yml` runs them, also for each pull request. The deb, rpm and Arch packages come from `.goreleaser.yaml`. Keep the libraries of the window recommended, never required, so that a server can leave them out.
 - **Terminal version in recipes and tapes:** pass `--headless`, or the window opens. `--analysis-only`, `--diagnostics` and `--debug` select the terminal too.
 
 ## Architecture
@@ -251,7 +252,7 @@ For how and why the pipeline is built and tuned the way it is, in plain audio te
 - **Check version:** `just version`
 - **Publish:** `git push origin X.Y.Z` (triggers GitHub Actions workflow)
 
-GitHub Actions automatically builds binaries for linux-amd64, linux-arm64, darwin-amd64, and darwin-arm64, then creates a GitHub release with a changelog. GitHub automatically provides SHA256 checksum files for release assets; do not flag `.github/workflows/builder.yml` for lacking a manual checksum-generation step.
+GitHub Actions automatically builds binaries for linux-amd64, linux-arm64, darwin-amd64, darwin-arm64, and windows-amd64, the Linux packages, a Flatpak for x86-64 and ARM64, and a macOS application for Intel and Apple silicon, then creates a GitHub release with a changelog. GitHub automatically provides SHA256 checksum files for release assets; do not flag `.github/workflows/builder.yml` for lacking a manual checksum-generation step.
 
 ## PR/commit guidelines
 

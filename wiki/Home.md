@@ -1,8 +1,8 @@
 # Jive Vocals documentation
 
-Jive Vocals turns raw spoken-word microphone recordings into broadcast-ready audio at -16 LUFS / -1 dBTP in one command.
+Jive Vocals turns raw spoken-word microphone recordings into broadcast-ready audio at -16 LUFS / -1 dBTP. It is a desktop application on Linux and macOS, and a terminal command everywhere.
 
-[Install Jive Vocals](https://github.com/linuxmatters/jive-vocals#install), then read [Usage](Usage) for quality ratings, analysis-only mode, and diagnostics.
+[Install Jive Vocals](https://github.com/linuxmatters/jive-vocals#install), then read [Usage](Usage) for the window, quality ratings, analysis-only mode, and diagnostics.
 
 ## How it works
 

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Jive Vocals
+Exec=jive-vocals %F
+Icon=jive-vocals
+StartupWMClass=jive-vocals
+Categories=AudioVideo;Audio;AudioVideoEditing;

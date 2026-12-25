@@ -29,6 +29,15 @@ just integrationtest
 just install
 ```
 
+## Packages
+
+GoReleaser makes the deb, rpm and Arch packages from `.goreleaser.yaml`. The scripts in `packaging/` make the other two:
+
+- `flatpak.sh` puts the files of the deb in a Flatpak. `verify-flatpak.sh` installs it, processes a recording in the terminal and in the window, and opens the file chooser.
+- `macos.sh` puts the executable in an application bundle with an ad-hoc signature, then runs `--version` from inside it.
+
+The build job runs both for each pull request and keeps the packages as artefacts of the run.
+
 ## Bounded worker execution
 
 <picture>

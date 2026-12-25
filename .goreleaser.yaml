@@ -58,7 +58,7 @@ nfpms:
   - id: packages
     vendor: Martin Wimpress
     maintainer: "Martin Wimpress <code@wimpress.io>"
-    description: "Raw microphone recordings into broadcast-ready audio in one command. No configuration, and no surprises 🗣️"
+    description: "Raw microphone recordings into broadcast-ready audio. No configuration, and no surprises 🗣️"
     homepage: https://linuxmatters.sh/jive/vocals/
     license: GPL-3.0
     file_name_template: "{{ .ConventionalFileName }}"
@@ -68,23 +68,69 @@ nfpms:
       - archlinux
     archlinux:
       packager: "Martin Wimpress <code@wimpress.io>"
+    contents:
+      - src: packaging/jive-vocals.desktop
+        dst: /usr/share/applications/jive-vocals.desktop
+        file_info:
+          mode: 0644
+      - src: pages/icon.svg
+        dst: /usr/share/icons/hicolor/scalable/apps/jive-vocals.svg
+        file_info:
+          mode: 0644
     # The static FFmpeg library is built on Ubuntu 24.04, so the binaries
-    # need glibc 2.39 and GLIBCXX_3.4.29 (GCC 11) or later.
+    # need glibc 2.39 and GLIBCXX_3.4.29 (GCC 11) or later. Only the window
+    # needs the recommended packages, so a server can leave them out.
     overrides:
       deb:
         dependencies:
           - libc6 (>= 2.39)
           - libstdc++6 (>= 11)
           - libgcc-s1
+        recommends:
+          - libgl1
+          - libegl1
+          - libx11-6
+          - libxcursor1
+          - libxext6
+          - libxi6
+          - libxinerama1
+          - libxrandr2
+          - libxrender1
+          - mesa-utils
+          - libgtk-3-0t64
+      # Library names, because Fedora and openSUSE name their packages differently.
       rpm:
         dependencies:
           - libc.so.6(GLIBC_2.39)(64bit)
           - libstdc++.so.6(GLIBCXX_3.4.29)(64bit)
           - libgcc_s.so.1()(64bit)
+        recommends:
+          - libGL.so.1()(64bit)
+          - libEGL.so.1()(64bit)
+          - libX11.so.6()(64bit)
+          - libXcursor.so.1()(64bit)
+          - libXext.so.6()(64bit)
+          - libXi.so.6()(64bit)
+          - libXinerama.so.1()(64bit)
+          - libXrandr.so.2()(64bit)
+          - libXrender.so.1()(64bit)
+          - /usr/bin/glxinfo
+          - libgtk-3.so.0()(64bit)
       archlinux:
         dependencies:
           - glibc>=2.39
           - gcc-libs
+        recommends:
+          - "libglvnd: desktop window"
+          - "libx11: desktop window"
+          - "libxcursor: desktop window"
+          - "libxext: desktop window"
+          - "libxi: desktop window"
+          - "libxinerama: desktop window"
+          - "libxrandr: desktop window"
+          - "libxrender: desktop window"
+          - "mesa-utils: desktop window"
+          - "gtk3: file chooser of the desktop window"
 
 checksum:
   disable: true
@@ -113,6 +159,8 @@ release:
     - macOS (Homebrew): [brew.wimpys.world](https://brew.wimpys.world/#jive-vocals)
     - Windows (Scoop): [scoop.wimpys.world](https://scoop.wimpys.world/#jive-vocals)
     - Nix and NixOS: [nix.wimpys.world](https://nix.wimpys.world/#jive-vocals)
+    - Flatpak: download the `.flatpak` file below, then run `flatpak install --user <file>`
+    - macOS application: download the `.zip` file for `arm64` (Apple silicon) or `amd64` (Intel). It is not notarised, so allow the first start in **Privacy & Security** with **Open Anyway**.
     - Any platform, with [bin](https://github.com/marcosnils/bin): `bin install github.com/linuxmatters/jive-vocals`
 
     The Linux packages and binaries need glibc 2.39 or later, for example Ubuntu 24.04, Debian 13, or Fedora 40.

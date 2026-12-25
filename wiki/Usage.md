@@ -2,9 +2,49 @@
 
 In-depth guide to driving Jive Vocals and reading what it produces. For the basic flag table and first-run examples, see the [README](https://github.com/linuxmatters/jive-vocals#usage). For the pipeline itself, see [Pipeline](Pipeline).
 
+## The Window
+
+On Linux and macOS, Jive Vocals opens a window. It has two workspaces, and both use the same list of recordings:
+
+- **Analyse** measures each recording and writes its analysis report. It rates the capture and tells you how to set the input gain. It never makes audio.
+- **Polish** processes each recording and writes the finished audio and its report. It shows the value that each filter chose, and the waveform before and after.
+
+Add recordings with drag and drop, with the **+** button, or on the command line. Then press the button in the middle of the top bar. A recording that you add during a run waits for the next run. If you quit during a run, Jive Vocals asks first.
+
+| Keys | Action |
+|------|--------|
+| `Ctrl+O` | Add recordings |
+| `Ctrl+1`, `Ctrl+2` | Analyse, Polish |
+| `Up`, `Down` | Choose a recording |
+| `Tab`, then `Space` or `Enter` | Use any button |
+| `F1` | Help |
+| `Ctrl+Q` | Quit |
+
+On macOS, use `Command` instead of `Ctrl`.
+
+The window uses the language of your desktop if it has that language, and otherwise English. To choose another, select the globe at the top right. A language with the mark **Draft** is a machine translation that no speaker has reviewed. Reports and file names stay in English.
+
+## The Terminal
+
+`jive-vocals <files>` opens the window with the files in its list. Add `--headless` to process them in the terminal instead, as versions before the window did:
+
+```bash
+jive-vocals --headless presenter1.flac presenter2.flac
+```
+
+Processing needs a terminal. A cron or CI job on Linux has none, so supply one:
+
+```bash
+script -qec 'jive-vocals --headless presenter1.flac' /dev/null
+```
+
+These also use the terminal: `--analysis-only`, `--diagnostics`, `--debug`, every command on Windows, an SSH session on macOS, and a Linux computer without an X11 display or its graphics libraries.
+
+The files are the same from the window and from the terminal. The Flatpak accepts the same flags after `flatpak run sh.linuxmatters.jive-vocals`.
+
 ## Quality Ratings
 
-When a file finishes, the completion box shows two star ratings:
+When a file finishes, Jive Vocals shows two star ratings. In the terminal, they are in the completion box:
 
 ```
 Jive Vocals 🗣️
@@ -59,7 +99,7 @@ A low Recording star is a hint to improve the capture next time: record in a qui
 
 ## Analysis-Only Mode
 
-Pass `--analysis-only` to run only Pass 1 analysis. It writes a Markdown analysis report (`<input>-analysis.md`) next to each input and shows the Recording stars plus gain advice on screen, without producing any processed audio. Useful for quickly understanding what Jive Vocals sees in your recordings, diagnosing setup problems, or checking whether a file needs processing at all.
+Pass `--analysis-only` to run only Pass 1 analysis in the terminal. **Analyse** does the same in the window. It writes a Markdown analysis report (`<input>-analysis.md`) next to each input and shows the Recording stars plus gain advice on screen, without producing any processed audio. Useful for quickly understanding what Jive Vocals sees in your recordings, diagnosing setup problems, or checking whether a file needs processing at all.
 
 The analysis report covers:
 
@@ -102,7 +142,7 @@ The verdict reads `Interpretation. Level. Advice.` and keys off the input true p
 | **Well set** | -12 to -1 ㏈TP | No action required |
 | **Quiet** | < -12 ㏈TP | Raise input gain by the stated amount |
 
-The stars and the gain advice are console-only: the Markdown report stays empirical and verdict-free.
+The stars and the gain advice are only on the screen: the Markdown report stays empirical and verdict-free.
 
 ## Diagnostics
 
@@ -113,4 +153,4 @@ The stars and the gain advice are console-only: the Markdown report stays empiri
 
 ## Exit Codes
 
-For scripts and batch runs: `jive-vocals` exits 0 on success and 1 when any file fails to process or analyse. Quitting early with `q` or `Ctrl+C` exits 0. Failures writing the report, sidecars, or spectrograms print warnings but leave the exit code untouched.
+For scripts and batch runs: `jive-vocals` exits 0 on success and 1 when any file fails to process or analyse. Quitting early with `q` or `Ctrl+C` exits 0. The window exits 0 when you close it, even if a file failed. Failures writing the report, sidecars, or spectrograms print warnings but leave the exit code untouched.

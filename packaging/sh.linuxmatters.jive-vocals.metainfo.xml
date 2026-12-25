@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>sh.linuxmatters.jive-vocals</id>
+  <name>Jive Vocals</name>
+  <summary>Raw microphone recordings into broadcast-ready audio</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <developer id="sh.linuxmatters"><name>Linux Matters</name></developer>
+  <description>
+    <p>Give Jive Vocals one recording from each presenter. It removes room rumble, background hiss, clicks and harsh sibilance, and brings every voice to the loudness of a podcast.</p>
+    <p>There is nothing to configure. Jive Vocals measures each recording and adapts to it. It can also rate a recording and tell you how to improve the next one. It never changes your files.</p>
+  </description>
+  <launchable type="desktop-id">sh.linuxmatters.jive-vocals.desktop</launchable>
+  <url type="homepage">https://linuxmatters.sh/jive/vocals/</url>
+  <url type="bugtracker">https://github.com/linuxmatters/jive-vocals/issues</url>
+  <url type="vcs-browser">https://github.com/linuxmatters/jive-vocals</url>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+    <category>AudioVideoEditing</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>
