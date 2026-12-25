@@ -39,10 +39,7 @@
       devShells = forAllSystems (
         system:
         let
-          basePkgs = import nixpkgs { inherit system; };
-          pkgs = basePkgs // {
-            go = basePkgs.go_1_26;
-          };
+          pkgs = import nixpkgs { inherit system; };
         in
         {
           default = pkgs.mkShell {
@@ -55,7 +52,7 @@
                 ffmpeg
                 gnugrep
                 gcc
-                go_1_26
+                go
                 gocyclo
                 golangci-lint
                 ineffassign

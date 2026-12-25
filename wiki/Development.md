@@ -48,5 +48,5 @@ The root `justfile` imports the managed Tailor commands with Go, CGO, and `ffmpe
 - `just lint` checks without changing source and includes local `govulncheck`. Use `just lint correct` only when you intend to tidy modules and format source.
 - The pinned GitHub Actions SARIF scan and release workflows remain repository-owned. The root `release` recipe overrides the generic recipe and keeps unprefixed `X.Y.Z` tags.
 - Run `just setup` explicitly to update the `ffmpeg-statigo` submodule and download libraries. Quality commands never run setup.
-- The Nix shell imports managed packages and hooks alongside the pinned `go_1_26` toolchain and native dependencies.
+- The Nix shell imports managed packages and hooks alongside the Go toolchain and native dependencies.
 - `.envrc` watches the Nix fragments and keeps manual reloads. Stage new Nix files in Git before normal flake evaluation, then approve `.envrc` with `direnv allow`.

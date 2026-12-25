@@ -21,7 +21,7 @@ Sleep 200ms
 Show
 
 Sleep 400ms
-Type "jive-vocals LMP-81s-mark.flac LMP-81s-martin.flac LMP-81s-popey.flac"
+Type "jive-vocals --headless LMP-81s-mark.flac LMP-81s-martin.flac LMP-81s-popey.flac"
 Enter
 Sleep 7s
 Screenshot pages/demo-still.png
