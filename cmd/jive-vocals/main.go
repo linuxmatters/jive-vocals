@@ -8,9 +8,9 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strings"
 	"sync"
-	"time"
+
+	"github.com/linuxmatters/jive-vocals/internal/pool"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -42,13 +42,6 @@ type CLI struct {
 	AnalysisOnly bool     `short:"a" help:"Run analysis only (Pass 1), display results, skip processing"`
 	Diagnostics  bool     `name:"diagnostics" help:"Write bulk diagnostic artefacts for sweeps and quality comparison: the .intervals.jsonl and .candidates.jsonl sidecars plus before/after spectrogram PNGs (whole-file and elected room-tone/speech regions). Adds extra FFmpeg passes. Off by default." default:"false"`
 	Files        []string `arg:"" name:"files" help:"Audio files to process" type:"existingfile" optional:""`
-}
-
-// resolveJobs derives the worker count from the number of input files, capped
-// at numCPU so we never spawn more workers than CPUs, floored at 1. numCPU is a
-// parameter so the function is pure and table-testable.
-func resolveJobs(numFiles, numCPU int) int {
-	return max(1, min(numFiles, numCPU))
 }
 
 func main() {
@@ -99,7 +92,7 @@ func main() {
 	if debugLog != nil {
 		defer debugLog.Close()
 	}
-	sink := newDebugSink(debugLog)
+	sink := pool.NewDebugSink(debugLog)
 	log := func(format string, args ...any) {
 		sink.Logf(format, args...)
 	}
@@ -108,7 +101,7 @@ func main() {
 	config.SetLogger(log)
 
 	if cliArgs.AnalysisOnly {
-		if failed := runAnalysisOnly(cliArgs.Files, config, log, resolveJobs(len(cliArgs.Files), runtime.NumCPU()), cliArgs.Diagnostics); failed > 0 {
+		if failed := runAnalysisOnly(cliArgs.Files, config, log, pool.ResolveJobs(len(cliArgs.Files), runtime.NumCPU()), cliArgs.Diagnostics); failed > 0 {
 			if debugLog != nil {
 				debugLog.Close()
 			}
@@ -121,21 +114,21 @@ func main() {
 
 	p := tea.NewProgram(model)
 	reportWarnings := make(chan string, len(cliArgs.Files))
-	resetDroppedWarnings()
+	pool.ResetDroppedWarnings()
 
 	runCtx, cancel := context.WithCancel(context.Background())
 
-	jobs := resolveJobs(len(cliArgs.Files), runtime.NumCPU())
+	jobs := pool.ResolveJobs(len(cliArgs.Files), runtime.NumCPU())
 
-	env := poolEnv{
-		ctx:       runCtx,
-		p:         p,
-		files:     cliArgs.Files,
-		base:      config,
-		sharedLog: log,
-		jobs:      jobs,
+	env := pool.Env{
+		Ctx:   runCtx,
+		Send:  sendTo(p),
+		Files: cliArgs.Files,
+		Base:  config,
+		Log:   log,
+		Jobs:  jobs,
 	}
-	poolDone := launchWorkerPool(env, cliArgs.Diagnostics, reportWarnings, defaultWorkerPoolDeps())
+	poolDone := pool.LaunchProcessing(env, cliArgs.Diagnostics, reportWarnings)
 
 	finalModel, runErr := p.Run()
 
@@ -169,7 +162,7 @@ func main() {
 	for warning := range reportWarnings {
 		cli.PrintWarning(warning)
 	}
-	if dropped := droppedWarningCount(); dropped > 0 {
+	if dropped := pool.DroppedWarningCount(); dropped > 0 {
 		cli.PrintWarning(formatDroppedWarningCount(dropped))
 	}
 
@@ -182,6 +175,11 @@ func main() {
 		}
 		os.Exit(1) //nolint:gocritic // exitAfterDefer: debugLog explicitly closed above
 	}
+}
+
+// sendTo adapts a Bubble Tea program to the message function the pools call.
+func sendTo(p *tea.Program) func(any) {
+	return func(msg any) { p.Send(msg) }
 }
 
 func openDebugLog(enabled bool) (*os.File, error) {
@@ -215,122 +213,17 @@ type analysisOnlyDeps struct {
 }
 
 func defaultAnalysisOnlyDeps() analysisOnlyDeps {
-	pool := defaultAnalysisPoolDeps()
+	poolDeps := pool.DefaultAnalysisDeps()
+	writers := pool.DefaultAnalysisWriters()
 	return analysisOnlyDeps{
 		stdout:              os.Stdout,
 		hasTTY:              isTTY,
-		openMetadata:        pool.openMetadata,
-		analyse:             pool.analyse,
+		openMetadata:        poolDeps.OpenMetadata,
+		analyse:             poolDeps.Analyse,
 		printError:          cli.PrintError,
-		writeMarkdownReport: report.WriteMarkdownReport,
-		writeRunRecord:      processor.WriteRunRecord,
-		writeSidecars:       processor.WriteRunRecordSidecars,
-	}
-}
-
-func openAudioMetadata(inputPath string) (*audio.Metadata, error) {
-	reader, metadata, err := audio.OpenAudioFile(inputPath)
-	if err != nil {
-		return nil, err
-	}
-	reader.Close()
-	return metadata, nil
-}
-
-// timings assembles the complete report.Timings for a processed file: the four
-// per-pass durations plus the real-time factor (audio duration / total
-// wall-clock from fileStart to now). The factor is omitted (left zero) when the
-// input duration is unknown.
-func (ph *progressHandler) timings(pass2Time time.Duration, fileStart time.Time, result *processor.ProcessingResult) report.Timings {
-	t := report.Timings{
-		Pass1: ph.passTime[processor.PassAnalysis-1],
-		Pass2: pass2Time,
-		Pass3: ph.passTime[processor.PassMeasuring-1],
-		Pass4: ph.passTime[processor.PassNormalising-1],
-	}
-	if result.InputMetadata.DurationSecs > 0 {
-		totalTime := time.Since(fileStart)
-		audioDuration := time.Duration(result.InputMetadata.DurationSecs * float64(time.Second))
-		t.RealTimeFactor = float64(audioDuration) / float64(totalTime)
-	}
-	return t
-}
-
-// progressHandler relays processor progress updates to the TUI and records
-// per-pass timings from the start/end progress boundaries.
-type progressHandler struct {
-	p         *tea.Program
-	log       func(string, ...any)
-	fileIndex int
-
-	// passStart/passTime bracket the wall-clock of the four passes, indexed by
-	// PassNumber-1 (PassAnalysis..PassNormalising).
-	passStart [4]time.Time
-	passTime  [4]time.Duration
-
-	// summary is the filter-chain status view-model, built from the Pass-2 start
-	// update (chain + analysis rows). The pool reads it back at completion to merge
-	// the limiter ceiling before the final AdaptedSummaryMsg.
-	summary ui.AdaptedSummary
-}
-
-// passCompleteThreshold treats any progress at or above this value as a pass-end
-// signal. The producer emits an explicit 1.0 end event, but a stray non-exact
-// value (e.g. 0.999) must still close the pass rather than silently drop its
-// duration, so we bracket on a threshold instead of exact float equality.
-const passCompleteThreshold = 0.999
-
-func (ph *progressHandler) callback(update processor.ProgressUpdate) {
-	ph.log("[MAIN] Sending ProgressMsg: Pass %d (%s), Progress %.1f%%, Level %.1f dB", update.Pass, update.PassName, update.Progress*100, update.Level)
-
-	// Bracket each pass to measure its wall-clock duration. The first update seen
-	// for a pass marks its start (start time still zero); progress at or above
-	// passCompleteThreshold marks its end. Keying the start off the first sighting
-	// and the end off a threshold avoids exact float-equality on the progress value.
-	if update.Pass >= processor.PassAnalysis && update.Pass <= processor.PassNormalising {
-		idx := int(update.Pass) - 1
-		if ph.passStart[idx].IsZero() {
-			ph.passStart[idx] = time.Now()
-		}
-		if update.Progress >= passCompleteThreshold {
-			ph.passTime[idx] = time.Since(ph.passStart[idx])
-		}
-	}
-
-	ph.p.Send(ui.ProgressMsg{
-		FileIndex:    ph.fileIndex,
-		Pass:         update.Pass,
-		PassName:     update.PassName,
-		Progress:     update.Progress,
-		Level:        update.Level,
-		HasLevel:     update.HasLevel,
-		Duration:     update.Duration,
-		Measurements: update.Measurements,
-	})
-
-	// At Pass-2 start the update carries the post-AdaptConfig config + diagnostics.
-	// Build the filter-chain status summary (chain + analysis rows; limiter pending)
-	// and send it as a one-off state-change message. Retain it on the handler so the
-	// pool can merge the limiter ceiling at completion. Off path (Config nil): no
-	// summary, no message.
-	if update.Config != nil {
-		ph.summary = ui.NewAdaptedSummary(update.Config, update.Diagnostics, update.Measurements)
-		ph.p.Send(ui.AdaptedSummaryMsg{
-			FileIndex: ph.fileIndex,
-			Summary:   ph.summary,
-		})
-	}
-
-	// At Pass-4 start the update carries the just-computed limiter ceiling. Merge it
-	// into the retained summary and resend so the Limiter row lights to its ceiling
-	// (or settles to OFF) WHILE the file is still processing, not only at completion.
-	// Read-only surfacing: the ceiling is the same value the final NormResult reports.
-	if update.Limiter != nil {
-		ph.summary = ph.summary.WithLimiterProgress(update.Limiter)
-		ph.p.Send(ui.AdaptedSummaryMsg{
-			FileIndex: ph.fileIndex,
-			Summary:   ph.summary,
-		})
+		writeMarkdownReport: writers.Markdown,
+		writeRunRecord:      writers.Record,
+		writeSidecars:       writers.Sidecars,
 	}
 }
 
@@ -349,11 +242,11 @@ func runAnalysisOnly(files []string, config *processor.BaseFilterConfig, log fun
 // number of files whose analysis failed with a real error; cancellation
 // (context.Canceled-wrapped errors and never-started slots) is excluded.
 func runAnalysisOnlyWithDeps(files []string, config *processor.BaseFilterConfig, log func(string, ...any), jobs int, diagnostics bool, deps analysisOnlyDeps) int {
-	slots := make([]analysisSlot, len(files))
+	slots := make([]pool.AnalysisSlot, len(files))
 
-	poolDeps := analysisPoolDeps{
-		analyse:      deps.analyse,
-		openMetadata: deps.openMetadata,
+	poolDeps := pool.AnalysisDeps{
+		Analyse:      deps.analyse,
+		OpenMetadata: deps.openMetadata,
 	}
 
 	runCtx, cancel := context.WithCancel(context.Background())
@@ -380,10 +273,10 @@ func runAnalysisOnlyWithDeps(files []string, config *processor.BaseFilterConfig,
 		model := ui.NewAnalysisModel(files)
 		p := tea.NewProgram(model)
 
-		env := poolEnv{ctx: runCtx, p: p, files: files, base: config, sharedLog: log, jobs: jobs}
+		env := pool.Env{Ctx: runCtx, Send: sendTo(p), Files: files, Base: config, Log: log, Jobs: jobs}
 		poolDone := make(chan struct{})
 		go func() {
-			runAnalysisPool(env, slots, poolDeps)
+			pool.RunAnalysis(env, slots, poolDeps)
 			close(poolDone)
 		}()
 
@@ -405,8 +298,8 @@ func runAnalysisOnlyWithDeps(files []string, config *processor.BaseFilterConfig,
 		log("[ANALYSIS] No TTY available, running without progress UI")
 		fmt.Fprintf(deps.stdout, "Analysing %d files…\n", len(files))
 
-		env := poolEnv{ctx: runCtx, p: nil, files: files, base: config, sharedLog: log, jobs: jobs}
-		runAnalysisPool(env, slots, poolDeps)
+		env := pool.Env{Ctx: runCtx, Files: files, Base: config, Log: log, Jobs: jobs}
+		pool.RunAnalysis(env, slots, poolDeps)
 
 		cancel()
 	}
@@ -434,109 +327,33 @@ func runAnalysisOnlyWithDeps(files []string, config *processor.BaseFilterConfig,
 		deps.printError(msg)
 	}
 
-	render := analysisRenderScheduler{ctx: specCtx, sem: specSem, wg: &specWG, reportErr: reportErr}
-	noTTY := !tty
+	render := pool.AnalysisRenders{Ctx: specCtx, Sem: specSem, WG: &specWG, ReportErr: reportErr}
+	writers := pool.AnalysisWriters{
+		Markdown: deps.writeMarkdownReport,
+		Record:   deps.writeRunRecord,
+		Sidecars: deps.writeSidecars,
+	}
 	failed := 0
 	for i := range files {
-		if slots[i].err != nil {
-			if errors.Is(slots[i].err, context.Canceled) {
+		if slots[i].Err != nil {
+			if errors.Is(slots[i].Err, context.Canceled) {
 				continue
 			}
-			reportErr(fmt.Sprintf("Analysis failed for %s: %v", files[i], slots[i].err))
+			reportErr(fmt.Sprintf("Analysis failed for %s: %v", files[i], slots[i].Err))
 			failed++
 			continue
 		}
 
-		if slots[i].result == nil {
+		if slots[i].Result == nil {
 			continue // cancelled before analysis ran
 		}
 
-		emitAnalysisReport(files[i], slots[i].result, slots[i].meta, diagnostics, noTTY, deps, render)
-	}
-	return failed
-}
-
-// analysisRenderScheduler bundles the background spectrogram-render state shared
-// across the report loop: the fresh specCtx (not the cancelled run ctx), the
-// jobs-sized semaphore bounding concurrent renders, and the WaitGroup the caller
-// drains before returning so every input-only PNG lands.
-type analysisRenderScheduler struct {
-	ctx context.Context
-	sem chan struct{}
-	wg  *sync.WaitGroup
-	// reportErr wraps deps.printError behind a mutex so concurrent render
-	// goroutines serialise their stderr writes.
-	reportErr func(string)
-}
-
-// emitAnalysisReport writes one file's analysis artefacts after a successful
-// Pass-1 run: it builds the Pass-1-only run record, runs the shared
-// artefact-emission spine (emitReportArtefacts: always-on .md/.json, opt-in
-// .jsonl sidecars and input-only spectrogram PNGs under --diagnostics), and (in
-// no-TTY mode, when the report landed) prints the one-line stdout confirmation.
-// Every write failure is non-fatal and isolated so the remaining artefacts still
-// emit, matching the processing path in pool.go.
-func emitAnalysisReport(inputPath string, result *processor.AnalysisResult, meta *audio.Metadata, diagnostics, noTTY bool, deps analysisOnlyDeps, render analysisRenderScheduler) {
-	// Emit the Pass-1-only run record beside the analysis report. The .json
-	// path is derived from AnalysisReportPath by swapping the .md extension, so
-	// both share the <stem>-<ext>-analysis basename. meta supplies provenance
-	// (sample rate, channels) that the Pass-1 record cannot carry on its own.
-	reportPath := report.AnalysisReportPath(inputPath)
-	stem := strings.TrimSuffix(reportPath, filepath.Ext(reportPath))
-	record := processor.NewAnalysisRunRecord(inputPath, result.Measurements)
-	if meta != nil {
-		record.Run.SampleRateHz = meta.SampleRate
-		record.Run.Channels = meta.Channels
-		if meta.Duration > 0 {
-			record.Run.DurationS = meta.Duration
+		reportPath, written := pool.EmitAnalysisReport(files[i], slots[i].Result, slots[i].Meta, diagnostics, writers, render)
+		if !tty && written {
+			printAnalysisConfirmation(deps.stdout, files[i], reportPath, slots[i].Result.Measurements)
 		}
 	}
-
-	// AnalysisSpectrogramStages is the single input stage (no output exists in
-	// this mode, decision #5), so the derived list is whole-file + elected
-	// regions, up to 3, all input-stage. The source is always the INPUT file;
-	// outputPath is unused for the input stage, so "". Analysis and Adaptation
-	// are the only timings available (no Pass 1-4); the Processing Summary
-	// renders just those two non-zero rows.
-	//
-	// A Markdown write failure must NOT skip the confirmation logic's siblings:
-	// emitReportArtefacts keeps emitting the independent .json and sidecars on a
-	// report-write failure. Only the "source → report" confirmation is
-	// suppressed below, so detect the report write here.
-	reportWritten := true
-	emitReportArtefacts(reportArtefacts{
-		rec:         record,
-		stem:        stem,
-		stages:      processor.AnalysisSpectrogramStages,
-		sidecarMeas: result.Measurements,
-		timings: report.Timings{
-			Analysis:   result.AnalysisDuration,
-			Adaptation: result.AdaptationDuration,
-		},
-		diagnostics: diagnostics,
-		renderCtx:   render.ctx,
-		renderSem:   render.sem,
-		renderWG:    render.wg,
-		render: func(ctx context.Context, img processor.SpectrogramImage) error {
-			return processor.RenderSpectrogramImage(ctx, img, record, inputPath, "", filepath.Dir(reportPath))
-		},
-		reportErr: render.reportErr,
-		errMsgs: reportErrorMessages{
-			inputPath:   inputPath,
-			report:      "Failed to write analysis report for %s: %v",
-			record:      "Failed to write analysis run record for %s: %v",
-			sidecars:    "Failed to write analysis run record sidecars for %s: %v",
-			spectrogram: "Failed to render analysis spectrogram %s for %s: %v",
-		},
-		writeMarkdown: deps.writeMarkdownReport,
-		writeRecord:   deps.writeRunRecord,
-		writeSidecars: deps.writeSidecars,
-		onReportFail:  func() { reportWritten = false },
-	})
-
-	if noTTY && reportWritten {
-		printAnalysisConfirmation(deps.stdout, inputPath, reportPath, result.Measurements)
-	}
+	return failed
 }
 
 // printAnalysisConfirmation writes the styled confirmation line

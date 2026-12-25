@@ -29,10 +29,15 @@ Go CLI tool for podcast audio preprocessing using embedded FFmpeg. Transforms ra
 ## Architecture
 
 ```
-cmd/jive-vocals/main.go          # CLI entry, Kong flags, resolveJobs(), ctx + cancel(), starts TUI; runAnalysisOnly() / runAnalysisOnlyWithDeps(); exits 1 when any file fails (cancellation exits 0)
-cmd/jive-vocals/pool.go          # runWorkerPool() - bounded concurrent multi-file processing; returns the non-cancellation failure count
-cmd/jive-vocals/analysispool.go  # runAnalysisPool() - bounded concurrent multi-file analysis (mirrors pool.go)
+cmd/jive-vocals/main.go          # CLI entry, Kong flags, ctx + cancel(), starts TUI; runAnalysisOnly() / runAnalysisOnlyWithDeps(); exits 1 when any file fails (cancellation exits 0)
 internal/
+├── pool/                   # worker pools shared by every interface; imports no interface toolkit
+│   ├── pool.go             # Env, LaunchProcessing(), runWorkerPool() - bounded concurrent multi-file processing; returns the non-cancellation failure count; emitReportArtefacts()
+│   ├── analysis.go         # RunAnalysis() - bounded concurrent multi-file analysis; EmitAnalysisReport()
+│   ├── progress.go         # progressHandler - relays processor progress as messages, brackets pass times
+│   ├── messages.go         # ProgressMsg, FileStartMsg, FileCompleteMsg, AllCompleteMsg, Analysis*Msg, CompletionResult
+│   ├── summary.go          # AdaptedSummary - filter-chain values that both interfaces show
+│   └── debugsink.go        # DebugSink - serialised debug log writer
 ├── audio/reader.go         # FFmpeg demuxer/decoder wrapper (Reader, Metadata, OpenAudioFile)
 ├── processor/
 │   ├── adaptive.go         # AdaptConfig() - derives effective filter settings + diagnostics from Pass 1 measurements; tune steps incl. tuneNoiseReduction() (afftdn enable + measured nf + measured custom band-noise profile via buildAfftdnBandNoise/useCustomAfftdnProfile)
@@ -68,7 +73,6 @@ internal/
 │   └── paths.go            # AnalysisReportPath() - analysis-only report path derivation
 ├── ui/
 │   ├── analysis_model.go   # AnalysisModel - Bubbletea model for --analysis-only progress TUI
-│   ├── messages.go         # ProgressMsg, FileStartMsg, FileCompleteMsg, AllCompleteMsg
 │   ├── model.go            # Main processing TUI model; file queue sits in a bubbles/v2 viewport (scrollable under alt-screen), header pinned above; owns viewport render caches
 │   └── views.go            # TUI rendering, with cached stable file entries and pre-rendered active entries from Update
 └── cli/                    # Help styling, version output, error formatting
@@ -80,14 +84,14 @@ internal/
 </picture>
 
 The diagram separates per-file work from post-pool analysis report writing. It
-also marks the mode-specific relationship between `ui.AllCompleteMsg` and
+also marks the mode-specific relationship between `pool.AllCompleteMsg` and
 diagnostic rendering.
 
-**Data flow (processing):** `main.go` resolves worker count via `resolveJobs()` (number of input files, capped at `NumCPU`, floored at 1; no flag), creates a cancellable `ctx`, then launches `runWorkerPool()` (`pool.go`) → up to `jobs` files run concurrently, each a goroutine bounded by a semaphore, taking a `CloneForWorker()` config copy and `FileIndex`-routed TUI messages → `ProcessAudio(ctx, …)` → Pass 1 (`AnalyseAudio`) → `AdaptConfig()` → Pass 2 (filter chain) → Pass 3/4 (`ApplyNormalisation`) → `report.WriteMarkdownReport()` renders an always-on Markdown report (`<name>-LUFS-NN-processed.md`) from the run's `RunRecord` → sends `ui.*Msg` to TUI via `tea.Program.Send()`. After `WaitGroup` drains, the pool sends `ui.AllCompleteMsg`. `cancel()` fires after `p.Run()` returns; `runFilterGraph` checks `ctx.Err()` each frame so in-flight workers abort and run deferred temp cleanup. `runWorkerPool` returns the count of per-file failures (errors wrapping `context.Canceled` are excluded); `launchWorkerPool`'s done channel is a buffered `chan int` carrying that count to `main.go`, which exits 1 when it is nonzero. Cancellation (`q` or `Ctrl+C`) exits 0; report, run-record, sidecar, and spectrogram write failures stay warnings and never affect the exit code.
+**Data flow (processing):** `main.go` resolves worker count via `pool.ResolveJobs()` (number of input files, capped at `NumCPU`, floored at 1; no flag), creates a cancellable `ctx`, then launches `runWorkerPool()` through `pool.LaunchProcessing()` (`internal/pool/pool.go`) → up to `jobs` files run concurrently, each a goroutine bounded by a semaphore, taking a `CloneForWorker()` config copy and `FileIndex`-routed TUI messages → `ProcessAudio(ctx, …)` → Pass 1 (`AnalyseAudio`) → `AdaptConfig()` → Pass 2 (filter chain) → Pass 3/4 (`ApplyNormalisation`) → `report.WriteMarkdownReport()` renders an always-on Markdown report (`<name>-LUFS-NN-processed.md`) from the run's `RunRecord` → sends `pool.*Msg` to the interface through `Env.Send` (`tea.Program.Send()` in the terminal). After `WaitGroup` drains, the pool sends `pool.AllCompleteMsg`. `cancel()` fires after `p.Run()` returns; `runFilterGraph` checks `ctx.Err()` each frame so in-flight workers abort and run deferred temp cleanup. `runWorkerPool` returns the count of per-file failures (errors wrapping `context.Canceled` are excluded); `launchWorkerPool`'s done channel is a buffered `chan int` carrying that count to `main.go`, which exits 1 when it is nonzero. Cancellation (`q` or `Ctrl+C`) exits 0; report, run-record, sidecar, and spectrogram write failures stay warnings and never affect the exit code.
 
 With `--diagnostics`, each worker attaches the deterministic before/after PNG path list to the `RunRecord` synchronously (`DeriveSpectrogramImages`, pure string work) **before** the `.md`/`.json` write, so the report carries resolving image links; the actual `showspectrumpic` renders run in **bounded background goroutines** off the critical path (`RenderSpectrogramImage`), sharing the pool's semaphore budget and tracked by a `sync.WaitGroup` that gates program exit. Renders honour `ctx` (abort + remove partial PNGs on cancellation) and are non-fatal (a failed render surfaces a warning; audio/`.json`/`.md` still land). The flag touches no DSP, so the `.flac` output is byte-identical with it on or off.
 
-**Data flow (analysis-only):** `main.go` → `runAnalysisOnly()` → `runAnalysisOnlyWithDeps()` (passes `jobs` from `resolveJobs()`) → spawns `runAnalysisPool()` (`analysispool.go`) with a buffered semaphore of size `jobs` and a `sync.WaitGroup`. Up to `jobs` files analyse concurrently; each worker owns its index slot in pre-allocated `results`, `metas`, and `errs` slices (no sharing), calls `CloneForWorker()` for an independent config copy, and sends `ui.AnalysisStartMsg` / `ui.AnalysisProgressMsg` / `ui.AnalysisCompleteMsg` keyed by `FileIndex`. After `wg.Wait()` drains, the pool sends `ui.AllCompleteMsg`. Two branches: TTY path launches a `tea.Program` (using `ui.NewAnalysisModel`) in a goroutine alongside the pool; no-TTY path prints an up-front banner then calls the pool synchronously with `p == nil` (all `p.Send` calls are gated). After the pool returns, `runAnalysisOnlyWithDeps()` prints results in input order, skipping cancelled or nil slots, and `report.WriteMarkdownReport()` writes an `<input>-analysis.md` report (path from `report.AnalysisReportPath`) per file from the Pass-1-only `RunRecord`. With `--diagnostics`, an input-only PNG list (no "after" stage; no output file exists) is derived synchronously onto the record and rendered under the same bounded-semaphore / `WaitGroup` / `ctx` discipline as processing. The TUI (`renderAnalysisVerdict` in `analysis_model.go`) and no-TTY console (`printAnalysisConfirmation` in `main.go`) each show the Recording stars (`ComputeRecordingScore`) plus a gain-advice line (`GainAdvice` + the 5-cell `ui.GainBar` thermometer); both are display-only and the `.md` report stays verdict-free. No processed audio is produced. `runAnalysisOnlyWithDeps()` returns the count of files whose analysis failed with a real (non-cancellation) error; `main.go` exits 1 when it is nonzero.
+**Data flow (analysis-only):** `main.go` → `runAnalysisOnly()` → `runAnalysisOnlyWithDeps()` (passes `jobs` from `pool.ResolveJobs()`) → spawns `pool.RunAnalysis()` (`internal/pool/analysis.go`) with a buffered semaphore of size `jobs` and a `sync.WaitGroup`. Up to `jobs` files analyse concurrently; each worker owns its index in the pre-allocated `AnalysisSlot` slice (no sharing), calls `CloneForWorker()` for an independent config copy, and sends `pool.AnalysisStartMsg` / `pool.AnalysisProgressMsg` / `pool.AnalysisCompleteMsg` keyed by `FileIndex`. After `wg.Wait()` drains, the pool sends `pool.AllCompleteMsg`. Two branches: TTY path launches a `tea.Program` (using `ui.NewAnalysisModel`) in a goroutine alongside the pool; no-TTY path prints an up-front banner then calls the pool synchronously with a nil `Env.Send` (all `Env.Send` calls are gated). After the pool returns, `runAnalysisOnlyWithDeps()` prints results in input order, skipping cancelled or nil slots, and `report.WriteMarkdownReport()` writes an `<input>-analysis.md` report (path from `report.AnalysisReportPath`) per file from the Pass-1-only `RunRecord`. With `--diagnostics`, an input-only PNG list (no "after" stage; no output file exists) is derived synchronously onto the record and rendered under the same bounded-semaphore / `WaitGroup` / `ctx` discipline as processing. The TUI (`renderAnalysisVerdict` in `analysis_model.go`) and no-TTY console (`printAnalysisConfirmation` in `main.go`) each show the Recording stars (`ComputeRecordingScore`) plus a gain-advice line (`GainAdvice` + the 5-cell `ui.GainBar` thermometer); both are display-only and the `.md` report stays verdict-free. No processed audio is produced. `runAnalysisOnlyWithDeps()` returns the count of files whose analysis failed with a real (non-cancellation) error; `main.go` exits 1 when it is nonzero.
 
 ## Audio processing pipeline
 
@@ -152,21 +156,21 @@ Pass 4: volume (pre-gain, when clamped) → alimiter (levelling limiter, peak re
 
 ## TUI message protocol
 
-Two separate message sets exist for the two TUI modes.
+Two separate message sets exist for the two run modes. Both are in `internal/pool/messages.go`, and every interface receives them through `Env.Send`.
 
-**Processing mode** (`ui/messages.go`) - sent by the main processing goroutine:
+**Processing mode** - sent by the processing workers:
 
-- `ui.FileStartMsg` - file processing started
-- `ui.ProgressMsg` - pass number, progress (0.0-1.0), current level, measurements
-- `ui.FileCompleteMsg` - processing finished with result (or error in `Error` field); carries `Quality` (Processed score) + `RecordingQuality` (Recording score) for the done box
-- `ui.AllCompleteMsg` - all files finished
+- `pool.FileStartMsg` - file processing started
+- `pool.ProgressMsg` - pass number, progress (0.0-1.0), current level, measurements
+- `pool.FileCompleteMsg` - processing finished with result (or error in `Error` field); carries `Quality` (Processed score) + `RecordingQuality` (Recording score) for the done box
+- `pool.AllCompleteMsg` - all files finished
 
-**Analysis-only mode** (`ui/analysis_model.go`) - sent by `runAnalysisPool()` goroutines, routed by `FileIndex`:
+**Analysis-only mode** - sent by `RunAnalysis()` goroutines, routed by `FileIndex`:
 
-- `ui.AnalysisStartMsg` - analysis started; carries `FileIndex`, `FileName`, `FilePath`
-- `ui.AnalysisProgressMsg` - progress (0.0-1.0) and level update; carries `FileIndex`
-- `ui.AnalysisCompleteMsg` - analysis finished; carries `FileIndex`, `Result`, and `Error`
-- `ui.AllCompleteMsg` - all files finished (shared with processing mode; sent once after `wg.Wait()`)
+- `pool.AnalysisStartMsg` - analysis started; carries `FileIndex`, `FileName`, `FilePath`
+- `pool.AnalysisProgressMsg` - progress (0.0-1.0) and level update; carries `FileIndex`
+- `pool.AnalysisCompleteMsg` - analysis finished; carries `FileIndex`, `Result`, and `Error`
+- `pool.AllCompleteMsg` - all files finished (shared with processing mode; sent once after `wg.Wait()`)
 
 ## Adaptive processing
 

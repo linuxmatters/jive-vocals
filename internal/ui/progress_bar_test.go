@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/linuxmatters/jive-vocals/internal/pool"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 )
@@ -550,7 +552,7 @@ func TestProcessingRowFitsTerminal(t *testing.T) {
 		m := NewModel([]string{"recording.wav"})
 		updated, _ := m.Update(tea.WindowSizeMsg{Width: term, Height: 24})
 		m = updated.(Model)
-		updated, _ = m.Update(ProgressMsg{FileIndex: 0, Pass: 2, PassName: "Processing", Progress: 0.5})
+		updated, _ = m.Update(pool.ProgressMsg{FileIndex: 0, Pass: 2, PassName: "Processing", Progress: 0.5})
 		m = updated.(Model)
 
 		row := renderFileDetails(&m.Files[0], m.progress, -20.0, 0.5, -12.0)
@@ -571,7 +573,7 @@ func TestProgressSpringEases(t *testing.T) {
 	m = updated.(Model)
 
 	// Activate the file and set a target progress well ahead of the eased pos.
-	updated, _ = m.Update(ProgressMsg{FileIndex: 0, Pass: 2, PassName: "Processing", Progress: 0.8})
+	updated, _ = m.Update(pool.ProgressMsg{FileIndex: 0, Pass: 2, PassName: "Processing", Progress: 0.8})
 	m = updated.(Model)
 
 	const start = 0.0
@@ -591,12 +593,12 @@ func TestProgressSpringEases(t *testing.T) {
 		t.Errorf("eased progPos %v not strictly between start %v and target %v", eased, start, target)
 	}
 
-	// After AllCompleteMsg the model is Done and the tick must not reschedule.
-	updated, _ = m.Update(AllCompleteMsg{})
+	// After pool.AllCompleteMsg the model is Done and the tick must not reschedule.
+	updated, _ = m.Update(pool.AllCompleteMsg{})
 	m = updated.(Model)
 	_, cmd = m.Update(meterTickMsg{})
 	if cmd != nil {
-		t.Error("tick rescheduled after AllCompleteMsg; loop must terminate")
+		t.Error("tick rescheduled after pool.AllCompleteMsg; loop must terminate")
 	}
 }
 
@@ -608,9 +610,9 @@ func TestProgressSpringIgnoresOutOfRange(t *testing.T) {
 	m = updated.(Model)
 
 	before := m.meters[0].progPos
-	updated, _ = m.Update(ProgressMsg{FileIndex: 5, Pass: 2, Progress: 0.9})
+	updated, _ = m.Update(pool.ProgressMsg{FileIndex: 5, Pass: 2, Progress: 0.9})
 	m = updated.(Model)
-	updated, _ = m.Update(ProgressMsg{FileIndex: -1, Pass: 2, Progress: 0.9})
+	updated, _ = m.Update(pool.ProgressMsg{FileIndex: -1, Pass: 2, Progress: 0.9})
 	m = updated.(Model)
 
 	if got := m.meters[0].progPos; got != before {
@@ -633,7 +635,7 @@ func TestProcessingViewRendersZeroLevelWhenPresent(t *testing.T) {
 	m := NewModel([]string{"a.wav"})
 	updated, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 30})
 	m = updated.(Model)
-	updated, _ = m.Update(ProgressMsg{FileIndex: 0, Pass: 2, PassName: "Processing", Progress: 0.5, Level: 0, HasLevel: true})
+	updated, _ = m.Update(pool.ProgressMsg{FileIndex: 0, Pass: 2, PassName: "Processing", Progress: 0.5, Level: 0, HasLevel: true})
 	m = updated.(Model)
 
 	view := ansi.Strip(m.View().Content)
@@ -646,7 +648,7 @@ func TestProcessingViewSkipsMissingLevel(t *testing.T) {
 	m := NewModel([]string{"a.wav"})
 	updated, _ := m.Update(tea.WindowSizeMsg{Width: 120, Height: 30})
 	m = updated.(Model)
-	updated, _ = m.Update(ProgressMsg{FileIndex: 0, Pass: 2, PassName: "Processing", Progress: 0.5})
+	updated, _ = m.Update(pool.ProgressMsg{FileIndex: 0, Pass: 2, PassName: "Processing", Progress: 0.5})
 	m = updated.(Model)
 
 	view := ansi.Strip(m.View().Content)
@@ -664,7 +666,7 @@ func TestPeakSpringEases(t *testing.T) {
 	m = updated.(Model)
 
 	// Activate the file and raise the peak-hold well above the silence floor.
-	updated, _ = m.Update(ProgressMsg{FileIndex: 0, Pass: 2, PassName: "Processing", Progress: 0.5, Level: -12, HasLevel: true})
+	updated, _ = m.Update(pool.ProgressMsg{FileIndex: 0, Pass: 2, PassName: "Processing", Progress: 0.5, Level: -12, HasLevel: true})
 	m = updated.(Model)
 
 	start := meterFloorDB
@@ -684,11 +686,11 @@ func TestPeakSpringEases(t *testing.T) {
 		t.Errorf("eased peakPos %v not strictly between start %v and target %v", eased, start, target)
 	}
 
-	updated, _ = m.Update(AllCompleteMsg{})
+	updated, _ = m.Update(pool.AllCompleteMsg{})
 	m = updated.(Model)
 	_, cmd = m.Update(meterTickMsg{})
 	if cmd != nil {
-		t.Error("tick rescheduled after AllCompleteMsg; loop must terminate")
+		t.Error("tick rescheduled after pool.AllCompleteMsg; loop must terminate")
 	}
 }
 
@@ -700,7 +702,7 @@ func TestPeakSpringNoOvershoot(t *testing.T) {
 	updated, _ := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	m = updated.(Model)
 
-	updated, _ = m.Update(ProgressMsg{FileIndex: 0, Pass: 2, PassName: "Processing", Progress: 0.5, Level: -10, HasLevel: true})
+	updated, _ = m.Update(pool.ProgressMsg{FileIndex: 0, Pass: 2, PassName: "Processing", Progress: 0.5, Level: -10, HasLevel: true})
 	m = updated.(Model)
 
 	target := m.Files[0].PeakLevel
@@ -728,12 +730,12 @@ func TestPeakSpringRisingTargets(t *testing.T) {
 	m := NewModel([]string{"a.wav"})
 	updated, _ := m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
 	m = updated.(Model)
-	updated, _ = m.Update(ProgressMsg{FileIndex: 0, Pass: 2, PassName: "Processing", Progress: 0.5, Level: -40, HasLevel: true})
+	updated, _ = m.Update(pool.ProgressMsg{FileIndex: 0, Pass: 2, PassName: "Processing", Progress: 0.5, Level: -40, HasLevel: true})
 	m = updated.(Model)
 
 	prev := m.meters[0].peakPos
 	for _, level := range []float64{-30, -20, -12, -6} {
-		updated, _ = m.Update(ProgressMsg{FileIndex: 0, Pass: 2, PassName: "Processing", Progress: 0.5, Level: level, HasLevel: true})
+		updated, _ = m.Update(pool.ProgressMsg{FileIndex: 0, Pass: 2, PassName: "Processing", Progress: 0.5, Level: level, HasLevel: true})
 		m = updated.(Model)
 		target := m.Files[0].PeakLevel
 		for tick := range 600 {
@@ -762,9 +764,9 @@ func TestPeakSpringIgnoresOutOfRange(t *testing.T) {
 	m = updated.(Model)
 
 	before := m.meters[0].peakPos
-	updated, _ = m.Update(ProgressMsg{FileIndex: 5, Pass: 2, Progress: 0.9, Level: -6, HasLevel: true})
+	updated, _ = m.Update(pool.ProgressMsg{FileIndex: 5, Pass: 2, Progress: 0.9, Level: -6, HasLevel: true})
 	m = updated.(Model)
-	updated, _ = m.Update(ProgressMsg{FileIndex: -1, Pass: 2, Progress: 0.9, Level: -6, HasLevel: true})
+	updated, _ = m.Update(pool.ProgressMsg{FileIndex: -1, Pass: 2, Progress: 0.9, Level: -6, HasLevel: true})
 	m = updated.(Model)
 
 	if got := m.meters[0].peakPos; got != before {

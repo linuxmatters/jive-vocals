@@ -1,4 +1,4 @@
-package main
+package pool
 
 import (
 	"context"
@@ -10,22 +10,21 @@ import (
 	"sync/atomic"
 	"time"
 
-	tea "charm.land/bubbletea/v2"
 	"github.com/linuxmatters/jive-vocals/internal/processor"
 	"github.com/linuxmatters/jive-vocals/internal/report"
-	"github.com/linuxmatters/jive-vocals/internal/ui"
 )
 
 var droppedWarnings atomic.Uint64
 
-// resetDroppedWarnings clears the process-level drop counter before a processing
+// ResetDroppedWarnings clears the process-level drop counter before a processing
 // run starts. The CLI owns one processing run per process, while tests reset it
 // around direct sendWarning checks.
-func resetDroppedWarnings() {
+func ResetDroppedWarnings() {
 	droppedWarnings.Store(0)
 }
 
-func droppedWarningCount() uint64 {
+// DroppedWarningCount reports how many warnings a full channel lost.
+func DroppedWarningCount() uint64 {
 	return droppedWarnings.Load()
 }
 
@@ -80,18 +79,19 @@ func launchSpectrogramRenders(
 	}
 }
 
-// poolEnv bundles the environment both pools share: the cancellable ctx, the
-// shared tea.Program (nil on the no-TTY analysis path), the input files, the
-// caller-owned config seed each worker clones, the shared logger, and the worker
-// budget. Grouping the common prefix keeps the two pool signatures short and
+// Env bundles the environment both pools share: the cancellable ctx, the
+// message function of the interface, the input files, the caller-owned config
+// seed each worker clones, the shared logger, and the worker budget. Grouping the common prefix keeps the two pool signatures short and
 // stops same-typed args sitting adjacent where a caller could transpose them.
-type poolEnv struct {
-	ctx       context.Context
-	p         *tea.Program
-	files     []string
-	base      *processor.BaseFilterConfig
-	sharedLog func(string, ...any)
-	jobs      int
+type Env struct {
+	Ctx context.Context
+	// Send delivers one message from messages.go to the interface. Workers call
+	// it from their own goroutines. Nil means that no interface listens.
+	Send  func(any)
+	Files []string
+	Base  *processor.BaseFilterConfig
+	Log   func(string, ...any)
+	Jobs  int
 }
 
 // workerPoolDeps injects the pool's processing entry point so tests can
@@ -106,6 +106,19 @@ func defaultWorkerPoolDeps() workerPoolDeps {
 	return workerPoolDeps{processAudio: processor.ProcessAudio}
 }
 
+// ResolveJobs derives the worker count from the number of input files, capped
+// at numCPU so we never spawn more workers than CPUs, floored at 1. numCPU is a
+// parameter so the function is pure and table-testable.
+func ResolveJobs(numFiles, numCPU int) int {
+	return max(1, min(numFiles, numCPU))
+}
+
+// LaunchProcessing runs the four-pass pipeline over env.Files in the background.
+// See launchWorkerPool for the channel contract.
+func LaunchProcessing(env Env, diagnostics bool, reportWarnings chan<- string) <-chan int {
+	return launchWorkerPool(env, diagnostics, reportWarnings, defaultWorkerPoolDeps())
+}
+
 // launchWorkerPool starts runWorkerPool in a goroutine and returns a channel
 // that carries the pool's non-cancellation failure count and is closed once the
 // pool has fully unwound. Callers block on the channel after cancelling the
@@ -114,7 +127,7 @@ func defaultWorkerPoolDeps() workerPoolDeps {
 // 1) so the send never blocks the goroutine even if the caller only waits for
 // the close. Keeping the launch and join in one helper makes the wiring
 // unit-testable apart from main().
-func launchWorkerPool(env poolEnv, diagnostics bool, reportWarnings chan<- string, deps workerPoolDeps) <-chan int {
+func launchWorkerPool(env Env, diagnostics bool, reportWarnings chan<- string, deps workerPoolDeps) <-chan int {
 	done := make(chan int, 1)
 	go func() {
 		done <- runWorkerPool(env, diagnostics, reportWarnings, deps)
@@ -124,28 +137,28 @@ func launchWorkerPool(env poolEnv, diagnostics bool, reportWarnings chan<- strin
 }
 
 // runBoundedPool is the shared bounded-worker-pool skeleton both pools run. It
-// starts at most env.jobs workers and feeds them indexed file jobs from a closed
-// queue. Each worker checks env.ctx before taking queued work, derives a
+// starts at most env.Jobs workers and feeds them indexed file jobs from a closed
+// queue. Each worker checks env.Ctx before taking queued work, derives a
 // per-file prefixed logger, and runs the caller's body with the file index,
 // input path, and that logger. wg.Done() always fires, so wg.Wait() returns even
 // when ctx is cancelled.
 //
 // After wg.Wait() it runs the optional afterWait hook (the processing pool
 // drains its spectrogram-render WaitGroup here so the process does not exit
-// until every PNG lands), then sends ui.AllCompleteMsg gated on env.p != nil:
+// until every PNG lands), then sends AllCompleteMsg gated on env.Send != nil:
 // the processing pool always has a non-nil program, while the no-TTY analysis
-// path passes nil and must not call p.Send. Each body owns every other p.Send
-// and self-gates on env.p, so a nil program never deadlocks a worker.
-func runBoundedPool(env poolEnv, afterWait func(), body func(i int, inputPath string, wlog func(string, ...any))) {
+// path passes nil and must not call it. Each body owns every other Send
+// and self-gates on env.Send, so a nil program never deadlocks a worker.
+func runBoundedPool(env Env, afterWait func(), body func(i int, inputPath string, wlog func(string, ...any))) {
 	type poolJob struct {
 		index int
 		path  string
 	}
 
-	workerCount := min(env.jobs, len(env.files))
+	workerCount := min(env.Jobs, len(env.Files))
 
-	work := make(chan poolJob, len(env.files))
-	for i, inputPath := range env.files {
+	work := make(chan poolJob, len(env.Files))
+	for i, inputPath := range env.Files {
 		work <- poolJob{index: i, path: inputPath}
 	}
 	close(work)
@@ -156,12 +169,12 @@ func runBoundedPool(env poolEnv, afterWait func(), body func(i int, inputPath st
 		wg.Go(func() {
 			for job := range work {
 				select {
-				case <-env.ctx.Done():
+				case <-env.Ctx.Done():
 					return
 				default:
 				}
 
-				wlog := withFilePrefix(job.path, env.sharedLog)
+				wlog := withFilePrefix(job.path, env.Log)
 				body(job.index, job.path, wlog)
 			}
 		})
@@ -173,16 +186,16 @@ func runBoundedPool(env poolEnv, afterWait func(), body func(i int, inputPath st
 		afterWait()
 	}
 
-	if env.p != nil {
-		env.sharedLog("[POOL] Sending AllCompleteMsg")
-		env.p.Send(ui.AllCompleteMsg{})
+	if env.Send != nil {
+		env.Log("[POOL] Sending AllCompleteMsg")
+		env.Send(AllCompleteMsg{})
 	}
 }
 
-// runWorkerPool processes files concurrently under a bounded worker pool sharing
-// one tea.Program. It supplies its per-file body to the shared runBoundedPool
+// runWorkerPool processes files concurrently under a bounded worker pool reporting to
+// one interface. It supplies its per-file body to the shared runBoundedPool
 // skeleton (which owns the fixed worker queue, the WaitGroup, the ctx check for
-// queued work, and the final ui.AllCompleteMsg send). Each worker owns its file index,
+// queued work, and the final AllCompleteMsg send). Each worker owns its file index,
 // a per-file prefixed logger, and a per-worker config clone, mirroring the
 // serial loop's per-file body. With jobs == 1 the observable outcome matches the
 // serial path.
@@ -190,7 +203,7 @@ func runBoundedPool(env poolEnv, afterWait func(), body func(i int, inputPath st
 // On cancellation queued work is skipped by the ctx check before the body runs,
 // while an in-flight worker aborts mid-frame because ctx is threaded into
 // ProcessAudio. Either way wg.Done() fires so wg.Wait() returns and
-// ui.AllCompleteMsg is sent.
+// AllCompleteMsg is sent.
 //
 // diagnostics gates the bulk diagnostic artefacts (the .jsonl sidecars and the
 // spectrogram PNGs). When false the always-on set (.flac/.md/.json) still
@@ -200,23 +213,23 @@ func runBoundedPool(env poolEnv, afterWait func(), body func(i int, inputPath st
 // Errors wrapping context.Canceled are excluded, so a user-initiated cancel
 // reports zero failures; a real failure that landed before the cancel still
 // counts.
-func runWorkerPool(env poolEnv, diagnostics bool, reportWarnings chan<- string, deps workerPoolDeps) int {
+func runWorkerPool(env Env, diagnostics bool, reportWarnings chan<- string, deps workerPoolDeps) int {
 	// Spectrogram renders run in background goroutines off the file-worker critical
 	// path. specSem bounds them to the jobs budget shared across ALL files - one
 	// pool-level semaphore, never one unbounded goroutine per PNG, so ffmpeg is not
 	// oversubscribed beyond the worker budget. specWG tracks every render so the
 	// pool waits for all PNGs before AllCompleteMsg / program exit.
-	specSem := make(chan struct{}, env.jobs)
+	specSem := make(chan struct{}, env.Jobs)
 	var specWG sync.WaitGroup
 	render := processingRenderScheduler{sem: specSem, wg: &specWG}
 
 	// failedFiles counts genuine per-file failures across workers; atomic
-	// because up to env.jobs workers hit the error branch concurrently.
+	// because up to env.Jobs workers hit the error branch concurrently.
 	var failedFiles atomic.Int64
 
 	runBoundedPool(env,
 		// Gate program exit on the spectrogram renders: every file's per-file
-		// FileCompleteMsg has already fired (wg drained), so the file-worker TUI
+		// FileCompleteMsg has already fired (wg drained), so the interface
 		// is not held up; only AllCompleteMsg (which quits the program) waits
 		// here, so the process does not exit until every PNG lands. On a user ctx
 		// cancel the in-flight renders abort and clean their partials, then specWG
@@ -227,29 +240,29 @@ func runWorkerPool(env poolEnv, diagnostics bool, reportWarnings chan<- string, 
 			fileStartTime := time.Now()
 
 			wlog("[POOL] Sending FileStartMsg for file %d: %s", i, inputPath)
-			env.p.Send(ui.FileStartMsg{
+			env.Send(FileStartMsg{
 				FileIndex: i,
 				FileName:  inputPath,
 			})
 
 			ph := &progressHandler{
-				p:         env.p,
+				send:      env.Send,
 				log:       wlog,
 				fileIndex: i,
 			}
 
-			clone := env.base.CloneForWorker(wlog)
+			clone := env.Base.CloneForWorker(wlog)
 
 			wlog("[POOL] Starting ProcessAudio for %s", inputPath)
-			result, err := deps.processAudio(env.ctx, inputPath, clone, ph.callback)
+			result, err := deps.processAudio(env.Ctx, inputPath, clone, ph.callback)
 			if err != nil {
 				if !errors.Is(err, context.Canceled) {
 					failedFiles.Add(1)
 				}
 				wlog("[POOL] ProcessAudio failed: %v", err)
-				env.p.Send(ui.FileCompleteMsg{
+				env.Send(FileCompleteMsg{
 					FileIndex:        i,
-					CompletionResult: ui.CompletionResult{Error: err},
+					CompletionResult: CompletionResult{Error: err},
 				})
 				return
 			}
@@ -266,8 +279,8 @@ func runWorkerPool(env poolEnv, diagnostics bool, reportWarnings chan<- string, 
 // processingRenderScheduler bundles the pool-level background spectrogram-render
 // state shared across workers: the jobs-sized semaphore bounding concurrent
 // renders and the WaitGroup the pool drains before AllCompleteMsg so every PNG
-// lands. Renders honour env.ctx for cancellation (passed through at launch),
-// mirroring analysisRenderScheduler on the analysis-only path.
+// lands. Renders honour env.Ctx for cancellation (passed through at launch),
+// mirroring AnalysisRenders on the analysis-only path.
 type processingRenderScheduler struct {
 	sem chan struct{}
 	wg  *sync.WaitGroup
@@ -391,15 +404,15 @@ type processingTimings struct {
 }
 
 // emitProcessingReport writes one file's processing artefacts after a successful
-// 4-pass run and dispatches the final TUI messages: it builds the run record,
+// 4-pass run and dispatches the final messages: it builds the run record,
 // runs the shared artefact-emission spine (emitReportArtefacts: always-on
 // .md/.json, opt-in .jsonl sidecars and before/after spectrogram PNGs under
 // --diagnostics), then sends the limiter-confirming AdaptedSummaryMsg and the
 // FileCompleteMsg. Every write failure is non-fatal and isolated (reportWarnings)
-// so the remaining artefacts still emit, mirroring emitAnalysisReport on the
+// so the remaining artefacts still emit, mirroring EmitAnalysisReport on the
 // analysis-only path. ph supplies the per-pass timings and the retained
 // filter-chain summary captured during ProcessAudio.
-func emitProcessingReport(env poolEnv, inputPath string, result *processor.ProcessingResult, ph *progressHandler, t processingTimings, diagnostics bool, reportWarnings chan<- string, render processingRenderScheduler) {
+func emitProcessingReport(env Env, inputPath string, result *processor.ProcessingResult, ph *progressHandler, t processingTimings, diagnostics bool, reportWarnings chan<- string, render processingRenderScheduler) {
 	wlog := ph.log
 	i := ph.fileIndex
 
@@ -418,7 +431,7 @@ func emitProcessingReport(env poolEnv, inputPath string, result *processor.Proce
 		sidecarMeas: result.Measurements,
 		timings:     ph.timings(t.pass2, t.fileStart, result),
 		diagnostics: diagnostics,
-		renderCtx:   env.ctx,
+		renderCtx:   env.Ctx,
 		renderSem:   render.sem,
 		renderWG:    render.wg,
 		render: func(ctx context.Context, img processor.SpectrogramImage) error {
@@ -460,15 +473,15 @@ func emitProcessingReport(env poolEnv, inputPath string, result *processor.Proce
 	// from the authoritative NormResult. ph.summary already carries the Pass-4
 	// limiter merge, so WithLimiter here re-applies the identical value.
 	// State-change only; no per-frame work.
-	env.p.Send(ui.AdaptedSummaryMsg{
+	env.Send(AdaptedSummaryMsg{
 		FileIndex: i,
 		Summary:   ph.summary.WithLimiter(result.NormResult),
 	})
 
 	wlog("[POOL] Sending FileCompleteMsg for file %d", i)
-	env.p.Send(ui.FileCompleteMsg{
+	env.Send(FileCompleteMsg{
 		FileIndex: i,
-		CompletionResult: ui.CompletionResult{
+		CompletionResult: CompletionResult{
 			InputLUFS:           result.InputLUFS,
 			OutputLUFS:          result.OutputLUFS,
 			FinalNoiseFloor:     finalNoiseFloor,

@@ -1,6 +1,6 @@
 //go:build integration
 
-package main
+package pool_test
 
 import (
 	"context"
@@ -12,6 +12,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/linuxmatters/jive-vocals/internal/pool"
 	"github.com/linuxmatters/jive-vocals/internal/processor"
 	"github.com/linuxmatters/jive-vocals/internal/ui"
 )
@@ -89,8 +90,8 @@ func assertProcessedOutput(t *testing.T, inputPath, ext string) {
 
 // TestRunWorkerPool_ConcurrentRaceClean drives runWorkerPool with jobs >= 2 over
 // two distinct fixture copies under one shared tea.Program and one shared
-// debugSink-backed logger. Run under -race it asserts no data race on the shared
-// tea.Program (p.Send), the shared debugSink, or the per-worker config clones,
+// DebugSink-backed logger. Run under -race it asserts no data race on the shared
+// tea.Program (p.Send), the shared DebugSink, or the per-worker config clones,
 // and that each input produces its <name>-LUFS-NN-processed.<ext> output plus a
 // matching .md report.
 func TestRunWorkerPool_ConcurrentRaceClean(t *testing.T) {
@@ -109,14 +110,14 @@ func TestRunWorkerPool_ConcurrentRaceClean(t *testing.T) {
 		copyFixtureTo(t, src, dir, "worker-b"+ext),
 	}
 
-	// Shared debugSink backs the shared logger; every worker writes whole lines
+	// Shared DebugSink backs the shared logger; every worker writes whole lines
 	// through it concurrently, exercising the sink's serialisation under -race.
 	sinkFile, err := os.CreateTemp(dir, "debug-*.log")
 	if err != nil {
 		t.Fatalf("create debug sink file: %v", err)
 	}
 	t.Cleanup(func() { sinkFile.Close() })
-	sink := newDebugSink(sinkFile)
+	sink := pool.NewDebugSink(sinkFile)
 	sharedLog := sink.Logf
 
 	base := processor.DefaultFilterConfig()
@@ -124,15 +125,15 @@ func TestRunWorkerPool_ConcurrentRaceClean(t *testing.T) {
 
 	model := ui.NewModel(files)
 	// Headless program: no renderer, no input reader, so it runs cleanly under
-	// `go test` with no TTY. It still quits on ui.AllCompleteMsg.
+	// `go test` with no TTY. It still quits on pool.AllCompleteMsg.
 	p := tea.NewProgram(model, tea.WithoutRenderer(), tea.WithInput(nil))
 
 	reportWarnings := make(chan string, len(files))
 
 	// jobs == 2 so both workers run concurrently, forcing concurrent p.Send,
 	// sink writes, and CloneForWorker calls.
-	env := poolEnv{ctx: context.Background(), p: p, files: files, base: base, sharedLog: sharedLog, jobs: 2}
-	go runWorkerPool(env, false, reportWarnings, defaultWorkerPoolDeps())
+	env := pool.Env{Ctx: context.Background(), Send: func(msg any) { p.Send(msg) }, Files: files, Base: base, Log: sharedLog, Jobs: 2}
+	pool.LaunchProcessing(env, false, reportWarnings)
 
 	if _, err := p.Run(); err != nil {
 		t.Fatalf("p.Run() error = %v", err)
@@ -152,7 +153,7 @@ func TestRunWorkerPool_ConcurrentRaceClean(t *testing.T) {
 
 // TestProcessAudio_ConcurrentRaceClean launches >=2 ProcessAudio goroutines
 // directly, each with its own CloneForWorker clone writing through one shared
-// debugSink-backed logger, synchronised by a WaitGroup. Run under -race it
+// DebugSink-backed logger, synchronised by a WaitGroup. Run under -race it
 // proves the clones and the shared sink carry no data race independent of the
 // tea.Program path, and that each input produces its processed output.
 func TestProcessAudio_ConcurrentRaceClean(t *testing.T) {
@@ -176,7 +177,7 @@ func TestProcessAudio_ConcurrentRaceClean(t *testing.T) {
 		t.Fatalf("create debug sink file: %v", err)
 	}
 	t.Cleanup(func() { sinkFile.Close() })
-	sink := newDebugSink(sinkFile)
+	sink := pool.NewDebugSink(sinkFile)
 	sharedLog := sink.Logf
 
 	base := processor.DefaultFilterConfig()
@@ -188,7 +189,7 @@ func TestProcessAudio_ConcurrentRaceClean(t *testing.T) {
 
 	for i, inputPath := range files {
 		wg.Go(func() {
-			clone := base.CloneForWorker(withFilePrefix(inputPath, sharedLog))
+			clone := base.CloneForWorker(pool.WithFilePrefix(inputPath, sharedLog))
 			results[i], errs[i] = processor.ProcessAudio(context.Background(), inputPath, clone, nil)
 		})
 	}
@@ -237,7 +238,7 @@ func TestRunWorkerPool_CancellationNoTempResidue(t *testing.T) {
 		t.Fatalf("create debug sink file: %v", err)
 	}
 	t.Cleanup(func() { sinkFile.Close() })
-	sink := newDebugSink(sinkFile)
+	sink := pool.NewDebugSink(sinkFile)
 	sharedLog := sink.Logf
 
 	base := processor.DefaultFilterConfig()
@@ -252,12 +253,8 @@ func TestRunWorkerPool_CancellationNoTempResidue(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	reportWarnings := make(chan string, copies)
 
-	env := poolEnv{ctx: ctx, p: p, files: files, base: base, sharedLog: sharedLog, jobs: 2}
-	poolDone := make(chan struct{})
-	go func() {
-		runWorkerPool(env, false, reportWarnings, defaultWorkerPoolDeps())
-		close(poolDone)
-	}()
+	env := pool.Env{Ctx: ctx, Send: func(msg any) { p.Send(msg) }, Files: files, Base: base, Log: sharedLog, Jobs: 2}
+	poolDone := pool.LaunchProcessing(env, false, reportWarnings)
 
 	// Cancel after the first worker has started (in-flight) or, defensively,
 	// after a short delay so the test never wedges if no start arrives.
@@ -309,15 +306,76 @@ func (m cancelObserverModel) Init() tea.Cmd { return nil }
 
 func (m cancelObserverModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg.(type) {
-	case ui.FileStartMsg:
+	case pool.FileStartMsg:
 		select {
 		case m.started <- struct{}{}:
 		default:
 		}
-	case ui.AllCompleteMsg:
+	case pool.AllCompleteMsg:
 		return m, tea.Quit
 	}
 	return m, nil
 }
 
 func (m cancelObserverModel) View() tea.View { return tea.NewView("") }
+
+// TestRunAnalysisPool_ConcurrentRaceClean drives RunAnalysis with jobs >= 2
+// over two distinct REAL fixture copies through the REAL
+// processor.AnalyseOnlyDetailed and the REAL openAudioMetadata opener. Unlike the
+// seam-based unit tests, it runs actual concurrent FFmpeg analysis so `-race`
+// observes the genuine concurrent paths: the shared DebugSink-backed logger
+// (whole-line atomic writes), the per-worker CloneForWorker config clones, and the
+// pre-allocated results/metas/errs slots each worker writes only its own slot of.
+// It drives with p == nil (no tea.Program, no TTY) to keep the race test focused
+// on the pool internals. After the run every slot must be populated
+// (results[i] != nil, errs[i] == nil, metas[i] != nil).
+func TestRunAnalysisPool_ConcurrentRaceClean(t *testing.T) {
+	src := findPoolTestAudio(t)
+	if src == "" {
+		t.Skip("no audio file found under testdata/; drop a .flac (e.g. testdata/fixture-5m.flac) to run this test")
+	}
+	if _, err := os.Stat(src); os.IsNotExist(err) {
+		t.Skipf("testdata audio not found: %s", src)
+	}
+
+	ext := filepath.Ext(src)
+	dir := t.TempDir()
+	files := []string{
+		copyFixtureTo(t, src, dir, "analysis-a"+ext),
+		copyFixtureTo(t, src, dir, "analysis-b"+ext),
+	}
+
+	// Shared DebugSink backs the shared logger; every worker writes whole lines
+	// through it concurrently, exercising the sink's serialisation under -race.
+	sinkFile, err := os.CreateTemp(dir, "debug-*.log")
+	if err != nil {
+		t.Fatalf("create debug sink file: %v", err)
+	}
+	t.Cleanup(func() { sinkFile.Close() })
+	sink := pool.NewDebugSink(sinkFile)
+	sharedLog := sink.Logf
+
+	base := processor.DefaultFilterConfig()
+	base.SetLogger(sharedLog)
+
+	slots := make([]pool.AnalysisSlot, len(files))
+
+	// jobs == len(files) so both real analyses run concurrently, forcing
+	// concurrent sink writes, CloneForWorker calls, and slot writes. p == nil so
+	// no real terminal is needed. The deps inject the REAL analyse path and the
+	// production openAudioMetadata opener used by DefaultAnalysisDeps.
+	env := pool.Env{Ctx: context.Background(), Files: files, Base: base, Log: sharedLog, Jobs: len(files)}
+	pool.RunAnalysis(env, slots, pool.DefaultAnalysisDeps())
+
+	for i := range files {
+		if slots[i].Err != nil {
+			t.Fatalf("errs[%d] = %v, want nil", i, slots[i].Err)
+		}
+		if slots[i].Result == nil {
+			t.Fatalf("results[%d] = nil, want populated", i)
+		}
+		if slots[i].Meta == nil {
+			t.Fatalf("metas[%d] = nil, want populated", i)
+		}
+	}
+}

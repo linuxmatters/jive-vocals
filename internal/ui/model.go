@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/linuxmatters/jive-vocals/internal/pool"
+
 	"charm.land/bubbles/v2/progress"
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
@@ -46,7 +48,7 @@ func progressWidthFor(termWidth, overhead int) int {
 // handleCommonMsg processes the messages both Update methods treat identically:
 // the quit keys ("q"/"ctrl+c"), WindowSizeMsg (store dimensions + clamp the
 // progress width via progressWidthFor with the caller's chrome overhead), and
-// AllCompleteMsg (mark done + quit). It mutates the shared fields through
+// pool.AllCompleteMsg (mark done + quit). It mutates the shared fields through
 // pointers and returns handled=true when it owned the message, so each Update
 // can return early; per-model messages fall through with handled=false to the
 // model's own switch. Kept to the genuinely-identical block: the models share no
@@ -67,7 +69,7 @@ func handleCommonMsg(msg tea.Msg, width, height *int, done *bool, prog *progress
 		}
 		return true, nil
 
-	case AllCompleteMsg:
+	case pool.AllCompleteMsg:
 		*done = true
 		return true, tea.Quit
 	}
@@ -149,9 +151,9 @@ type FileProgress struct {
 	Measurements *processor.AudioMeasurements
 
 	// Summary is the filter-chain status view-model behind the two side boxes. It
-	// is populated from AdaptedSummaryMsg (Pass-2 start, then completion) and read
+	// is populated from pool.AdaptedSummaryMsg (Pass-2 start, then completion) and read
 	// only by the renderer; the meter tick never touches it.
-	Summary AdaptedSummary
+	Summary pool.AdaptedSummary
 
 	// statusBoxCache memoises the rendered Filter Chain + Analysis panel strings so
 	// the side boxes are not rebuilt byte-for-byte on every 60 fps frame. The panels
@@ -166,11 +168,11 @@ type FileProgress struct {
 	HasLevel     bool
 	PeakLevel    float64 // Peak level seen so far
 
-	// Completion results, copied wholesale from FileCompleteMsg.CompletionResult.
+	// Completion results, copied wholesale from pool.FileCompleteMsg.CompletionResult.
 	// Carries the done-box numbers (InputLUFS/OutputLUFS, noise floors and their
 	// Have* gates, OutputTP/OutputLRA, the two quality scores, ProcessingTime) and
 	// the per-file Error.
-	CompletionResult
+	pool.CompletionResult
 }
 
 // fileEntryCache holds a rendered, stable queue entry. Active entries are never
@@ -195,7 +197,7 @@ type activeFileEntryCache struct {
 // strings; joinHeight is the Pass-box height they were rendered against.
 type statusBoxCache struct {
 	valid      bool
-	summary    AdaptedSummary
+	summary    pool.AdaptedSummary
 	joinHeight int
 	chain      string
 	analysis   string
@@ -345,7 +347,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	switch msg := msg.(type) {
-	case ProgressMsg:
+	case pool.ProgressMsg:
 		if msg.FileIndex >= 0 && msg.FileIndex < len(m.Files) {
 			// Deliberate in-place write into the aliased Files backing array; safe because Bubbletea drives Update/View serially.
 			m.Files[msg.FileIndex] = updateFileProgress(m.Files[msg.FileIndex], msg)
@@ -354,7 +356,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.refreshViewportContent()
 		return m, nil
 
-	case FileStartMsg:
+	case pool.FileStartMsg:
 		if msg.FileIndex >= 0 && msg.FileIndex < len(m.Files) {
 			// Deliberate in-place write into the aliased Files backing array; safe because Bubbletea drives Update/View serially.
 			m.Files[msg.FileIndex].Status = StatusAnalysing
@@ -364,7 +366,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.refreshViewportContent()
 		return m, nil
 
-	case AdaptedSummaryMsg:
+	case pool.AdaptedSummaryMsg:
 		// State-change update for the filter-chain status boxes. Re-renders on
 		// receipt only; the 60 fps meter tick never carries this. Sent at Pass-2
 		// start (chain + analysis) and at completion (limiter ceiling).
@@ -381,7 +383,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.refreshViewportContent()
 		return m, nil
 
-	case FileCompleteMsg:
+	case pool.FileCompleteMsg:
 		if msg.FileIndex >= 0 && msg.FileIndex < len(m.Files) {
 			// Deliberate in-place write into the aliased Files backing array; safe because Bubbletea drives Update/View serially.
 			m.Files[msg.FileIndex].Status = StatusComplete
@@ -401,7 +403,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case meterTickMsg:
 		// Step each active file's meter spring toward its target level, then
 		// re-schedule only while work remains. Stop once m.Done is set or no
-		// file is active, guaranteeing the loop terminates on AllCompleteMsg.
+		// file is active, guaranteeing the loop terminates on pool.AllCompleteMsg.
 		if m.Done {
 			return m, nil
 		}
@@ -446,7 +448,7 @@ func (m Model) View() tea.View {
 
 	var view tea.View
 	if m.Done {
-		// On completion the program quits to the normal buffer (AllCompleteMsg ->
+		// On completion the program quits to the normal buffer (pool.AllCompleteMsg ->
 		// tea.Quit), where the completion summary is reprinted with native
 		// scrollback. Render it whole here for the brief final frame.
 		view = tea.NewView(renderCompletionSummary(m))
@@ -460,8 +462,8 @@ func (m Model) View() tea.View {
 	return view
 }
 
-// updateFileProgress updates a FileProgress based on a ProgressMsg
-func updateFileProgress(fp FileProgress, msg ProgressMsg) FileProgress {
+// updateFileProgress updates a FileProgress based on a pool.ProgressMsg
+func updateFileProgress(fp FileProgress, msg pool.ProgressMsg) FileProgress {
 	// Reset the start time when transitioning to a new pass
 	if msg.Pass != fp.CurrentPass {
 		fp.StartTime = time.Now()

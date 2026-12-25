@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/linuxmatters/jive-vocals/internal/pool"
+
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/linuxmatters/jive-vocals/internal/cli"
@@ -83,7 +85,7 @@ func TestProcessingViewOverallProgressContent(t *testing.T) {
 	m := NewModel([]string{"a.wav", "b.wav", "c.wav"})
 	m.Width = 120
 
-	updated, _ := m.Update(FileCompleteMsg{FileIndex: 0, CompletionResult: CompletionResult{OutputPath: "a-out.wav"}})
+	updated, _ := m.Update(pool.FileCompleteMsg{FileIndex: 0, CompletionResult: pool.CompletionResult{OutputPath: "a-out.wav"}})
 	m = updated.(Model)
 
 	view := renderProcessingView(m)
@@ -102,18 +104,18 @@ func TestProcessingViewOverallProgressContent(t *testing.T) {
 func TestFinalSummaryReturnsCompletionContent(t *testing.T) {
 	m := NewModel([]string{"a.wav", "b.wav"})
 
-	updated, _ := m.Update(ProgressMsg{FileIndex: 0, Pass: processor.PassProcessing, Progress: 0.5, Level: -12, HasLevel: true})
+	updated, _ := m.Update(pool.ProgressMsg{FileIndex: 0, Pass: processor.PassProcessing, Progress: 0.5, Level: -12, HasLevel: true})
 	m = updated.(Model)
-	updated, _ = m.Update(FileCompleteMsg{
-		FileIndex: 0, CompletionResult: CompletionResult{
+	updated, _ = m.Update(pool.FileCompleteMsg{
+		FileIndex: 0, CompletionResult: pool.CompletionResult{
 			OutputPath: "a-out.wav", InputLUFS: -30.9, OutputLUFS: -15.9,
 			FinalNoiseFloor: -80.0, HaveFinalNoiseFloor: true,
 			Quality: processor.QualityScore{Stars: 4, Label: "Great"},
 		},
 	})
 	m = updated.(Model)
-	updated, _ = m.Update(FileCompleteMsg{
-		FileIndex: 1, CompletionResult: CompletionResult{
+	updated, _ = m.Update(pool.FileCompleteMsg{
+		FileIndex: 1, CompletionResult: pool.CompletionResult{
 			OutputPath: "b-out.wav", InputLUFS: -20.0, OutputLUFS: -16.0,
 			FinalNoiseFloor: -65.0, HaveFinalNoiseFloor: true,
 			Quality: processor.QualityScore{Stars: 5, Label: "Excellent"},
@@ -153,7 +155,7 @@ func TestDoneBoxRendersIndigoLabelledRows(t *testing.T) {
 	file := FileProgress{
 		InputPath: "LMP-81-mark.flac",
 		Status:    StatusComplete,
-		CompletionResult: CompletionResult{
+		CompletionResult: pool.CompletionResult{
 			OutputPath:          "LMP-81-mark-LUFS-16-processed.flac",
 			InputLUFS:           -30.9,
 			OutputLUFS:          -15.9,
@@ -235,7 +237,7 @@ func TestDoneBoxNoiseAndStarsMoveTogether(t *testing.T) {
 	clean := FileProgress{
 		InputPath: "clean.flac",
 		Status:    StatusComplete,
-		CompletionResult: CompletionResult{
+		CompletionResult: pool.CompletionResult{
 			OutputPath:          "clean-out.flac",
 			OutputLUFS:          -16.0,
 			FinalNoiseFloor:     -80.0,
@@ -246,7 +248,7 @@ func TestDoneBoxNoiseAndStarsMoveTogether(t *testing.T) {
 	noisy := FileProgress{
 		InputPath: "noisy.flac",
 		Status:    StatusComplete,
-		CompletionResult: CompletionResult{
+		CompletionResult: pool.CompletionResult{
 			OutputPath:          "noisy-out.flac",
 			OutputLUFS:          -16.0,
 			FinalNoiseFloor:     -55.0,
@@ -283,7 +285,7 @@ func TestDoneBoxTimeRow(t *testing.T) {
 	known := FileProgress{
 		Status:   StatusComplete,
 		Duration: 120.0,
-		CompletionResult: CompletionResult{
+		CompletionResult: pool.CompletionResult{
 			OutputPath:     "a-out.flac",
 			ProcessingTime: 48 * time.Second,
 			Quality:        processor.QualityScore{Stars: 4, Label: "Great"},
@@ -305,7 +307,7 @@ func TestDoneBoxTimeRow(t *testing.T) {
 	zero := FileProgress{
 		Status:   StatusComplete,
 		Duration: 120.0,
-		CompletionResult: CompletionResult{
+		CompletionResult: pool.CompletionResult{
 			OutputPath: "b-out.flac",
 			Quality:    processor.QualityScore{Stars: 4, Label: "Great"},
 		},
@@ -337,7 +339,7 @@ func TestDoneBoxNoiseFloorClamp(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			file := FileProgress{
 				Status: StatusComplete,
-				CompletionResult: CompletionResult{
+				CompletionResult: pool.CompletionResult{
 					OutputPath:          "x-out.flac",
 					FinalNoiseFloor:     tc.floor,
 					HaveFinalNoiseFloor: true,
@@ -358,8 +360,8 @@ func TestDoneBoxNoiseFloorClamp(t *testing.T) {
 func TestDoneBoxTruePeakRow(t *testing.T) {
 	file := FileProgress{
 		Status:  StatusComplete,
-		Summary: AdaptedSummary{ChainReady: true, TruePeakDBTP: -0.1, InputLRA: 12.3},
-		CompletionResult: CompletionResult{
+		Summary: pool.AdaptedSummary{ChainReady: true, TruePeakDBTP: -0.1, InputLRA: 12.3},
+		CompletionResult: pool.CompletionResult{
 			OutputPath: "tp-out.flac",
 			OutputTP:   -2.0,
 			Quality:    processor.QualityScore{Stars: 4, Label: "Great"},
@@ -385,8 +387,8 @@ func TestDoneBoxTruePeakRow(t *testing.T) {
 func TestDoneBoxDynamicsRow(t *testing.T) {
 	file := FileProgress{
 		Status:  StatusComplete,
-		Summary: AdaptedSummary{ChainReady: true, TruePeakDBTP: -0.1, InputLRA: 12.3},
-		CompletionResult: CompletionResult{
+		Summary: pool.AdaptedSummary{ChainReady: true, TruePeakDBTP: -0.1, InputLRA: 12.3},
+		CompletionResult: pool.CompletionResult{
 			OutputPath: "lra-out.flac",
 			OutputLRA:  8.0,
 			Quality:    processor.QualityScore{Stars: 4, Label: "Great"},
@@ -414,8 +416,8 @@ func TestDoneBoxDynamicsRow(t *testing.T) {
 func TestDoneBoxRowOrder(t *testing.T) {
 	file := FileProgress{
 		Status:  StatusComplete,
-		Summary: AdaptedSummary{ChainReady: true, TruePeakDBTP: -0.1, InputLRA: 12.3},
-		CompletionResult: CompletionResult{
+		Summary: pool.AdaptedSummary{ChainReady: true, TruePeakDBTP: -0.1, InputLRA: 12.3},
+		CompletionResult: pool.CompletionResult{
 			OutputPath:          "order-out.flac",
 			InputLUFS:           -30.9,
 			OutputLUFS:          -15.9,
@@ -452,8 +454,8 @@ func TestDoneBoxRowOrder(t *testing.T) {
 func TestDoneBoxColumnsAlign(t *testing.T) {
 	file := FileProgress{
 		Status:  StatusComplete,
-		Summary: AdaptedSummary{ChainReady: true, TruePeakDBTP: -0.1, InputLRA: 12.3},
-		CompletionResult: CompletionResult{
+		Summary: pool.AdaptedSummary{ChainReady: true, TruePeakDBTP: -0.1, InputLRA: 12.3},
+		CompletionResult: pool.CompletionResult{
 			OutputPath: "align-out.flac",
 			InputLUFS:  -29.8,
 			OutputLUFS: -16.0,
@@ -528,8 +530,8 @@ func noiseFloorRowOf(t *testing.T, file FileProgress) string {
 func TestDoneBoxNoiseFloorBeforeAfter(t *testing.T) {
 	file := FileProgress{
 		Status:  StatusComplete,
-		Summary: AdaptedSummary{ChainReady: true, TruePeakDBTP: -0.1, InputLRA: 12.3},
-		CompletionResult: CompletionResult{
+		Summary: pool.AdaptedSummary{ChainReady: true, TruePeakDBTP: -0.1, InputLRA: 12.3},
+		CompletionResult: pool.CompletionResult{
 			OutputPath:          "nf-out.flac",
 			InputNoiseFloor:     -64.0,
 			FinalNoiseFloor:     -82.0,
@@ -556,7 +558,7 @@ func TestDoneBoxNoiseFloorBeforeAfter(t *testing.T) {
 func TestDoneBoxNoiseFloorSingleEnd(t *testing.T) {
 	outputOnly := FileProgress{
 		Status: StatusComplete,
-		CompletionResult: CompletionResult{
+		CompletionResult: pool.CompletionResult{
 			OutputPath:          "nf-out.flac",
 			FinalNoiseFloor:     -80.0,
 			HaveFinalNoiseFloor: true,
@@ -573,7 +575,7 @@ func TestDoneBoxNoiseFloorSingleEnd(t *testing.T) {
 
 	inputOnly := FileProgress{
 		Status: StatusComplete,
-		CompletionResult: CompletionResult{
+		CompletionResult: pool.CompletionResult{
 			OutputPath:          "nf-out.flac",
 			InputNoiseFloor:     -64.0,
 			HaveInputNoiseFloor: true,
@@ -595,8 +597,8 @@ func TestDoneBoxNoiseFloorSingleEnd(t *testing.T) {
 func TestDoneBoxGuardsEmptySummary(t *testing.T) {
 	file := FileProgress{
 		Status:  StatusComplete,
-		Summary: AdaptedSummary{ChainReady: false},
-		CompletionResult: CompletionResult{
+		Summary: pool.AdaptedSummary{ChainReady: false},
+		CompletionResult: pool.CompletionResult{
 			OutputPath: "guard-out.flac",
 			OutputTP:   -2.0,
 			OutputLRA:  8.0,
@@ -630,14 +632,14 @@ func TestDoneBoxGuardsEmptySummary(t *testing.T) {
 	}
 }
 
-// TestFileCompleteMsgCopiesOutputTPAndLRA confirms the FileCompleteMsg handler
+// TestFileCompleteMsgCopiesOutputTPAndLRA confirms the pool.FileCompleteMsg handler
 // copies OutputTP and OutputLRA onto the routed FileProgress so the done box can
 // render the before→after rows.
 func TestFileCompleteMsgCopiesOutputTPAndLRA(t *testing.T) {
 	m := NewModel([]string{"a.flac"})
-	updated, _ := m.Update(FileCompleteMsg{
+	updated, _ := m.Update(pool.FileCompleteMsg{
 		FileIndex: 0,
-		CompletionResult: CompletionResult{
+		CompletionResult: pool.CompletionResult{
 			InputLUFS:  -30.9,
 			OutputLUFS: -15.9,
 			OutputTP:   -2.0,
@@ -660,7 +662,7 @@ func TestFileCompleteMsgCopiesOutputTPAndLRA(t *testing.T) {
 func TestDoneBoxRecordingAndProcessedRows(t *testing.T) {
 	file := FileProgress{
 		Status: StatusComplete,
-		CompletionResult: CompletionResult{
+		CompletionResult: pool.CompletionResult{
 			OutputPath:       "rp-out.flac",
 			RecordingQuality: processor.QualityScore{Stars: 2, Label: "Fair"},
 			Quality:          processor.QualityScore{Stars: 5, Label: "Excellent"},
@@ -711,14 +713,14 @@ func TestDoneBoxRecordingAndProcessedRows(t *testing.T) {
 	}
 }
 
-// TestFileCompleteMsgCopiesRecordingQuality confirms the FileCompleteMsg handler
+// TestFileCompleteMsgCopiesRecordingQuality confirms the pool.FileCompleteMsg handler
 // copies RecordingQuality onto the routed FileProgress, mirroring how Quality
 // flows, so the done box can render the Recording star row.
 func TestFileCompleteMsgCopiesRecordingQuality(t *testing.T) {
 	m := NewModel([]string{"a.flac"})
-	updated, _ := m.Update(FileCompleteMsg{
+	updated, _ := m.Update(pool.FileCompleteMsg{
 		FileIndex: 0,
-		CompletionResult: CompletionResult{
+		CompletionResult: pool.CompletionResult{
 			OutputPath:       "a-out.flac",
 			Quality:          processor.QualityScore{Stars: 5, Label: "Excellent"},
 			RecordingQuality: processor.QualityScore{Stars: 2, Label: "Fair"},

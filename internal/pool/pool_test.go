@@ -1,4 +1,4 @@
-package main
+package pool
 
 import (
 	"context"
@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"strings"
 	"sync"
@@ -16,7 +17,6 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/linuxmatters/jive-vocals/internal/processor"
-	"github.com/linuxmatters/jive-vocals/internal/ui"
 )
 
 // inflightFake stands in for the workerPoolDeps processAudio dependency to
@@ -76,7 +76,7 @@ func (f *inflightFake) fn(_ context.Context, inputPath string, _ *processor.Base
 }
 
 // recordingModel is a headless tea.Model that captures pool messages and quits
-// on ui.AllCompleteMsg, letting tests observe FileCompleteMsg/AllCompleteMsg
+// on AllCompleteMsg, letting tests observe FileCompleteMsg/AllCompleteMsg
 // deterministically without touching the production rendering model.
 type recordingModel struct {
 	mu           *sync.Mutex
@@ -88,11 +88,11 @@ func (m recordingModel) Init() tea.Cmd { return nil }
 
 func (m recordingModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg.(type) {
-	case ui.FileCompleteMsg:
+	case FileCompleteMsg:
 		m.mu.Lock()
 		*m.fileComplete++
 		m.mu.Unlock()
-	case ui.AllCompleteMsg:
+	case AllCompleteMsg:
 		m.mu.Lock()
 		*m.allComplete = true
 		m.mu.Unlock()
@@ -117,15 +117,15 @@ func makeSyntheticFiles(t *testing.T, n int) []string {
 }
 
 func TestSendWarningCountsDroppedWhenChannelFull(t *testing.T) {
-	resetDroppedWarnings()
-	t.Cleanup(resetDroppedWarnings)
+	ResetDroppedWarnings()
+	t.Cleanup(ResetDroppedWarnings)
 
 	reportWarnings := make(chan string, 1)
 
 	sendWarning(reportWarnings, "kept")
 	sendWarning(reportWarnings, "dropped")
 
-	if got := droppedWarningCount(); got != 1 {
+	if got := DroppedWarningCount(); got != 1 {
 		t.Fatalf("dropped warning count = %d, want 1", got)
 	}
 
@@ -136,33 +136,6 @@ func TestSendWarningCountsDroppedWhenChannelFull(t *testing.T) {
 		}
 	default:
 		t.Fatal("expected one delivered warning")
-	}
-}
-
-func TestFormatDroppedWarningCount(t *testing.T) {
-	tests := []struct {
-		name  string
-		count uint64
-		want  string
-	}{
-		{
-			name:  "single",
-			count: 1,
-			want:  "1 warning was dropped because the warning channel was full",
-		},
-		{
-			name:  "plural",
-			count: 2,
-			want:  "2 warnings were dropped because the warning channel was full",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := formatDroppedWarningCount(tt.count); got != tt.want {
-				t.Fatalf("formatDroppedWarningCount(%d) = %q, want %q", tt.count, got, tt.want)
-			}
-		})
 	}
 }
 
@@ -186,7 +159,7 @@ func TestRunBoundedPool_StartsFixedWorkerCount(t *testing.T) {
 	release := make(chan struct{})
 	started := make(chan struct{}, n)
 	base := processor.DefaultFilterConfig()
-	env := poolEnv{ctx: context.Background(), p: nil, files: files, base: base, sharedLog: func(string, ...any) {}, jobs: jobs}
+	env := Env{Ctx: context.Background(), Files: files, Base: base, Log: func(string, ...any) {}, Jobs: jobs}
 
 	before := runtime.NumGoroutine()
 	done := make(chan struct{})
@@ -223,7 +196,7 @@ func TestRunBoundedPool_CancelledQueuedWorkSkipsBody(t *testing.T) {
 	started := make(chan struct{}, n)
 	var count atomic.Int32
 	base := processor.DefaultFilterConfig()
-	env := poolEnv{ctx: ctx, p: nil, files: files, base: base, sharedLog: func(string, ...any) {}, jobs: jobs}
+	env := Env{Ctx: ctx, Files: files, Base: base, Log: func(string, ...any) {}, Jobs: jobs}
 
 	done := make(chan struct{})
 	go func() {
@@ -268,7 +241,7 @@ func runPoolCapture(t *testing.T, jobs int, files []string, processAudio func(co
 	base := processor.DefaultFilterConfig()
 	reportWarnings := make(chan string, len(files))
 
-	env := poolEnv{ctx: context.Background(), p: p, files: files, base: base, sharedLog: func(string, ...any) {}, jobs: jobs}
+	env := Env{Ctx: context.Background(), Send: func(msg any) { p.Send(msg) }, Files: files, Base: base, Log: func(string, ...any) {}, Jobs: jobs}
 	failedCh := make(chan int, 1)
 	go func() {
 		failedCh <- runWorkerPool(env, false, reportWarnings, workerPoolDeps{processAudio: processAudio})
@@ -392,14 +365,14 @@ func (m isolationModel) Init() tea.Cmd { return nil }
 
 func (m isolationModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch v := msg.(type) {
-	case ui.FileCompleteMsg:
+	case FileCompleteMsg:
 		m.mu.Lock()
 		*m.completed++
 		if v.Error != nil {
 			(*m.erroredIdx)[v.FileIndex] = true
 		}
 		m.mu.Unlock()
-	case ui.AllCompleteMsg:
+	case AllCompleteMsg:
 		m.mu.Lock()
 		*m.allComplete = true
 		m.mu.Unlock()
@@ -439,7 +412,7 @@ func TestRunWorkerPool_FailureIsolation(t *testing.T) {
 	base := processor.DefaultFilterConfig()
 	reportWarnings := make(chan string, n)
 
-	env := poolEnv{ctx: context.Background(), p: p, files: files, base: base, sharedLog: func(string, ...any) {}, jobs: 3}
+	env := Env{Ctx: context.Background(), Send: func(msg any) { p.Send(msg) }, Files: files, Base: base, Log: func(string, ...any) {}, Jobs: 3}
 	// Capture runWorkerPool's failure count: the goroutine writes it to a
 	// buffered channel, read after p.Run() returns (the pool sends
 	// AllCompleteMsg last, so by then the count is final).
@@ -646,7 +619,7 @@ func TestLaunchWorkerPool_DoneClosesAfterPoolUnwinds(t *testing.T) {
 	base := processor.DefaultFilterConfig()
 	reportWarnings := make(chan string, len(files))
 
-	env := poolEnv{ctx: context.Background(), p: p, files: files, base: base, sharedLog: func(string, ...any) {}, jobs: 1}
+	env := Env{Ctx: context.Background(), Send: func(msg any) { p.Send(msg) }, Files: files, Base: base, Log: func(string, ...any) {}, Jobs: 1}
 	done := launchWorkerPool(env, false, reportWarnings, deps)
 
 	select {
@@ -707,7 +680,7 @@ func TestLaunchWorkerPool_DoneClosesOnPreCancelledContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	env := poolEnv{ctx: ctx, p: p, files: files, base: base, sharedLog: func(string, ...any) {}, jobs: 1}
+	env := Env{Ctx: ctx, Send: func(msg any) { p.Send(msg) }, Files: files, Base: base, Log: func(string, ...any) {}, Jobs: 1}
 	done := launchWorkerPool(env, false, reportWarnings, deps)
 
 	select {
@@ -721,5 +694,39 @@ func TestLaunchWorkerPool_DoneClosesOnPreCancelledContext(t *testing.T) {
 	case <-runDone:
 	case <-time.After(5 * time.Second):
 		t.Fatal("p.Run() did not return after Quit")
+	}
+}
+
+func TestResolveJobs(t *testing.T) {
+	tests := []struct {
+		name     string
+		numFiles int
+		numCPU   int
+		want     int
+	}{
+		{name: "fewer files than CPUs uses file count", numFiles: 3, numCPU: 8, want: 3},
+		{name: "more files than CPUs caps at CPU count", numFiles: 16, numCPU: 8, want: 8},
+		{name: "files equal CPUs uses that count", numFiles: 8, numCPU: 8, want: 8},
+		{name: "single file stays one", numFiles: 1, numCPU: 8, want: 1},
+		{name: "zero files floors to one", numFiles: 0, numCPU: 8, want: 1},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := ResolveJobs(tt.numFiles, tt.numCPU); got != tt.want {
+				t.Fatalf("ResolveJobs(%d, %d) = %d, want %d", tt.numFiles, tt.numCPU, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestProgressHandlerCallbackUsesProcessorEvent(t *testing.T) {
+	progressUpdateType := reflect.TypeFor[processor.ProgressUpdate]()
+	callbackType := reflect.TypeOf((&progressHandler{}).callback)
+	if callbackType.NumIn() != 1 {
+		t.Fatalf("progressHandler.callback has %d parameters, want 1", callbackType.NumIn())
+	}
+	if callbackType.In(0) != progressUpdateType {
+		t.Fatalf("progressHandler.callback parameter = %s, want %s",
+			callbackType.In(0), progressUpdateType)
 	}
 }

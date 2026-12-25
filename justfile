@@ -117,7 +117,7 @@ integrationtest: build fetch-testdata
     #!/usr/bin/env bash
     set -euo pipefail
 
-    go test -tags integration -race ./cmd/jive-vocals/ ./internal/processor/
+    go test -tags integration -race ./cmd/jive-vocals/ ./internal/pool/ ./internal/processor/
 
     tmpdir="$(mktemp -d)"
     trap 'rm -rf "$tmpdir"' EXIT

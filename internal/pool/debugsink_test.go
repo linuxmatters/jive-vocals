@@ -1,4 +1,4 @@
-package main
+package pool
 
 import (
 	"bufio"
@@ -23,7 +23,7 @@ func TestDebugSinkConcurrentWritesRace(t *testing.T) {
 	}
 	defer file.Close()
 
-	sink := newDebugSink(file)
+	sink := NewDebugSink(file)
 
 	const (
 		workers        = 16
@@ -64,7 +64,7 @@ func TestDebugSinkPrefixAttribution(t *testing.T) {
 	}
 	defer file.Close()
 
-	sink := newDebugSink(file)
+	sink := NewDebugSink(file)
 
 	const (
 		wrappers       = 12
