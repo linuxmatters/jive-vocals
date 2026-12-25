@@ -3,6 +3,58 @@
     "hash": "sha1-054630bfd900988f722a6f52b47e174e2fbb400a",
     "other": "Añadir grabaciones"
   },
+  "advice-clipping": {
+    "hash": "sha1-f71084224790f5fa7accf8c30bb9fbfa740068f8",
+    "other": "Las partes más fuertes están recortadas, y Vocals no puede repararlas del todo."
+  },
+  "advice-closer": {
+    "hash": "sha1-80f16a84741cdeea8e2ea34361bc6301d589cd22",
+    "other": "Habla más cerca del micrófono."
+  },
+  "advice-closer-why": {
+    "hash": "sha1-879395a797c53c4c1593b3266916296c7fb97016",
+    "other": "Tu voz está solo {{.DB}} dB por encima del ruido. Haz esto primero, porque también cambia el nivel."
+  },
+  "advice-gain-lower": {
+    "hash": "sha1-25b6c1e1632aeff1b87c90217f909feabbe7ff61",
+    "other": "Baja la ganancia de entrada unos {{.DB}} dB."
+  },
+  "advice-gain-raise": {
+    "hash": "sha1-838cbada02598d6350babd10328aa30b2e146054",
+    "other": "Sube la ganancia de entrada unos {{.DB}} dB."
+  },
+  "advice-gain-why": {
+    "hash": "sha1-10028f6ec144a2035788a92810fe0b272823f2a0",
+    "other": "El pico más alto es de {{.Peak}} dBTP. El objetivo es {{.Target}} dBTP."
+  },
+  "advice-headroom": {
+    "hash": "sha1-7f11093b05c42f5f685269852614aa1864340006",
+    "other": "Para tener más margen, baja la ganancia de entrada unos {{.DB}} dB."
+  },
+  "advice-headroom-why": {
+    "hash": "sha1-123e663bb5e2dc628ebfc5880190d4bbab1faf53",
+    "other": "El pico más alto es de {{.Peak}} dBTP, así que una risa o un grito puede quedar recortado."
+  },
+  "advice-none": {
+    "hash": "sha1-034ed0b34580e9af67ddd11a542e28a5beb3ddc4",
+    "other": "No destaca ningún problema. Graba la próxima de la misma manera."
+  },
+  "advice-quieter": {
+    "hash": "sha1-7a3d7ee3fadfe347c2689a3f48d0fab9388d43c0",
+    "other": "Haz que la sala sea más silenciosa."
+  },
+  "advice-quieter-why": {
+    "hash": "sha1-29c6d118c3505724f3fdab48598bd35753c9a95c",
+    "other": "El ruido de fondo es de {{.DB}} dB. Cierra puertas y ventanas, y apaga ventiladores y otros aparatos."
+  },
+  "advice-steadier": {
+    "hash": "sha1-0218287decf2f06f5a2c4ca7f7412fb6be37fbf7",
+    "other": "Mantén siempre la misma distancia al micrófono."
+  },
+  "advice-steadier-why": {
+    "hash": "sha1-bc1c4cdbd0058346eb8b0ec35bea4b74b694546c",
+    "other": "La diferencia entre las partes suaves y las fuertes es de {{.LU}} LU."
+  },
   "after": {
     "hash": "sha1-ef457307764c7ac2dfa37dd54f04c5b1e884613c",
     "other": "Después"
@@ -50,6 +102,10 @@
   "choose-recordings": {
     "hash": "sha1-7801ad21c47878af7aeef984c5df2b40345ecbd2",
     "other": "Elegir grabaciones"
+  },
+  "copy-the-report": {
+    "hash": "sha1-d779b188d5eb2f0a0490a7d0af6e0a2a0f6f31e2",
+    "other": "Copiar el informe"
   },
   "dismiss": {
     "hash": "sha1-cd124fe1fc8993d09684eceee598dab2a494391b",
@@ -127,6 +183,18 @@
     "hash": "sha1-db1ffadce8833cfabd3091e582eae9eeaa87477a",
     "other": "Inactivo"
   },
+  "filters": {
+    "hash": "sha1-0221fced858ade7110d903492c8462ebb1b7ea81",
+    "other": "Filtros"
+  },
+  "finished-file": {
+    "hash": "sha1-2de50c23092ee69bcc0afe333bbb70122ec5fea3",
+    "other": "Archivo final"
+  },
+  "full-report": {
+    "hash": "sha1-752bfb8970bf17becaa8f53f6df5e4dcd4aaa5ef",
+    "other": "Todas las mediciones están en {{.File}}, junto a la grabación."
+  },
   "gain-clipping": {
     "hash": "sha1-4f3798f79acf7537be78a9ae812c5cbac1bcfb89",
     "other": "Saturado"
@@ -195,6 +263,10 @@
     "hash": "sha1-98d782ed0191c5a7c19ecc31526dbd50a07229f5",
     "other": "Sonoridad"
   },
+  "measurements": {
+    "hash": "sha1-558eb472db61a54fe79c5ebefe471d6838839cc2",
+    "other": "Mediciones"
+  },
   "mono": {
     "hash": "sha1-6339e0162beac1932e0ddd23ff724675731ac9e9",
     "other": "Mono"
@@ -204,6 +276,10 @@
     "many": "No se añadieron {{.Count}} archivos más.",
     "one": "No se añadió {{.Count}} archivo más.",
     "other": "No se añadieron {{.Count}} archivos más."
+  },
+  "next-recording": {
+    "hash": "sha1-2f62a87a061e13234b988e2684f4d96d7587c45f",
+    "other": "Para la próxima grabación"
   },
   "no-file-chooser": {
     "hash": "sha1-247ba261949e83660f66ec33188e16411fc8a508",
@@ -247,6 +323,10 @@
     "one": "Pulir {{.Count}} grabación",
     "other": "Pulir {{.Count}} grabaciones"
   },
+  "processed-rating": {
+    "hash": "sha1-4c69a5f032b379e1a7819ff29147410ac753d5d1",
+    "other": "Resultado"
+  },
   "quit": {
     "hash": "sha1-1a2285d8881f226e13430515a9dd2b9fb6294200",
     "other": "Salir"
@@ -287,13 +367,25 @@
     "hash": "sha1-9d722c5a3c5bb2cd071e964a1ee4d8dc48143ea7",
     "other": "Vocals no pudo procesar esta grabación."
   },
+  "recording-rating": {
+    "hash": "sha1-05df27077bb1918556b56831e6fba707017ca2dc",
+    "other": "Grabación"
+  },
   "remove-from-the-list": {
     "hash": "sha1-f059d5f00cc1852d4f0166e90c8794cdd09a6d70",
     "other": "Quitar de la lista"
   },
+  "report-analysis": {
+    "hash": "sha1-89db2d6b4b8c8ce351ef2da9747cb92327790a53",
+    "other": "Análisis de {{.File}}"
+  },
   "report-failed": {
     "hash": "sha1-99c41d7ccb5ce0b13cb58a99eec887951a0efec4",
     "other": "Vocals no pudo escribir todos los informes."
+  },
+  "report-polish": {
+    "hash": "sha1-5a66624f625fc89096b7bc1dd3e27d237baa52be",
+    "other": "Grabación mejorada {{.File}}"
   },
   "room-tone": {
     "hash": "sha1-2eebb887d2a7ecb223560ef38c55aa35e5c85396",

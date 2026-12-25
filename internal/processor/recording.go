@@ -1,5 +1,7 @@
 package processor
 
+import "math"
+
 // ComputeRecordingScore grades the INPUT capture quality from Pass-1
 // measurements, the counterpart to ComputeQualityScore (which grades the
 // OUTPUT against spec). The output score saturates near 5 stars because the
@@ -103,6 +105,48 @@ func ComputeRecordingScore(m *AudioMeasurements) QualityScore {
 
 	stars, label := starsForScore(composite)
 	return QualityScore{Score: composite, Stars: stars, Label: label}
+}
+
+// RecordingAdvice says what improves the next recording. The parts follow the
+// axes of ComputeRecordingScore, so the advice and the stars agree.
+type RecordingAdvice struct {
+	Gain GainAdviceResult
+	// Headroom: the gain is acceptable, but a louder moment can clip. HeadroomDB is
+	// the signed change of the gain that reaches the target.
+	Headroom   bool
+	HeadroomDB float64
+	// Closer: the voice is not far enough above the noise.
+	Closer bool
+	// Quieter: the room itself is too loud, and not only close to a quiet voice.
+	Quieter bool
+	// Steadier: the loudness range is too wide.
+	Steadier bool
+}
+
+// AdviseRecording gives advice for each axis that alone rates below "Great".
+// A value that Pass 1 did not measure gives no advice.
+func AdviseRecording(m *AudioMeasurements) RecordingAdvice {
+	if m == nil {
+		return RecordingAdvice{}
+	}
+	great := qualityStarBands[1].min / 100
+	short := func(v, full, zero float64) bool { return linearScore(v, full, zero) < great }
+
+	advice := RecordingAdvice{
+		Gain:     GainAdvice(m.Loudness.InputTP),
+		Steadier: short(m.Loudness.InputLRA, recordingLRAFull, recordingLRAZero),
+	}
+	if advice.Gain.Kind == GainFine && short(m.Loudness.InputTP, recordingHeadroomFull, recordingHeadroomZero) {
+		advice.Headroom, advice.HeadroomDB = true, math.Round(GainAdviceTargetTP-m.Loudness.InputTP)
+	}
+	floor := m.Regions.NoiseProfile.floorOrZero()
+	if floor == 0 {
+		return advice
+	}
+	speech := m.Regions.SpeechProfile
+	advice.Closer = speech != nil && short(speech.MomentaryLUFS-floor, recordingSNRFull, recordingSNRZero)
+	advice.Quieter = short(floor, recordingFloorFull, recordingFloorZero) && (speech == nil || advice.Closer)
+	return advice
 }
 
 // recordingCleanliness blends SNR and noise floor when a SpeechProfile is

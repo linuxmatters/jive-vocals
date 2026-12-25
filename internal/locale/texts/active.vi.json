@@ -3,6 +3,58 @@
     "hash": "sha1-054630bfd900988f722a6f52b47e174e2fbb400a",
     "other": "Thêm bản ghi"
   },
+  "advice-clipping": {
+    "hash": "sha1-f71084224790f5fa7accf8c30bb9fbfa740068f8",
+    "other": "Những phần to nhất đã bị cắt, và Vocals không thể sửa hoàn toàn."
+  },
+  "advice-closer": {
+    "hash": "sha1-80f16a84741cdeea8e2ea34361bc6301d589cd22",
+    "other": "Hãy nói gần micrô hơn."
+  },
+  "advice-closer-why": {
+    "hash": "sha1-879395a797c53c4c1593b3266916296c7fb97016",
+    "other": "Giọng của bạn chỉ cao hơn tiếng ồn {{.DB}} dB. Hãy làm việc này trước, vì nó cũng làm thay đổi âm lượng."
+  },
+  "advice-gain-lower": {
+    "hash": "sha1-25b6c1e1632aeff1b87c90217f909feabbe7ff61",
+    "other": "Giảm mức khuếch đại đầu vào khoảng {{.DB}} dB."
+  },
+  "advice-gain-raise": {
+    "hash": "sha1-838cbada02598d6350babd10328aa30b2e146054",
+    "other": "Tăng mức khuếch đại đầu vào khoảng {{.DB}} dB."
+  },
+  "advice-gain-why": {
+    "hash": "sha1-10028f6ec144a2035788a92810fe0b272823f2a0",
+    "other": "Đỉnh cao nhất là {{.Peak}} dBTP. Hãy nhắm tới {{.Target}} dBTP."
+  },
+  "advice-headroom": {
+    "hash": "sha1-7f11093b05c42f5f685269852614aa1864340006",
+    "other": "Để có thêm khoảng dự phòng, giảm mức khuếch đại đầu vào khoảng {{.DB}} dB."
+  },
+  "advice-headroom-why": {
+    "hash": "sha1-123e663bb5e2dc628ebfc5880190d4bbab1faf53",
+    "other": "Đỉnh cao nhất là {{.Peak}} dBTP, nên tiếng cười hoặc tiếng hét có thể bị cắt."
+  },
+  "advice-none": {
+    "hash": "sha1-034ed0b34580e9af67ddd11a542e28a5beb3ddc4",
+    "other": "Không có vấn đề nào nổi bật. Lần sau hãy thu giống như vậy."
+  },
+  "advice-quieter": {
+    "hash": "sha1-7a3d7ee3fadfe347c2689a3f48d0fab9388d43c0",
+    "other": "Hãy làm cho phòng yên tĩnh hơn."
+  },
+  "advice-quieter-why": {
+    "hash": "sha1-29c6d118c3505724f3fdab48598bd35753c9a95c",
+    "other": "Nhiễu nền là {{.DB}} dB. Hãy đóng cửa ra vào và cửa sổ, tắt quạt và các thiết bị khác."
+  },
+  "advice-steadier": {
+    "hash": "sha1-0218287decf2f06f5a2c4ca7f7412fb6be37fbf7",
+    "other": "Hãy giữ khoảng cách không đổi với micrô."
+  },
+  "advice-steadier-why": {
+    "hash": "sha1-bc1c4cdbd0058346eb8b0ec35bea4b74b694546c",
+    "other": "Chênh lệch giữa phần nhỏ và phần to là {{.LU}} LU."
+  },
   "after": {
     "hash": "sha1-ef457307764c7ac2dfa37dd54f04c5b1e884613c",
     "other": "Sau"
@@ -48,6 +100,10 @@
   "choose-recordings": {
     "hash": "sha1-7801ad21c47878af7aeef984c5df2b40345ecbd2",
     "other": "Chọn bản ghi"
+  },
+  "copy-the-report": {
+    "hash": "sha1-d779b188d5eb2f0a0490a7d0af6e0a2a0f6f31e2",
+    "other": "Sao chép báo cáo"
   },
   "dismiss": {
     "hash": "sha1-cd124fe1fc8993d09684eceee598dab2a494391b",
@@ -125,6 +181,18 @@
     "hash": "sha1-db1ffadce8833cfabd3091e582eae9eeaa87477a",
     "other": "Tắt"
   },
+  "filters": {
+    "hash": "sha1-0221fced858ade7110d903492c8462ebb1b7ea81",
+    "other": "Bộ lọc"
+  },
+  "finished-file": {
+    "hash": "sha1-2de50c23092ee69bcc0afe333bbb70122ec5fea3",
+    "other": "Tệp hoàn chỉnh"
+  },
+  "full-report": {
+    "hash": "sha1-752bfb8970bf17becaa8f53f6df5e4dcd4aaa5ef",
+    "other": "Mọi số đo đều có trong {{.File}}, bên cạnh bản ghi."
+  },
   "gain-clipping": {
     "hash": "sha1-4f3798f79acf7537be78a9ae812c5cbac1bcfb89",
     "other": "Bị vỡ tiếng"
@@ -193,6 +261,10 @@
     "hash": "sha1-98d782ed0191c5a7c19ecc31526dbd50a07229f5",
     "other": "Độ to"
   },
+  "measurements": {
+    "hash": "sha1-558eb472db61a54fe79c5ebefe471d6838839cc2",
+    "other": "Số đo"
+  },
   "mono": {
     "hash": "sha1-6339e0162beac1932e0ddd23ff724675731ac9e9",
     "other": "Mono"
@@ -201,6 +273,10 @@
     "hash": "sha1-f87f2acbf630961f787fffd0bb7103fda392c7e1",
     "one": "Còn {{.Count}} tệp khác chưa được thêm.",
     "other": "Còn {{.Count}} tệp khác chưa được thêm."
+  },
+  "next-recording": {
+    "hash": "sha1-2f62a87a061e13234b988e2684f4d96d7587c45f",
+    "other": "Cho lần thu sau"
   },
   "no-file-chooser": {
     "hash": "sha1-247ba261949e83660f66ec33188e16411fc8a508",
@@ -243,6 +319,10 @@
     "one": "Hoàn thiện {{.Count}} bản ghi",
     "other": "Hoàn thiện {{.Count}} bản ghi"
   },
+  "processed-rating": {
+    "hash": "sha1-4c69a5f032b379e1a7819ff29147410ac753d5d1",
+    "other": "Kết quả"
+  },
   "quit": {
     "hash": "sha1-1a2285d8881f226e13430515a9dd2b9fb6294200",
     "other": "Thoát"
@@ -283,13 +363,25 @@
     "hash": "sha1-9d722c5a3c5bb2cd071e964a1ee4d8dc48143ea7",
     "other": "Vocals không xử lý được bản ghi này."
   },
+  "recording-rating": {
+    "hash": "sha1-05df27077bb1918556b56831e6fba707017ca2dc",
+    "other": "Bản ghi"
+  },
   "remove-from-the-list": {
     "hash": "sha1-f059d5f00cc1852d4f0166e90c8794cdd09a6d70",
     "other": "Bỏ khỏi danh sách"
   },
+  "report-analysis": {
+    "hash": "sha1-89db2d6b4b8c8ce351ef2da9747cb92327790a53",
+    "other": "Phân tích {{.File}}"
+  },
   "report-failed": {
     "hash": "sha1-99c41d7ccb5ce0b13cb58a99eec887951a0efec4",
     "other": "Vocals không ghi được hết các báo cáo."
+  },
+  "report-polish": {
+    "hash": "sha1-5a66624f625fc89096b7bc1dd3e27d237baa52be",
+    "other": "Bản ghi đã cải thiện {{.File}}"
   },
   "room-tone": {
     "hash": "sha1-2eebb887d2a7ecb223560ef38c55aa35e5c85396",

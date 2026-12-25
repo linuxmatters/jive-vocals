@@ -43,7 +43,8 @@ internal/
 │   ├── recording.go        # one recording: its results in both workspaces and its voiceprints before and after
 │   ├── voiceprint.go       # reads a whole file into at most 2048 columns of level, peak and spectrum
 │   ├── lanes.go            # one lane for each recording, all on screen together: layout, header, pointer, keys and failures
-│   ├── view.go             # the values that ease towards the real ones in each tick
+│   ├── view.go             # the values that move towards the real ones in each tick; glide smooths the uneven reports of the processor
+│   ├── report.go           # advice for the next recording, and the Markdown report that a lane copies to the clipboard
 │   ├── instruments.go      # voiceprint, ring, level meter, gauge and stars
 │   ├── shaders/            # Kage shaders of the voiceprint and the ring
 │   ├── analyse.go          # the Analyse workspace: level meter, input gain and measurements
@@ -86,7 +87,7 @@ internal/
 │   ├── processor.go        # ProcessAudio(), AnalyseOnlyDetailed() - pass orchestration
 │   ├── quality.go          # ComputeQualityScore() - Processed star rating: output vs -16 LUFS spec (saturates at 5★); VoiceAboveNoise() - speech above room tone, before and after
 │   ├── samples.go          # ReadSamples() - decodes a file to mono samples for the voiceprint; changes no audio
-│   ├── recording.go        # ComputeRecordingScore(*AudioMeasurements) - Recording star rating: source capture, 3 weighted axes (1-5★); shared by processing + analysis-only
+│   ├── recording.go        # ComputeRecordingScore(*AudioMeasurements) - Recording star rating: source capture, 3 weighted axes (1-5★); shared by processing + analysis-only; AdviseRecording() - advice from the same axes, shown only in the window
 │   ├── spectrogram.go      # frozenSpectrogramSpec, generateSpectrogram(), RenderSpectrogramImage() - audio→showspectrumpic→PNG render (--diagnostics)
 │   └── spectrogram_paths.go    # SpectrogramImage, DeriveSpectrogramImages(), kind/stage constants - deterministic PNG path derivation
 ├── report/                 # always-on Markdown report rendered from RunRecord (replaces internal/logging)
@@ -158,7 +159,7 @@ Pass 4: volume (pre-gain, when clamped) → alimiter (levelling limiter, peak re
 - The `.intervals.jsonl` + `.candidates.jsonl` sidecars. 📌 **Behaviour change:** these were always-on before the spectrogram feature; they are now opt-in. The `.json` run-record's inline summaries cover the OFF path (interval percentiles + largest gap; elected candidate + count/score), so the `.md`/`.json` stay fully populated without the flag.
 - Before/after spectrogram PNGs, `<name>-LUFS-NN-processed.spectrogram-<kind>-<stage>.png` where `<kind>` is `whole`/`roomtone`/`speech` and `<stage>` is `before`/`after` (processing, ≤6 images: a kind's pair drops cleanly when no profile is elected) or `input` (analysis-only, ≤3 images, no "after"). Rendered via `showspectrumpic` from frozen parameters (`frozenSpectrogramSpec`: identical dimensions and dB/frequency scale across a before/after pair for honest comparison). The `## Spectrograms` report section links them.
 
-**Report:** `internal/report` renders the always-on `.md` report from the run's `RunRecord` (never the `.json` artefact or `AudioMeasurements`), so a future `.json` → `.md` re-render is a thin adapter over `RenderMarkdown`. The report is empirical: objective metric definitions and units (sourced from `wiki/Audio-Metrics-Reference.md` via `definitions.go`), no quality verdicts or interpretive adjectives. The two star ratings are TUI-only (`renderDoneBox` in `ui/views.go`); never add them to the `.md`/`.json`. When the `RunRecord` carries spectrogram paths (`--diagnostics`), `renderSpectrograms` (`sections.go`) appends a `## Spectrograms` image-link table (before│after columns for processing, an Input column for analysis-only); the renderer reads the record only and never calls ffmpeg.
+**Report:** `internal/report` renders the always-on `.md` report from the run's `RunRecord` (never the `.json` artefact or `AudioMeasurements`), so a future `.json` → `.md` re-render is a thin adapter over `RenderMarkdown`. The report is empirical: objective metric definitions and units (sourced from `wiki/Audio-Metrics-Reference.md` via `definitions.go`), no quality verdicts or interpretive adjectives. The two star ratings and the recording advice belong to the interfaces (the terminal, the window and the report that the window copies to the clipboard); never add them to the `.md`/`.json`. When the `RunRecord` carries spectrogram paths (`--diagnostics`), `renderSpectrograms` (`sections.go`) appends a `## Spectrograms` image-link table (before│after columns for processing, an Input column for analysis-only); the renderer reads the record only and never calls ffmpeg.
 
 ## Code style
 

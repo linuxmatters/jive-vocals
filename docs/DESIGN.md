@@ -66,9 +66,13 @@ audio.
 - A light crosses the sound as the analysis reads it. The part that is not read yet
   has no colour. A level meter runs below.
 - When a recording finishes, its bars show which parts are louder than the gate
-  threshold, as speech, and which are room tone. A legend names the two colours.
+  threshold, as speech, and which are room tone. A legend names the two colours
+  when there is room.
 - The numbers are the input gain with its advice, loudness, true peak, voice above
   noise, dynamics and sibilance, each on its scale. The rating is the Recording stars.
+- Beside the name, the lane says what improves the next recording, in the order to
+  follow it. The advice comes from the same measurements as the stars, so the two
+  agree. A tooltip gives the reasons. A tall lane has the advice below the numbers.
 
 ### Polish
 
@@ -85,6 +89,19 @@ Polish runs all four passes and writes the processed audio and its report.
   from their old value to the new one. Each half has its own stars.
 - The noise floor of a quiet recording rises, because the whole recording becomes
   louder. Voice above noise shows the improvement, so always show the two together.
+
+### Copied report
+
+A button in each finished lane copies the results of that recording, in both
+workspaces.
+
+- The text is Markdown in the interface language. It starts with the ratings and the
+  advice for the next recording. The measurements follow, and after Polish the
+  filters.
+- It uses lists and no tables, because a chat shows tables badly.
+- It goes only to the clipboard. The report files keep only measurements, without
+  ratings or advice.
+- A check mark replaces the icon for two seconds.
 
 ## Interface rules
 
@@ -115,6 +132,9 @@ Polish runs all four passes and writes the processed audio and its report.
 
 - Motion shows real data. Every level, waveform and percentage comes from the
   processor.
+- The processor reports in uneven steps. The light, the ring, the percentage and the
+  level follow those reports smoothly, at most about half a second behind, and across the
+  passes without a jump. They never pass the real value.
 - The filters do not report how much they change the sound at each moment. Never
   draw a value that suggests it. The sparks on the filter chain show only that the
   filters work.

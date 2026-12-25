@@ -26,9 +26,9 @@ const (
 // corpus and absolute-standard anchored. The target aligns with the Recording
 // Headroom full-mark so the advice and the score agree on "healthy headroom".
 const (
-	// gainAdviceTargetTP is the peak we steer toward: -6 dBTP, the Recording
+	// GainAdviceTargetTP is the peak we steer toward: -6 dBTP, the Recording
 	// Headroom full-mark (corpus p25, healthy headroom).
-	gainAdviceTargetTP = -6.0
+	GainAdviceTargetTP = -6.0
 	// gainAdviceHotTP is the true-peak ceiling: above it the capture is too hot
 	// (inter-sample red line, the absolute standard).
 	gainAdviceHotTP = -1.0
@@ -59,7 +59,7 @@ type GainAdviceResult struct {
 //   - -12 <= inputTP <= -1      -> Fine:    leave it
 func GainAdvice(inputTP float64) GainAdviceResult {
 	// Clipping and Hot both lower the gain by the same amount; only Kind differs.
-	lowerDeltaDB := -math.Round(inputTP - gainAdviceTargetTP)
+	lowerDeltaDB := -math.Round(inputTP - GainAdviceTargetTP)
 	switch {
 	case inputTP >= 0:
 		return GainAdviceResult{
@@ -77,7 +77,7 @@ func GainAdvice(inputTP float64) GainAdviceResult {
 		return GainAdviceResult{
 			Kind:    GainQuiet,
 			InputTP: inputTP,
-			DeltaDB: math.Round(gainAdviceTargetTP - inputTP),
+			DeltaDB: math.Round(GainAdviceTargetTP - inputTP),
 		}
 	default:
 		return GainAdviceResult{

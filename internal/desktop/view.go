@@ -13,10 +13,11 @@ type view struct {
 	age         int     // The steps since the recording arrived.
 	since       int     // The steps since it finished.
 	foot, split float64 // How far the lower row and the right half are open.
-	reach       float64 // The place of the light in the picture.
-	pass        int
+	note        float64 // And the row with the advice.
+	way         glide   // How far the work is. Each pass is 1.
 	wipe        float64 // How much of the finished sound shows.
-	level, peak float64 // In dB.
+	level       glide   // In dB.
+	peak        float64
 	lit         [stages]float64
 }
 
@@ -25,6 +26,47 @@ const (
 	settle  = 55  // The numbers have reached their new value.
 	restful = 100 // Nothing moves after this.
 )
+
+// A glide follows a value that arrives in uneven steps. It changes its speed
+// slowly, as a mass on a damped spring does, so the steps do not show.
+type glide struct{ at, speed float64 }
+
+// follow moves for one tick, and reports whether it moved. A higher time makes it
+// calmer, and it stays about that number of ticks behind.
+func (g *glide) follow(to, time float64) bool {
+	if math.Abs(to-g.at) < 0.0005 && math.Abs(g.speed) < 0.0005 {
+		moved := g.at != to
+		*g = glide{at: to}
+		return moved
+	}
+	w, apart := 2/time, g.at-to
+	left := 1 / (1 + w + 0.48*w*w + 0.235*w*w*w) // Close to exp(-w).
+	pull := g.speed + w*apart
+	g.at = to + (apart+pull)*left
+	g.speed = (g.speed - w*pull) * left
+	if apart != 0 && (g.at-to)*apart < 0 { // Never beyond the real value.
+		*g = glide{at: to}
+	}
+	return true
+}
+
+// Ticks for a glide.
+const (
+	steady  = 30 // Longer than the time between two reports of the processor.
+	attack  = 12
+	release = 34
+)
+
+// place divides the way into the pass, from 1, and the part of the sound that it
+// has read. The first pass ends with a step that reads nothing.
+func (v *view) place(mode workspace) (pass int, reach float64) {
+	pass = min(int(mode.passes()), int(v.way.at)+1)
+	reach = v.way.at - float64(pass-1)
+	if pass == int(processor.PassAnalysis) {
+		reach = min(1, reach/processor.BandPhaseProgressStart)
+	}
+	return pass, reach
+}
 
 // ease moves a value a part of the way, and reports whether it moved.
 func ease(v *float64, to, rate float64) bool {
@@ -56,11 +98,14 @@ func (r *recording) tick(mode workspace) bool {
 	}
 	if o.stage != v.stage {
 		v.since, v.wipe = restful, 1 // An older result is not news.
-		if o.stage == finished && v.stage == working {
+		fresh := v.stage == working
+		switch {
+		case o.stage == working:
+			v.way, v.level, v.peak, v.lit = glide{}, glide{at: quietest}, quietest, [stages]float64{}
+		case o.stage == finished && fresh:
 			v.since, v.wipe = 0, 0
-		}
-		if o.stage == working {
-			v.reach, v.pass, v.level, v.peak, v.lit = 0, 0, quietest, quietest, [stages]float64{}
+		default:
+			v.way = glide{at: 1}
 		}
 		v.stage = o.stage
 	}
@@ -73,6 +118,7 @@ func (r *recording) tick(mode workspace) bool {
 	active := o.stage == working || o.stage == finished
 	moved = ease(&v.foot, open(active || o.err != ""), 0.14) || moved
 	moved = ease(&v.split, open(active && mode == polishing), 0.12) || moved
+	moved = ease(&v.note, open(o.current() && mode == analysing), 0.12) || moved
 	if v.since < restful {
 		v.since++
 		moved = true
@@ -82,14 +128,20 @@ func (r *recording) tick(mode workspace) bool {
 		moved = true
 	}
 	if o.stage != working {
+		if mode == analysing { // The light reaches the end of the sound.
+			moved = v.way.follow(1, steady/3) || moved
+		}
 		return moved
 	}
-	level, progress := r.analysis.level, r.analysis.done
+	v.work(r, mode)
+	return true
+}
+
+// work moves what shows the progress of a worker.
+func (v *view) work(r *recording, mode workspace) {
+	level, way := r.analysis.level, r.analysis.done
 	if mode == polishing {
-		level, progress = r.polish.level, r.polish.progress
-		if v.pass != r.polish.pass {
-			v.pass, v.reach = r.polish.pass, 0
-		}
+		level, way = r.polish.level, r.polish.done*float64(passes)
 		before := 1.0
 		for i, l := range links(&r.polish.chain) { // The stages light one after another.
 			if l.set && before > 0.4 {
@@ -98,11 +150,11 @@ func (r *recording) tick(mode workspace) bool {
 			before = v.lit[i]
 		}
 	}
-	if mode == analysing || v.pass == int(processor.PassAnalysis) {
-		progress = min(1, progress/processor.BandPhaseProgressStart)
+	v.way.follow(way, steady)
+	pace := float64(release)
+	if level > v.level.at {
+		pace = attack
 	}
-	ease(&v.reach, progress, 0.12)
-	ease(&v.level, max(quietest, level), 0.18)
-	v.peak = max(v.level, v.peak-0.12)
-	return true
+	v.level.follow(max(quietest, level), pace)
+	v.peak = max(v.level.at, v.peak-0.12)
 }

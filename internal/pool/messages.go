@@ -63,6 +63,8 @@ type CompletionResult struct {
 	// Pass-1 measurements. It genuinely varies with source quality, so the pair
 	// Recording -> Processed tells the value story in the done box.
 	RecordingQuality processor.QualityScore
+	// Advice says what improves the next recording. Only the window shows it.
+	Advice processor.RecordingAdvice
 	// ProcessingTime is the total wall-clock time across all four passes; it drives
 	// the done-box Time row. FileProgress.ElapsedTime cannot be used because it
 	// resets per pass.

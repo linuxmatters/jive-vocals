@@ -40,15 +40,25 @@ func helpSteps() []string {
 	}
 }
 
-func helpKeys() [][2]string {
-	mod, remove := commandName(), locale.Say(i18n.Message{ID: "key-delete", Description: "The Delete key on the keyboard.", Other: "Delete"})
+var (
+	copyText   = i18n.Message{ID: "copy-the-report", Description: "It copies the results of one recording as text, to paste them somewhere.", Other: "Copy the report"}
+	removeText = i18n.Message{ID: "remove-from-the-list", Other: "Remove from the list"}
+)
+
+func removeKey() string {
 	if runtime.GOOS == "darwin" {
-		remove = "⌫"
+		return "⌫"
 	}
+	return locale.Say(i18n.Message{ID: "key-delete", Description: "The Delete key on the keyboard.", Other: "Delete"})
+}
+
+func helpKeys() [][2]string {
+	mod := commandName()
 	return [][2]string{
 		{mod + "O", locale.Say(addText)},
-		{remove, locale.Say(i18n.Message{ID: "remove-from-the-list", Other: "Remove from the list"})},
+		{removeKey(), locale.Say(removeText)},
 		{"↑ ↓", locale.Say(i18n.Message{ID: "choose-a-recording", Other: "Choose a recording"})},
+		{mod + "C", locale.Say(copyText)},
 		{mod + "1", locale.Say(analyseText)},
 		{mod + "2", locale.Say(polishText)},
 		{mod + "Q", locale.Say(quitText)},

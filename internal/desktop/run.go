@@ -42,7 +42,7 @@ type analysis struct {
 	level   float64 // In dB.
 	audible bool    // The processor reported a level.
 	values  pool.AdaptedSummary
-	advice  processor.GainAdviceResult
+	advice  processor.RecordingAdvice
 	stars   int
 }
 
@@ -125,7 +125,7 @@ func (v *app) start(recordings []*recording) {
 	} else {
 		go r.analyse(env)
 	}
-	v.run = r
+	v.run, v.line = r, glide{}
 	v.generation++
 }
 
@@ -153,7 +153,7 @@ func reported(path string, slot pool.AnalysisSlot) analysis {
 	a := analysis{
 		stage: finished, done: 1,
 		values: pool.NewAdaptedSummary(slot.Result.Config, slot.Result.Diagnostics, m),
-		advice: processor.GainAdvice(m.Loudness.InputTP),
+		advice: processor.AdviseRecording(m),
 		stars:  processor.ComputeRecordingScore(m).Stars,
 	}
 	pool.EmitAnalysisReport(path, slot.Result, slot.Meta, false, pool.DefaultAnalysisWriters(),
@@ -224,6 +224,19 @@ func (v *app) follow() {
 		}
 		v.generation++
 	}
+}
+
+// done is the finished part of the whole run, from 0 to 1.
+func (r *run) done() float64 {
+	done := 0.0
+	for _, rec := range r.recordings {
+		if o := rec.outcome(r.mode); o.busy() {
+			done += o.done
+		} else {
+			done++
+		}
+	}
+	return done / float64(len(r.recordings))
 }
 
 func (r *run) restore(i int) {
