@@ -18,19 +18,21 @@
 
 > Formerly known as Jivetalking.
 
-Raw microphone recordings into broadcast-ready audio in one command. No configuration, and no surprises.
+Raw microphone recordings into broadcast-ready audio. Drop them in the window, choose **Polish**, and press the button. No configuration, and no surprises.
 
-Your files emerge at -16 LUFS / -1 dBTP, the loudness standard for spoken-word podcasts, with room rumble, background hiss, clicks, and harsh sibilance sorted automatically. Multiple files process in parallel, each with its own TUI progress row. Everything needed is embedded in the binary. This is not how audio tools usually work, and that is rather the point.
+Your files emerge at -16 LUFS / -1 dBTP, the loudness standard for spoken-word podcasts, with room rumble, background hiss, clicks, and harsh sibilance sorted automatically. Multiple files process in parallel, and you watch each voice improve. Jive Vocals is a desktop application on Linux and macOS, and a terminal command everywhere, including Windows. This is not how audio tools usually work, and that is rather the point.
 
 ## Features
 
+- **Desktop application**: drop in the recordings, analyse or polish them, and compare each voice before and after. The window speaks 13 languages and follows your light or dark theme.
+- **Terminal version**: `--headless` does the same work, with the same files, for servers and for people who prefer a terminal.
 - **Adaptive four-pass pipeline**: analyses each recording before setting compressor thresholds, noise reduction, speech gate, and de-esser parameters.
 - **Automatic spoken-word clean-up**: removes room rumble, background hiss, clicks, and harsh sibilance without manual tuning.
 - **Broadcast loudness normalisation**: outputs matched `-16 LUFS` / `-1 dBTP` masters while preserving the source sample rate automatically.
-- **Parallel multi-presenter processing**: processes multiple files at once with live terminal progress, filter status panels, and Recording and Processed star ratings.
+- **Parallel multi-presenter processing**: processes multiple files at once with live progress, the filters that it chose, and Recording and Processed star ratings.
 - **Empirical Markdown reports**: writes every measurement and adapted filter setting beside each output file.
-- **Analysis-only and diagnostics modes**: check recordings before committing to a take (`-a`), or emit before/after spectrograms and interval sidecars (`--diagnostics`).
-- **Self-contained binary**: embeds static FFmpeg libraries with zero runtime dependencies for Linux (`amd64`, `arm64`), macOS (`x86_64`, Apple Silicon), and Windows (`amd64`).
+- **Analysis-only and diagnostics modes**: check recordings before committing to a take (**Analyse** in the window, `-a` in the terminal), or emit before/after spectrograms and interval sidecars (`--diagnostics`).
+- **Self-contained binary**: embeds static FFmpeg libraries for Linux (`amd64`, `arm64`), macOS (`x86_64`, Apple Silicon), and Windows (`amd64`).
 
 <!-- tailor:social-stats:start -->
 <p align="center">
@@ -54,7 +56,32 @@ First-party signed package repositories are published for Linux, macOS, and Wind
 </p>
 <!-- tailor:social-packages:end -->
 
-The Linux packages and binaries need glibc 2.39 or later, for example Ubuntu 24.04, Debian 13, or Fedora 40.
+The Linux packages and binaries need glibc 2.39 or later, for example Ubuntu 24.04, Debian 13, or Fedora 40. The window also needs X11, or XWayland on a Wayland desktop. The packages recommend its libraries, so a server that only uses the terminal can leave them out:
+
+```shell
+sudo apt install --no-install-recommends jive-vocals
+```
+
+<details>
+<summary><strong>Flatpak</strong> - install the file from a release</summary>
+
+Download `jive-vocals-<version>-<arch>.flatpak` from the [releases](https://github.com/linuxmatters/jive-vocals/releases), then install it. It can read and write your files, and it has no access to the network or to sound.
+
+```shell
+flatpak install --user jive-vocals-*.flatpak
+flatpak run sh.linuxmatters.jive-vocals --headless presenter1.flac
+```
+
+</details>
+
+<details>
+<summary><strong>macOS application</strong> - install the application from a release</summary>
+
+Download `jive-vocals-<version>-macos-arm64.zip` for Apple silicon, or `jive-vocals-<version>-macos-amd64.zip` for Intel, from the [releases](https://github.com/linuxmatters/jive-vocals/releases). Open it and move **Jive Vocals** to Applications.
+
+The application has no Apple developer signature, so macOS blocks the first start. Open **System Settings**, then **Privacy & Security**, and choose **Open Anyway**.
+
+</details>
 
 <details>
 <summary><strong>Any platform (<code>bin</code>)</strong> - install and update the release binary directly</summary>
@@ -75,10 +102,17 @@ bin install github.com/linuxmatters/jive-vocals
 
 ## Quick start
 
-Process one or more presenter recordings in a single command:
+1. Open **Jive Vocals** from your application menu, or run `jive-vocals`.
+2. Drop in one recording from each presenter.
+3. Choose **Polish** at the top left, then press the button in the middle of the top bar.
+
+The finished audio and its report appear beside each recording. Your own files never change.
+
+> [!IMPORTANT]
+> `jive-vocals <files>` now opens the window with the files in its list, and waits for you to start. Add `--headless` to process them in the terminal, as earlier versions did, and update your scripts. It needs a terminal, so cron and CI jobs on Linux must supply one with `script -qec`.
 
 ```bash
-jive-vocals LMP-81s-mark.flac LMP-81s-martin.flac LMP-81s-popey.flac
+jive-vocals --headless LMP-81s-mark.flac LMP-81s-martin.flac LMP-81s-popey.flac
 ```
 
 <!-- tailor:social-demo:start -->
@@ -98,7 +132,7 @@ Each presenter records a separate FLAC file. Jive Vocals processes those files t
 
 ## Quality ratings
 
-When a file finishes, the completion box shows two star ratings: **Recording** (your source capture, the one that varies) and **Processed** (the output against the `-16 LUFS` target, almost always five stars). The pair tells the story: a two-star capture taken to a five-star master.
+When a file finishes, Jive Vocals shows two star ratings: **Recording** (your source capture, the one that varies) and **Processed** (the output against the `-16 LUFS` target, almost always five stars). The pair tells the story: a two-star capture taken to a five-star master.
 
 [![Jive Vocals completion summary showing Recording and Processed quality star ratings](pages/quality-ratings.png)](pages/quality-ratings.png)
 
@@ -112,32 +146,38 @@ jive-vocals [flags] <files...>
 
 | Flag | Description |
 | --- | --- |
+| `--headless` | Process the files in the terminal instead of opening the window |
 | `-v, --version` | Show version and exit |
 | `-a, --analysis-only` | Run Pass 1 analysis only, show Recording stars and gain advice, and skip audio output |
 | `-d, --debug` | Write debug logging to `jive-vocals-debug.log` |
 | `--diagnostics` | Emit before/after spectrogram PNGs plus `.intervals.jsonl` and `.candidates.jsonl` sidecars |
 
+`--analysis-only`, `--debug` and `--diagnostics` also use the terminal, and so does every command on Windows, in an SSH session on macOS, or without a display.
+
 ```bash
-# Process multiple presenters in parallel
-jive-vocals presenter1.flac presenter2.flac presenter3.flac
+# Open the window with recordings in its list
+jive-vocals presenter1.flac presenter2.flac
+
+# Process multiple presenters in parallel in the terminal
+jive-vocals --headless presenter1.flac presenter2.flac presenter3.flac
 
 # Inspect recordings and get input-gain advice without processing
 jive-vocals -a presenter1.flac presenter2.flac
 
 # Process every FLAC file in the current directory
-jive-vocals *.flac
+jive-vocals --headless *.flac
 
 # Emit before/after spectrograms and interval sidecars
 jive-vocals --diagnostics presenter1.flac
 ```
 
-Every processed file receives a matching Markdown report (`<name>-LUFS-16-processed.md`) recording all measurements and adapted filter settings. Analysis-only mode writes `<input>-analysis.md`. See [Usage](https://github.com/linuxmatters/jive-vocals/wiki/Usage) in the wiki for analysis-only mode, gain advice, diagnostics, and exit codes.
+Every processed file receives a matching Markdown report (`<name>-LUFS-16-processed.md`) recording all measurements and adapted filter settings. Analysis-only mode writes `<input>-analysis.md`. See [Usage](https://github.com/linuxmatters/jive-vocals/wiki/Usage) in the wiki for the window, analysis-only mode, gain advice, diagnostics, and exit codes.
 
 ## Documentation
 
 Full guides and technical references live in the [Jive Vocals wiki](https://github.com/linuxmatters/jive-vocals/wiki):
 
-- [Usage](https://github.com/linuxmatters/jive-vocals/wiki/Usage): quality ratings, analysis-only mode, gain advice, diagnostics, and exit codes.
+- [Usage](https://github.com/linuxmatters/jive-vocals/wiki/Usage): the window, quality ratings, analysis-only mode, gain advice, diagnostics, and exit codes.
 - [Pipeline](https://github.com/linuxmatters/jive-vocals/wiki/Pipeline): four-pass architecture, Pass 2 filter order, voice-activity detection, adaptive tuning, and linear loudness normalisation.
 - [Inspiration](https://github.com/linuxmatters/jive-vocals/wiki/Inspiration): the classic broadcast hardware lessons behind Jive Vocals.
 - [Levelator Comparison](https://github.com/linuxmatters/jive-vocals/wiki/Levelator-Comparison): how Jive Vocals compares to The Levelator.

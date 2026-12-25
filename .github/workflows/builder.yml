@@ -340,6 +340,21 @@ jobs:
               cp "${path}" "artifacts/${name}"
             done
           ls -l artifacts
+      - name: Build the Flatpak and use it in its sandbox
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends flatpak appstream appstream-compose librsvg2-common dbus xauth xdotool xvfb
+          version=$(jq -r .version dist/metadata.json)
+          bash packaging/flatpak.sh "$version" artifacts/*.deb
+          curl -fsSL --retry 3 --create-dirs -o testdata/LMP-81s-mark.flac https://jive-testdata.wimpys.world/jive-vocals/LMP-81s-mark.flac
+          grep mark just/project/testdata.sha256 | sha256sum --check
+          dbus-run-session -- xvfb-run -a bash packaging/verify-flatpak.sh "$version" testdata/LMP-81s-mark.flac
+      - name: Build the macOS application
+        if: matrix.os == 'darwin'
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: bash packaging/macos.sh "$(jq -r .version dist/metadata.json)" "artifacts/jive-vocals-darwin-$ARCH" "$ARCH"
       - name: Smoke test Windows binary
         if: matrix.os == 'windows'
         shell: pwsh
