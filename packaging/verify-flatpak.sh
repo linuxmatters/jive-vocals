@@ -20,7 +20,7 @@ fi
 
 mkdir "$work/terminal"
 cp "$recording" "$work/terminal/"
-script -qefc "flatpak run --user $id --headless '$work/terminal/$(basename "$recording")'" /dev/null > "$work/terminal.log" ||
+script -qefc "flatpak run --user $id --headless $(printf %q "$work/terminal/$(basename "$recording")")" /dev/null > "$work/terminal.log" ||
     { cat "$work/terminal.log" >&2; exit 1; }
 ls "$work/terminal/"*-processed.{flac,md}
 

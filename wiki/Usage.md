@@ -16,6 +16,7 @@ Add recordings with drag and drop, with the **+** button, or on the command line
 | `Ctrl+O` | Add recordings |
 | `Ctrl+1`, `Ctrl+2` | Analyse, Polish |
 | `Up`, `Down` | Choose a recording |
+| `Delete` | Remove the recording from the list |
 | `Tab`, then `Space` or `Enter` | Use any button |
 | `F1` | Help |
 | `Ctrl+Q` | Quit |
