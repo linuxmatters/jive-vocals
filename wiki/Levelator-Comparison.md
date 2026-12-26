@@ -239,7 +239,7 @@ This is the crux of the revision. The honest verdict: **there is no gap to close
 
 ### Completed since the June 2026 review
 
-- **Desktop window:** Jive Vocals now opens a window on Linux and macOS. Drop in the recordings and press one button. Levelator's accessibility drove its adoption: drop a file, get `<name>.output.wav` seconds later [15][16-recv].
+- **Desktop window:** Jive Vocals now opens a window on Linux and macOS. Drop in the recordings, choose **Polish** and press one button. Levelator's accessibility drove its adoption: drop a file, get `<name>.output.wav` seconds later [15][16-recv].
 - **Public pipeline documentation:** [Pipeline](Pipeline) and [Normalisation Tuning](Normalisation-Tuning) now document the algorithm and corpus derivations in public.
 - **Cross-platform builds:** Jive Vocals 0.8.0 added statically linked `windows/amd64` binaries and Scoop packages alongside Linux and macOS.
 - **Source sample-rate preservation:** Jive Vocals 0.8.0 automatically preserves the detected source sample rate instead of resampling to 44.1 kHz.
@@ -262,7 +262,7 @@ Not a clean death. The Conversations Network shut down in 2012 [13], the 32-bit 
 
 ### Lessons for Jive Vocals
 
-1. **Simplicity drove adoption.** Keep the "it just works" default. The window answers this: drop in the recordings and press one button.
+1. **Simplicity drove adoption.** Keep the "it just works" default. The window answers this: drop in the recordings, choose **Polish** and press one button.
 2. **Open source is the insurance Levelator never had.** Its Linux and Windows users had no recourse. Jive Vocals' open licence and maintained Linux, macOS, and Windows builds remove that risk.
 3. **The medium term was already won, not still the prize.** Levelator's time-windowed levelling looked irreplaceable, but a well-built chain reaches the same evenness through its compressor and integrated target. A discrete loudness-map stage, tested across three corpus sweeps, only damaged the audio. There was nothing left to finish.
 4. **Target a real standard.** Jive Vocals' -16 LUFS is the correct modern choice over an unweighted in-house RMS target.
