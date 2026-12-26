@@ -27,6 +27,8 @@ require (
 
 replace github.com/linuxmatters/ffmpeg-statigo => ./third_party/ffmpeg-statigo
 
+replace github.com/charmbracelet/colorprofile => ./third_party/colorprofile
+
 replace github.com/hajimehoshi/dialog => ./third_party/dialog
 
 require (

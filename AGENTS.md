@@ -166,7 +166,7 @@ Pass 4: volume (pre-gain, when clamped) → alimiter (levelling limiter, peak re
 
 ## Code style
 
-- **No other programs:** never start a command line tool from the application. Use D-Bus, `purego` or a Go library. Two calls inside dependencies remain: Ebitengine runs `glxinfo` when the window opens on Linux, and `colorprofile` runs `tmux info` in a terminal inside tmux. The `just` recipes and packaging scripts can use tools
+- **No other programs:** never start a command line tool from the application. Use D-Bus, `purego` or a Go library. The one exception is Ebitengine's `glxinfo` probe when the window opens on Linux. `third_party/colorprofile` is a copy without the `tmux info` call of the original. The `just` recipes and packaging scripts can use tools
 - **Build requirement:** Always use `just build` - never `go build` directly (requires `CGO_ENABLED=1` + ldflags version injection)
 - **FFmpeg types:** All prefixed with `AV*` (e.g., `AVCodecContext`, `AVFrame`)
 - **C strings:** Use `ffmpeg.ToCStr()` and call `.Free()` when done
