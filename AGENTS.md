@@ -50,9 +50,12 @@ internal/
 │   ├── analyse.go          # the Analyse workspace: level meter, input gain and measurements
 │   ├── run.go              # one run of the shared pool: messages wait in it until Tick takes them; start(), cancelRun() and the analysis report
 │   ├── polish.go           # the Polish workspace: passes, filter chain, change of each measurement
+│   ├── deliver.go          # the handle that drags all finished files out of Polish, its card, and the folder button
 │   ├── quit.go             # question before Quit stops a run
 │   ├── screen.go           # control (button), canvas (text and graphics), focusRing (Tab order; Guigui has none)
+│   ├── flags/              # one flag for each interface language, from flag-icons
 │   └── palette.go typography.go icons.go   # the only source of colours, fonts and icons
+├── deliver/                # gives finished files to other programs: Drag() is an XDND source with its own X11 connection (Linux only); Show() opens the file manager
 ├── appearance/             # light or dark preference of the Linux desktop, from its portal
 ├── locale/                 # interface texts: locale.Say(i18n.Message{...}); texts/active.<code>.json
 ├── fonts/                  # CJK font, unpacked only for Chinese, Japanese and Korean

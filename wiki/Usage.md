@@ -15,6 +15,11 @@ The noise floor of a quiet recording can rise, because the whole recording becom
 
 To test your setup, record a minute of speech, open it and press **Analyse**. Then select the copy button beside the stars, and paste the report into a chat or a document. It has the rating, what to change first, and the measurements, as Markdown text in the language of the window. In **Polish**, the report also has the rating and the measurements of the finished sound, its file name and the filter settings.
 
+When a recording finishes in **Polish**, two buttons appear at the top right:
+
+- **Drag 3 files** holds all the finished files. On Linux, drag it onto the window of Jive Studio, and Jive Studio opens a new project with them. It also works with other X11 programs that take audio files. `Esc` cancels.
+- The folder button shows the finished files in your file manager. Use it on macOS, or for a program that does not take the files directly.
+
 Add recordings with drag and drop, with the **+** button, or on the command line. Then press the button in the middle of the top bar. A recording that you add during a run waits for the next run. If you quit during a run, Jive Vocals asks first.
 
 | Keys | Action |
@@ -30,7 +35,7 @@ Add recordings with drag and drop, with the **+** button, or on the command line
 
 On macOS, use `Command` instead of `Ctrl`.
 
-The window uses the language of your desktop if it has that language, and otherwise English. To choose another, select the globe at the top right. A language with the mark **Draft** is a machine translation that no speaker has reviewed. Reports and file names stay in English.
+The window uses the language of your desktop if it has that language, and otherwise English. To choose another, select the globe at the top right. Reports and file names stay in English.
 
 ## The Terminal
 

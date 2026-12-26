@@ -20,6 +20,7 @@ cp internal/desktop/icons/jive-vocals.png "$icons/icon_128x128.png"
 iconutil -c icns "$icons" -o "$resources/JiveVocals.icns"
 cp internal/desktop/fonts/*-OFL.txt internal/fonts/NotoSansCJK-OFL.txt "$resources/"
 cp internal/desktop/icons/OFL.txt "$resources/FontAwesome-OFL.txt"
+cp internal/desktop/flags/LICENSE "$resources/flag-icons-LICENSE"
 
 install -m755 "$executable" "$bin/Jive Vocals"
 codesign --force --sign - "$bin/Jive Vocals"

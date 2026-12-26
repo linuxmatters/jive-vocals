@@ -82,6 +82,16 @@
     "description": "A tip on the button that closes a message.",
     "other": "Dismiss"
   },
+  "drag-failed": "Could not hand over the files: {{.Error}}",
+  "drag-files": {
+    "description": "A handle that holds the finished files. The person drags it to another program. Keep it short.",
+    "one": "Drag {{.Count}} file",
+    "other": "Drag {{.Count}} files"
+  },
+  "drag-hint": {
+    "description": "The tooltip of the button \"Drag 3 files\".",
+    "other": "Drag the finished files to another program, such as Jive Studio."
+  },
   "drop-hint": {
     "description": "Under the text \"Drop recordings here\", and above the button \"Choose recordings\".",
     "other": "One file for each voice. Vocals never changes the files that you add."
@@ -225,6 +235,7 @@
     "other": "For the next recording"
   },
   "no-file-chooser": "Cannot open file chooser: {{.Error}}",
+  "no-file-manager": "Cannot open the folder: {{.Error}}",
   "noise-floor": {
     "description": "A measurement: the level of the room without a voice.",
     "other": "Noise floor"
@@ -310,6 +321,10 @@
     "description": "The first choice in the list of interface languages.",
     "other": "Same as the desktop"
   },
+  "show-in-folder": {
+    "description": "The tooltip of a button. It opens the file manager.",
+    "other": "Show the finished files in their folder"
+  },
   "sibilance": {
     "description": "A measurement: how strong the hiss of the letter S is.",
     "other": "Sibilance"
@@ -321,10 +336,6 @@
   "stereo": {
     "description": "A recording with two channels.",
     "other": "Stereo"
-  },
-  "translation-draft": {
-    "description": "After the name of a language. No speaker of that language has checked the translation.",
-    "other": "Draft"
   },
   "true-peak": {
     "description": "A measurement: the highest level of the sound.",

@@ -18,6 +18,7 @@ require (
 	github.com/guigui-gui/guigui v0.2.0-alpha.0.20261213083211-215086d5f85d
 	github.com/hajimehoshi/dialog v0.0.0-20260703050910-dfca0e7cf198
 	github.com/hajimehoshi/ebiten/v2 v2.11.0-alpha.0.20261105142445-ab7a373dc140
+	github.com/jezek/xgb v1.3.1
 	github.com/linuxmatters/ffmpeg-statigo v0.0.0
 	github.com/mattn/go-runewidth v0.0.33
 	github.com/nicksnyder/go-i18n/v2 v2.7.0

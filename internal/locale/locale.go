@@ -52,25 +52,24 @@ func init() { Use("en") }
 type Language struct {
 	Code  string
 	Name  string // In the language itself.
-	Draft bool   // No speaker has checked the translation.
 	rules func() locales.Translator
 }
 
 // Languages is in the order of the names.
 var Languages = []Language{
-	{"de", "Deutsch", true, de.New},
-	{"en", "English", false, en_GB.New},
-	{"es", "Español", true, es.New},
-	{"fr", "Français", true, fr.New},
-	{"it", "Italiano", true, it.New},
-	{"nl", "Nederlands", true, nl.New},
-	{"pl", "Polski", true, pl.New},
-	{"pt", "Português (Brasil)", true, pt_BR.New},
-	{"vi", "Tiếng Việt", true, vi.New},
-	{"el", "Ελληνικά", true, el.New},
-	{"ko", "한국어", true, ko.New},
-	{"ja", "日本語", true, ja.New},
-	{"zh", "简体中文", true, zh.New},
+	{"de", "Deutsch", de.New},
+	{"en", "English", en_GB.New},
+	{"es", "Español", es.New},
+	{"fr", "Français", fr.New},
+	{"it", "Italiano", it.New},
+	{"nl", "Nederlands", nl.New},
+	{"pl", "Polski", pl.New},
+	{"pt", "Português (Brasil)", pt_BR.New},
+	{"vi", "Tiếng Việt", vi.New},
+	{"el", "Ελληνικά", el.New},
+	{"ko", "한국어", ko.New},
+	{"ja", "日本語", ja.New},
+	{"zh", "简体中文", zh.New},
 }
 
 // Find returns the language with this code.

@@ -107,6 +107,18 @@
     "hash": "sha1-cd124fe1fc8993d09684eceee598dab2a494391b",
     "other": "닫기"
   },
+  "drag-failed": {
+    "hash": "sha1-1ee34d04089130c4d30ea69bea51ccef07f55108",
+    "other": "파일을 넘겨주지 못했습니다: {{.Error}}"
+  },
+  "drag-files": {
+    "hash": "sha1-0cbc669a828bbdab4c7b270f53026228f7b082cd",
+    "other": "파일 {{.Count}}개 끌기"
+  },
+  "drag-hint": {
+    "hash": "sha1-56b72506a9aa4e0a7c80f873aa206e3079d59e24",
+    "other": "완성된 파일을 Jive Studio 같은 다른 프로그램으로 끌어다 놓으세요."
+  },
   "drop-hint": {
     "hash": "sha1-c5226c609b059af500ec0e4c5694e44f3d8dc17c",
     "other": "목소리마다 파일 하나입니다. Vocals는 추가한 파일을 바꾸지 않습니다."
@@ -279,6 +291,10 @@
     "hash": "sha1-247ba261949e83660f66ec33188e16411fc8a508",
     "other": "파일 선택 창을 열 수 없습니다: {{.Error}}"
   },
+  "no-file-manager": {
+    "hash": "sha1-cb03422dcd27d1668d58c898376fc02d23d14b12",
+    "other": "폴더를 열 수 없습니다: {{.Error}}"
+  },
   "noise-floor": {
     "hash": "sha1-0765b7d9e0a5c142d73e7165e84ac08ca5a17b8e",
     "other": "노이즈 플로어"
@@ -387,6 +403,10 @@
     "hash": "sha1-dc488e7b6a38a45ede1fcf5b35588d5ac14f6f0f",
     "other": "시스템과 같게"
   },
+  "show-in-folder": {
+    "hash": "sha1-1dad93ae32e619bc0c5c381e9651c161c2f1c86e",
+    "other": "완성된 파일을 폴더에서 보기"
+  },
   "sibilance": {
     "hash": "sha1-71e5d8409f9d62b896f037946c37a2491a5f7616",
     "other": "치찰음"
@@ -398,10 +418,6 @@
   "stereo": {
     "hash": "sha1-309698da12988697c4e7ea9867b76910c6d9a1be",
     "other": "스테레오"
-  },
-  "translation-draft": {
-    "hash": "sha1-6df0511ced7fbe9110ca78ae6eb7cbd8a3a32392",
-    "other": "초안"
   },
   "true-peak": {
     "hash": "sha1-619b56b7150e1a7e4a4045dba69b36de5d4e613c",

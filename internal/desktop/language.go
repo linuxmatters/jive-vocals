@@ -1,13 +1,18 @@
 package desktop
 
 import (
+	"bytes"
 	"cmp"
+	"embed"
 	"image"
+	"image/color"
+	"image/png"
 	"os"
 	"path/filepath"
 
 	"github.com/guigui-gui/guigui"
 	bw "github.com/guigui-gui/guigui/basicwidget"
+	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/linuxmatters/jive-vocals/internal/locale"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 )
@@ -78,16 +83,9 @@ func (p *languagePicker) build(v *app, a *guigui.ChildAdder) {
 		Other:       "Same as the desktop",
 	}))
 	for i, language := range locale.Languages {
-		name := language.Name
-		if language.Draft {
-			name = facts(name, locale.Say(i18n.Message{
-				ID:          "translation-draft",
-				Description: "After the name of a language. No speaker of that language has checked the translation.",
-				Other:       "Draft",
-			}))
-		}
 		row := p.rows.At(i + 1)
-		row.text.SetValue(name)
+		row.flag = language.Code
+		row.text.SetValue(language.Name)
 		if p.menu.IsOpen() { // Unpack a font only for an open list.
 			row.font = family(language.Code)
 		}
@@ -115,15 +113,41 @@ func (p *languagePicker) place(l *guigui.ChildLayouter, button image.Rectangle) 
 	l.LayoutWidget(&p.menu, image.Rectangle{Min: image.Pt(button.Min.X, button.Max.Y+button.Dy()/8), Max: button.Max})
 }
 
-// languageRow writes the name of a language in the letters of that language.
+//go:embed flags/*.png
+var flagFiles embed.FS
+
+var flagImages = map[string]*ebiten.Image{}
+
+func flagImage(code string) *ebiten.Image {
+	if img := flagImages[code]; img != nil {
+		return img
+	}
+	data, err := flagFiles.ReadFile("flags/" + code + ".png")
+	if err != nil {
+		panic(err) // The file is part of Vocals.
+	}
+	img, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		panic(err)
+	}
+	flagImages[code] = ebiten.NewImageFromImage(img)
+	return flagImages[code]
+}
+
+// languageRow writes the name of a language in the letters of that language,
+// beside its flag. The language of the desktop has a globe.
 type languageRow struct {
 	guigui.DefaultWidget
-	text bw.Text
-	font *bw.FontFamily
+	flag  string
+	frame image.Rectangle // Around the flag, as some are white at the edge.
+	icon  bw.Image
+	text  bw.Text
+	font  *bw.FontFamily
 }
 
 func (r *languageRow) Build(c *guigui.Context, a *guigui.ChildAdder) error {
 	c.SetPassthrough(r, true)
+	a.AddWidget(&r.icon)
 	a.AddWidget(&r.text)
 	r.text.SetVerticalAlign(bw.VerticalAlignMiddle)
 	return nil
@@ -139,7 +163,7 @@ func (r *languageRow) style(s *bw.TextStyle) {
 func (r *languageRow) Measure(c *guigui.Context, _ guigui.Constraints) image.Point {
 	u := bw.UnitSize(c)
 	r.style(&bw.TextStyle{})
-	return image.Pt(r.text.Measure(c, guigui.Constraints{}).X+u, 9*u/8)
+	return image.Pt(r.text.Measure(c, guigui.Constraints{}).X+5*u/2, 9*u/8)
 }
 
 func (r *languageRow) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigui.ChildLayouter) {
@@ -150,7 +174,27 @@ func (r *languageRow) Layout(c *guigui.Context, b *guigui.WidgetBounds, l *guigu
 		style.SetColor(clr)
 	}
 	r.style(&style)
-	rect := b.Bounds()
-	rect.Min.X += bw.UnitSize(c) / 2
+	u, rect := bw.UnitSize(c), b.Bounds()
+	size := image.Pt(u, 3*u/4)
+	if r.flag != "" {
+		r.icon.SetImage(flagImage(r.flag))
+	} else {
+		size.Y = u
+		clr, ok := state.TextColor(c).(color.RGBA)
+		if !ok {
+			clr = theme.ink
+		}
+		r.icon.SetImage(iconImage("language", clr, u))
+	}
+	at := image.Pt(rect.Min.X+u/2, rect.Min.Y+(rect.Dy()-size.Y)/2)
+	r.frame = image.Rectangle{Min: at, Max: at.Add(size)}
+	l.LayoutWidget(&r.icon, r.frame)
+	rect.Min.X = at.X + 3*u/2
 	l.LayoutWidget(&r.text, rect)
+}
+
+func (r *languageRow) Draw(c *guigui.Context, _ *guigui.WidgetBounds, dst *ebiten.Image) {
+	if r.flag != "" {
+		newCanvas(c, dst).fill(r.frame.Inset(-1), theme.line)
+	}
 }

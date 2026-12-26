@@ -67,6 +67,7 @@ func (v *app) buildBar(a *guigui.ChildAdder) {
 		v.add.glyph = "add"
 		v.addTipped(a, &v.add, withKeys(locale.Say(addText), commandName()+"O"), v.chooseFiles)
 	}
+	v.delivery.build(v, a)
 	v.language.build(v, a)
 	v.helps.glyph = "help"
 	v.addTipped(a, &v.helps, withKeys(locale.Say(helpText), "F1"), v.toggleHelp)
@@ -146,8 +147,10 @@ func (v *app) layoutBar(c *guigui.Context, l *guigui.ChildLayouter, bar image.Re
 	}
 	// In the centre of the bar, unless a long language needs the space.
 	half := wide(c, 6*u, &v.main) / 2
-	middle := max(left+u/4+half, min(x-half, (bar.Min.X+bar.Max.X)/2))
+	free := x - v.delivery.need(c, v)
+	middle := max(left+u/4+half, min(free-half, (bar.Min.X+bar.Max.X)/2))
 	v.ring.place(l, &v.main, image.Rect(middle-half, r.Min.Y, middle+half, r.Max.Y))
+	v.delivery.place(c, v, l, image.Rect(middle+half+3*u/8, r.Min.Y, x, r.Max.Y))
 	v.language.place(l, v.ring.at(&v.language.button.control))
 }
 

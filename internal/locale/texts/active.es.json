@@ -111,6 +111,20 @@
     "hash": "sha1-cd124fe1fc8993d09684eceee598dab2a494391b",
     "other": "Cerrar"
   },
+  "drag-failed": {
+    "hash": "sha1-1ee34d04089130c4d30ea69bea51ccef07f55108",
+    "other": "No se pudieron entregar los archivos: {{.Error}}"
+  },
+  "drag-files": {
+    "hash": "sha1-0cbc669a828bbdab4c7b270f53026228f7b082cd",
+    "many": "Arrastrar {{.Count}} archivos",
+    "one": "Arrastrar {{.Count}} archivo",
+    "other": "Arrastrar {{.Count}} archivos"
+  },
+  "drag-hint": {
+    "hash": "sha1-56b72506a9aa4e0a7c80f873aa206e3079d59e24",
+    "other": "Arrastra los archivos finales a otro programa, como Jive Studio."
+  },
   "drop-hint": {
     "hash": "sha1-c5226c609b059af500ec0e4c5694e44f3d8dc17c",
     "other": "Un archivo para cada voz. Vocals nunca cambia los archivos que añades."
@@ -285,6 +299,10 @@
     "hash": "sha1-247ba261949e83660f66ec33188e16411fc8a508",
     "other": "No se puede abrir el selector de archivos: {{.Error}}"
   },
+  "no-file-manager": {
+    "hash": "sha1-cb03422dcd27d1668d58c898376fc02d23d14b12",
+    "other": "No se puede abrir la carpeta: {{.Error}}"
+  },
   "noise-floor": {
     "hash": "sha1-0765b7d9e0a5c142d73e7165e84ac08ca5a17b8e",
     "other": "Ruido de fondo"
@@ -395,6 +413,10 @@
     "hash": "sha1-dc488e7b6a38a45ede1fcf5b35588d5ac14f6f0f",
     "other": "Igual que el escritorio"
   },
+  "show-in-folder": {
+    "hash": "sha1-1dad93ae32e619bc0c5c381e9651c161c2f1c86e",
+    "other": "Mostrar los archivos finales en su carpeta"
+  },
   "sibilance": {
     "hash": "sha1-71e5d8409f9d62b896f037946c37a2491a5f7616",
     "other": "Sibilancia"
@@ -406,10 +428,6 @@
   "stereo": {
     "hash": "sha1-309698da12988697c4e7ea9867b76910c6d9a1be",
     "other": "Estéreo"
-  },
-  "translation-draft": {
-    "hash": "sha1-6df0511ced7fbe9110ca78ae6eb7cbd8a3a32392",
-    "other": "Borrador"
   },
   "true-peak": {
     "hash": "sha1-619b56b7150e1a7e4a4045dba69b36de5d4e613c",

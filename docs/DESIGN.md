@@ -90,6 +90,21 @@ Polish runs all four passes and writes the processed audio and its report.
 - The noise floor of a quiet recording rises, because the whole recording becomes
   louder. Voice above noise shows the improvement, so always show the two together.
 
+### Finished files
+
+When the first recording finishes, a handle and a folder button appear in the top bar
+of Polish. They always give all the finished files.
+
+- The person drags the handle to another program, such as Studio, which opens a new
+  project with the files. The two applications share no code and no data. The handle
+  uses the drag protocol that X11 programs share, so it works with others too.
+- A card with the finished sound follows the pointer. It becomes bright over a
+  program that takes the files. A check mark on the handle confirms the drop, and Esc
+  cancels it.
+- The handle glows twice for each new file.
+- The folder button opens the file manager. It is also the way for the keyboard, and
+  for macOS, where Vocals has no handle.
+
 ### Copied report
 
 A button in each finished lane copies the results of that recording, in both
@@ -156,8 +171,8 @@ workspaces.
 ## Languages
 
 Vocals offers the 13 interface languages of Studio, with the same Go modules. The
-translations are machine translations, and the language list marks each one as a
-draft until a speaker has reviewed it.
+language list shows the flag of each language beside its name, in its own letters.
+The first choice follows the desktop, and has a globe.
 
 Reports, run records, file names and the terminal interface are in English only. The
 interface language never enters a file. A label that the processor supplies in
