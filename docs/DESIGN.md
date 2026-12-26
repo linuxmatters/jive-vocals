@@ -92,8 +92,8 @@ Polish runs all four passes and writes the processed audio and its report.
 
 ### Finished files
 
-When the first recording finishes, a handle and a folder button appear in the top bar
-of Polish. They always give all the finished files.
+When the first recording finishes, a folder button appears in the top bar of Polish,
+and on Linux also a handle. They always give all the finished files.
 
 - The person drags the handle to another program, such as Studio, which opens a new
   project with the files. The two applications share no code and no data. The handle
