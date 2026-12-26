@@ -1,0 +1,19 @@
+# The README pictures. The pointer waits at the edge, where nothing reacts to it.
+wait 2.5
+click 640 506 0.3
+wait 2
+move 640 716 0.2
+wait 0.6
+snap add
+click 640 33 0.3
+move 640 716 0.2
+wait 7
+snap analyse
+click 245 33 0.3
+wait 0.3
+click 640 33 0.3
+move 640 716 0.2
+wait 5
+snap working
+wait 17
+snap polish

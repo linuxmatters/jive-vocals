@@ -1,0 +1,25 @@
+# The whole flow for the film, in one run. The chooser answers with the three clips.
+wait 2.5
+rec add
+move 700 600 0.01
+wait 0.3
+click 640 506 0.6
+wait 2.6
+cut
+rec analyse
+click 640 33 0.6
+move 640 690 0.8
+wait 7
+cut
+rec polish
+click 245 33 0.6
+wait 0.3
+click 640 33 0.6
+move 640 690 0.8
+wait 19
+cut
+rec take
+wait 0.5
+move 960 40 1.1
+wait 3
+cut
