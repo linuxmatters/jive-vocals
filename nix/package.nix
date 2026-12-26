@@ -49,7 +49,7 @@ pkgs.buildGoModule {
   # Build from the module cache, so cgo reads the headers in the replaced
   # ffmpeg-statigo directory.
   proxyVendor = true;
-  vendorHash = "sha256-hYDcqVL2n+1OMTZJDb3WxW5xsEvJ4gViX1NbeNYi3E0=";
+  vendorHash = "sha256-E9f0A/gXylfon0eYuW+o8Mql65j1yLoOvFSDD/MUb+k=";
   subPackages = [ "cmd/jive-vocals" ];
   # Link libffmpeg.a from the store, because the sandbox cannot download it.
   env = {
@@ -65,6 +65,7 @@ pkgs.buildGoModule {
     install -Dm644 pages/icon.svg "$out/share/icons/hicolor/scalable/apps/jive-vocals.svg"
     install -Dm644 internal/desktop/fonts/*-OFL.txt internal/fonts/NotoSansCJK-OFL.txt -t "$out/share/doc/jive-vocals"
     install -Dm644 internal/desktop/icons/OFL.txt "$out/share/doc/jive-vocals/FontAwesome-OFL.txt"
+    install -Dm644 internal/desktop/flags/LICENSE "$out/share/doc/jive-vocals/flag-icons-LICENSE"
   '';
   postFixup = ''
     addDriverRunpath "$out/bin/jive-vocals"

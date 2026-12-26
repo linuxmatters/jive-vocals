@@ -66,6 +66,7 @@ type app struct {
 	main     control // The action of the workspace.
 	leaving  quitPanel
 	add      tipped
+	delivery delivery
 	choose   control
 	dismiss  tipped
 	panel    bw.Panel
@@ -145,6 +146,7 @@ func (v *app) Tick(c *guigui.Context, _ *guigui.WidgetBounds) error {
 	default:
 	}
 	v.takeDrop()
+	v.delivery.tick(v, c)
 	defer func() { v.covered = v.hidden() }()
 	if v.chooser.pending != nil {
 		select {
@@ -213,6 +215,7 @@ func (v *app) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 	k.WriteBool(v.help.popup.IsOpen())
 	k.WriteBool(v.language.menu.IsOpen())
 	k.WriteBool(v.leaving.popup.IsOpen())
+	k.WriteBool(v.delivery.moving())
 	v.ring.writeStateKey(k)
 }
 
