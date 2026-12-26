@@ -22,6 +22,8 @@ Raw microphone recordings into broadcast-ready audio. Drop them in the window, c
 
 Your files emerge at -16 LUFS / -1 dBTP, the loudness standard for spoken-word podcasts, with room rumble, background hiss, clicks, and harsh sibilance sorted automatically. Multiple files process in parallel, and you watch each voice improve. Jive Vocals is a desktop application on Linux and macOS, and a terminal command everywhere, including Windows. This is not how audio tools usually work, and that is rather the point.
 
+https://github.com/user-attachments/assets/478b9769-e9c0-422f-bd51-03c445a4fb90
+
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="pages/screenshots/polish-dark.webp"><img src="pages/screenshots/polish-light.webp" width="100%" alt="The Polish workspace with three finished recordings. Each one shows its waveform, star rating and measurements before and after."></picture>
 </p>

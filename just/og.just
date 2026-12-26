@@ -17,9 +17,9 @@ og *args:
         --theme 'dark'
         --accent '#feb81e'
         --title 'Jive Vocals'
-        --tagline 'Raw microphone recordings into broadcast-ready audio in one command. No configuration, and no surprises'
+        --tagline 'Raw microphone recordings into broadcast-ready audio. No configuration, and no surprises'
         --footer 'linuxmatters.sh/jive/vocals'
         --include-preview
-        --image 'pages/demo-still.png'
+        --image 'pages/screenshots/polish-dark.webp'
     )
     exec tailor-og ${args[@]+"${args[@]}"} "$@"
