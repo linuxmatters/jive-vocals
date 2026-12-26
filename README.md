@@ -22,6 +22,23 @@ Raw microphone recordings into broadcast-ready audio. Drop them in the window, c
 
 Your files emerge at -16 LUFS / -1 dBTP, the loudness standard for spoken-word podcasts, with room rumble, background hiss, clicks, and harsh sibilance sorted automatically. Multiple files process in parallel, and you watch each voice improve. Jive Vocals is a desktop application on Linux and macOS, and a terminal command everywhere, including Windows. This is not how audio tools usually work, and that is rather the point.
 
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="pages/screenshots/polish-dark.webp"><img src="pages/screenshots/polish-light.webp" width="100%" alt="The Polish workspace with three finished recordings. Each one shows its waveform, star rating and measurements before and after."></picture>
+</p>
+
+<table align="center">
+  <tr>
+    <td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/screenshots/add-dark.webp"><img src="pages/screenshots/add-light.webp" width="100%" alt="Three recordings in the window, each with a waveform above a spectrogram."></picture></td>
+    <td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/screenshots/analyse-dark.webp"><img src="pages/screenshots/analyse-light.webp" width="100%" alt="The Analyse workspace, with advice, a star rating and measurements for each recording."></picture></td>
+    <td width="33%"><picture><source media="(prefers-color-scheme: dark)" srcset="pages/screenshots/working-dark.webp"><img src="pages/screenshots/working-light.webp" width="100%" alt="The Polish workspace during a run, with the passes and the value of each filter for three recordings."></picture></td>
+  </tr>
+  <tr>
+    <td align="center">Drop in the recordings</td>
+    <td align="center">See how to record the next one better</td>
+    <td align="center">Watch each filter fit the voice</td>
+  </tr>
+</table>
+
 ## Features
 
 - **Desktop application**: drop in the recordings, analyse or polish them, and compare each voice before and after. The window speaks 13 languages and follows your light or dark theme.
@@ -108,19 +125,6 @@ bin install github.com/linuxmatters/jive-vocals
 
 The finished audio and its report appear beside each recording. Your own files never change.
 
-> [!IMPORTANT]
-> `jive-vocals <files>` now opens the window with the files in its list, and waits for you to start. Add `--headless` to process them in the terminal, as earlier versions did, and update your scripts. It needs a terminal, so cron and CI jobs on Linux must supply one with `script -qec`.
-
-```bash
-jive-vocals --headless LMP-81s-mark.flac LMP-81s-martin.flac LMP-81s-popey.flac
-```
-
-<!-- tailor:social-demo:start -->
-<p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/demo-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/demo-light.svg" alt="Jive Vocals demo"></picture>
-</p>
-<!-- tailor:social-demo:end -->
-
 ### Typical workflow
 
 <picture>
@@ -132,13 +136,30 @@ Each presenter records a separate FLAC file. Jive Vocals processes those files t
 
 ## Quality ratings
 
-When a file finishes, Jive Vocals shows two star ratings: **Recording** (your source capture, the one that varies) and **Processed** (the output against the `-16 LUFS` target, almost always five stars). The pair tells the story: a two-star capture taken to a five-star master.
-
-[![Jive Vocals completion summary showing Recording and Processed quality star ratings](pages/quality-ratings.png)](pages/quality-ratings.png)
+When a file finishes, the window and the terminal show two star ratings: **Recording** (your source capture, the one that varies) and **Processed** (the output against the `-16 LUFS` target, almost always five stars). The pair tells the story: a two-star capture taken to a five-star master.
 
 Read the [Usage guide](https://github.com/linuxmatters/jive-vocals/wiki/Usage#quality-ratings) in the wiki for the three axes behind the Recording score and what a low star is telling you to fix.
 
-## Usage
+## In the terminal
+
+The terminal version does the same work and writes the same files. Use it on a server, in a script, on Windows, or because you prefer it.
+
+```bash
+jive-vocals --headless LMP-81s-mark.flac LMP-81s-martin.flac LMP-81s-popey.flac
+```
+
+<!-- tailor:social-demo:start -->
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/demo-dark.svg"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/social-assets/demo-light.svg" alt="Jive Vocals demo"></picture>
+</p>
+<!-- tailor:social-demo:end -->
+
+> [!IMPORTANT]
+> `jive-vocals <files>` now opens the window with the files in its list, and waits for you to start. Add `--headless` to process them in the terminal, as earlier versions did, and update your scripts. It needs a terminal, so cron and CI jobs on Linux must supply one with `script -qec`.
+
+When the files finish, the terminal shows the measurements before and after, with both star ratings:
+
+[![Jive Vocals completion summary showing Recording and Processed quality star ratings](pages/quality-ratings.png)](pages/quality-ratings.png)
 
 ```bash
 jive-vocals [flags] <files...>

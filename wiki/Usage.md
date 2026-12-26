@@ -1,6 +1,6 @@
 # Usage
 
-In-depth guide to driving Jive Vocals and reading what it produces. For the basic flag table and first-run examples, see the [README](https://github.com/linuxmatters/jive-vocals#usage). For the pipeline itself, see [Pipeline](Pipeline).
+In-depth guide to driving Jive Vocals and reading what it produces. For the basic flag table and first-run examples, see the [README](https://github.com/linuxmatters/jive-vocals#in-the-terminal). For the pipeline itself, see [Pipeline](Pipeline).
 
 ## The Window
 
@@ -9,16 +9,34 @@ On Linux and macOS, Jive Vocals opens a window. It has two workspaces, and both 
 - **Analyse** measures each recording and writes its analysis report. It rates the capture and tells you what to change for the next recording. Hold the pointer on the advice to see the reasons. It never makes audio.
 - **Polish** processes each recording and writes the finished audio and its report. It shows the four passes and the value that each filter chose for every recording. Then it shows the sound before and after, side by side.
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/main/pages/screenshots/add-dark.webp"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/main/pages/screenshots/add-light.webp" width="100%" alt="Three recordings in the window, each with a waveform above a spectrogram."></picture>
+
 Each recording is a waveform above a spectrogram. The waveform shows how loud the voice is. The spectrogram shows its frequencies, from low at the bottom to high at the top, and bright means loud. Raw sound is blue, and finished sound is pink. Both use the same scale.
 
 The noise floor of a quiet recording can rise, because the whole recording becomes louder. **Voice above noise** shows how much clearer the voice is.
 
+### Analyse
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/main/pages/screenshots/analyse-dark.webp"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/main/pages/screenshots/analyse-light.webp" width="100%" alt="The Analyse workspace, with advice, a star rating and measurements for each recording."></picture>
+
 To test your setup, record a minute of speech, open it and press **Analyse**. Then select the copy button beside the stars, and paste the report into a chat or a document. It has the rating, what to change first, and the measurements, as Markdown text in the language of the window. In **Polish**, the report also has the rating and the measurements of the finished sound, its file name and the filter settings.
+
+### Polish
+
+During a run, each recording shows its four passes and its filter chain:
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/main/pages/screenshots/working-dark.webp"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/main/pages/screenshots/working-light.webp" width="100%" alt="The Polish workspace during a run, with the passes and the value of each filter for three recordings."></picture>
+
+Then it shows the sound and the measurements before and after:
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/linuxmatters/jive-vocals/main/pages/screenshots/polish-dark.webp"><img src="https://raw.githubusercontent.com/linuxmatters/jive-vocals/main/pages/screenshots/polish-light.webp" width="100%" alt="The Polish workspace with three finished recordings. Each one shows its waveform, star rating and measurements before and after."></picture>
 
 When a recording finishes in **Polish**, new buttons appear at the top right:
 
 - The drag button, for example **Drag 3 files**, is only on Linux. It holds all the finished files. Drag it onto the window of Jive Studio, and Jive Studio opens a new project with them. It also works with other X11 programs that take audio files. `Esc` cancels.
 - The folder button shows the finished files in your file manager. It is on Linux and macOS. Use it for a program that does not take the files directly.
+
+### Recordings, keys and language
 
 Add recordings with drag and drop, with the **+** button, or on the command line. Then press the button in the middle of the top bar. A recording that you add during a run waits for the next run. If you quit during a run, Jive Vocals asks first.
 
@@ -57,7 +75,7 @@ The files are the same from the window and from the terminal. The Flatpak accept
 
 ## Quality Ratings
 
-When a file finishes, Jive Vocals shows two star ratings. In the terminal, they are in the completion box:
+When a file finishes, Jive Vocals shows two star ratings. In the window, they are above the waveforms. In the terminal, they are in the completion box:
 
 ```
 Jive Vocals 🗣️

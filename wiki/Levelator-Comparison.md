@@ -101,7 +101,7 @@ This section describes Jive Vocals as of release 0.8.0. Code citations name the 
 
 ### Architecture
 
-Jive Vocals is a Go CLI tool using embedded FFmpeg. It transforms raw voice recordings into podcast-ready audio at -16 LUFS through a **four-pass, pre-calculated** pipeline.
+Jive Vocals is a desktop application and a terminal command, written in Go with embedded FFmpeg. It transforms raw voice recordings into podcast-ready audio at -16 LUFS through a **four-pass, pre-calculated** pipeline.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/wiki/linuxmatters/jive-vocals/diagrams/pipeline-overview-dark.png">
@@ -189,7 +189,7 @@ volume (pre-gain, when needed) -> alimiter (levelling limiter) -> loudnorm (line
 | Content classification | None | Speech vs silence/noise only; no music class |
 | Output format | Same as input (PCM/WAV/AIFF) [5] | Source sample rate preserved / 16-bit / mono |
 | Output naming | `<name>.output.<ext>` [5][15] | `<name>-LUFS-NN-processed.<ext>` |
-| Interface | Drag-and-drop GUI | CLI / TUI |
+| Interface | Drag-and-drop GUI | Drag-and-drop window (Linux, macOS) and terminal (all platforms) |
 | Platforms (maintained) | macOS only (App Store 3.0.3) [1] | Linux, macOS, Windows (64-bit) |
 | Platforms (frozen/dead) | Windows 2.1.1, Linux Ubuntu 7.10 [3-hist] | None |
 | Open source | No (proprietary) [12] | Yes |
@@ -213,8 +213,7 @@ volume (pre-gain, when needed) -> alimiter (levelling limiter) -> loudnorm (line
 
 ### 4.2 What Levelator has that Jive Vocals lacks
 
-1. **A drag-and-drop GUI.** Levelator's accessibility drove its adoption: drop a file, get `<name>.output.wav` seconds later [15][16-recv]. Jive Vocals is CLI/TUI.
-2. **Stereo and container pass-through.** Levelator returns the input's exact channel count and PCM container [5]. Jive Vocals preserves the source sample rate automatically, while standardising to 16-bit mono FLAC by design.
+1. **Stereo and container pass-through.** Levelator returns the input's exact channel count and PCM container [5]. Jive Vocals preserves the source sample rate automatically, while standardising to 16-bit mono FLAC by design.
 
 Levelator's time-windowed loudness map is not on this list. Section 4.3 shows it is not a capability Jive Vocals lacks: the chain reaches the same evenness by design, and a discrete leveller measured worse.
 
@@ -238,12 +237,9 @@ This is the crux of the revision. The honest verdict: **there is no gap to close
 
 ## 5. Recommendations
 
-### High priority
-
-1. **Drag-and-drop GUI wrapper.** A thin wrapper (file watcher or small native app) that runs `jive-vocals` on dropped files would match Levelator's accessibility, which was the real driver of its adoption. Feasibility: high; no core change.
-
 ### Completed since the June 2026 review
 
+- **Desktop window:** Jive Vocals now opens a window on Linux and macOS. Drop in the recordings, choose **Polish** and press one button. Levelator's accessibility drove its adoption: drop a file, get `<name>.output.wav` seconds later [15][16-recv].
 - **Public pipeline documentation:** [Pipeline](Pipeline) and [Normalisation Tuning](Normalisation-Tuning) now document the algorithm and corpus derivations in public.
 - **Cross-platform builds:** Jive Vocals 0.8.0 added statically linked `windows/amd64` binaries and Scoop packages alongside Linux and macOS.
 - **Source sample-rate preservation:** Jive Vocals 0.8.0 automatically preserves the detected source sample rate instead of resampling to 44.1 kHz.
@@ -266,7 +262,7 @@ Not a clean death. The Conversations Network shut down in 2012 [13], the 32-bit 
 
 ### Lessons for Jive Vocals
 
-1. **Simplicity drove adoption.** Keep the "it just works" default. The GUI wrapper is the highest-leverage usability move.
+1. **Simplicity drove adoption.** Keep the "it just works" default. The window answers this: drop in the recordings, choose **Polish** and press one button.
 2. **Open source is the insurance Levelator never had.** Its Linux and Windows users had no recourse. Jive Vocals' open licence and maintained Linux, macOS, and Windows builds remove that risk.
 3. **The medium term was already won, not still the prize.** Levelator's time-windowed levelling looked irreplaceable, but a well-built chain reaches the same evenness through its compressor and integrated target. A discrete loudness-map stage, tested across three corpus sweeps, only damaged the audio. There was nothing left to finish.
 4. **Target a real standard.** Jive Vocals' -16 LUFS is the correct modern choice over an unweighted in-house RMS target.

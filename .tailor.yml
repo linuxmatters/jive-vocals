@@ -9,7 +9,7 @@ languages:
     ffmpeg-statigo: true
 
 repository:
-  description: Raw microphone recordings into broadcast-ready audio in one command. No configuration, and no surprises 🗣️
+  description: Raw microphone recordings into broadcast-ready audio. No configuration, and no surprises 🗣️
   homepage: https://linuxmatters.sh/jive/vocals/
   has_wiki: true
   has_discussions: false
@@ -59,7 +59,7 @@ social:
   og:
     output: pages/og.png
     include_preview: true
-    image: pages/demo-still.png
+    image: pages/screenshots/polish-dark.webp
   readme:
     header: false
     preferred_links:
