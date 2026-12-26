@@ -30,7 +30,7 @@ Vocals does not record, edit, mix, play or publish audio.
 
 - On Linux, the desktop needs an X11 server that accepts a connection, which
   includes XWayland. Connect to the server that `DISPLAY` names before the window
-  opens. A Wayland socket alone is not enough, because Ebitengine then crashes.
+  opens. With only a Wayland socket, use the terminal, because the window would crash.
 - On macOS, use the terminal in an SSH session.
 - In the terminal, a command without files still prints the usage and exits with 1.
 - `--headless` with files behaves exactly as `jive-vocals` with files did before the
