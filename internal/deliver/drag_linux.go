@@ -26,6 +26,8 @@ const (
 	patient = 5 * time.Second // How long a program can take to read a drop.
 )
 
+var errRefused = errors.New("the other program did not take the files")
+
 // atoms are the names that the protocol uses.
 type atoms struct {
 	aware, selection, enter, position, status, leave, drop, finished, copy, list, targets xproto.Atom
@@ -54,6 +56,7 @@ type drag struct {
 	x0, y0   int16
 	told     [2]int16
 	finished bool
+	refused  bool
 }
 
 // Drag moves the files with the pointer until the person releases the button, or
@@ -195,9 +198,12 @@ func (d *drag) release() (bool, error) {
 	d.send(d.atoms.drop, 0, uint32(d.time), 0, 0)
 	for start := time.Now(); !d.finished; time.Sleep(beat) {
 		if time.Since(start) > patient {
-			return false, errors.New("the other program did not take the files")
+			return false, errRefused
 		}
 		d.listen()
+	}
+	if d.refused {
+		return false, errRefused
 	}
 	return true, nil
 }
@@ -233,6 +239,7 @@ func (d *drag) listen() {
 				d.accepts, d.waiting = e.Data.Data32[1]&1 != 0, false
 			case d.atoms.finished:
 				d.finished = true
+				d.refused = d.version >= 5 && e.Data.Data32[1]&1 == 0
 			}
 		}
 	}
@@ -327,7 +334,9 @@ func (d *drag) paint(card *image.RGBA) {
 func uris(paths []string) string {
 	var b strings.Builder
 	for _, path := range paths {
-		b.WriteString((&url.URL{Scheme: "file", Path: path}).String() + "\r\n")
+		b.WriteString(uri(path) + "\r\n")
 	}
 	return b.String()
 }
+
+func uri(path string) string { return (&url.URL{Scheme: "file", Path: path}).String() }

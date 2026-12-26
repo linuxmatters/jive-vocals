@@ -203,7 +203,7 @@ func (v *app) hidden() bool {
 	return v.chooser.pending != nil || v.help.popup.IsOpen() || v.language.menu.IsOpen() || v.leaving.popup.IsOpen()
 }
 
-func (v *app) front() bool { return !v.covered && !v.hidden() }
+func (v *app) front() bool { return !v.covered && !v.hidden() && !v.delivery.moving() }
 
 func (v *app) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 	k.WriteInt(v.generation)
@@ -220,6 +220,10 @@ func (v *app) WriteStateKey(_ *guigui.Context, k *guigui.StateKeyWriter) {
 }
 
 func (v *app) Build(c *guigui.Context, a *guigui.ChildAdder) error {
+	if runtime.GOOS == "linux" {
+		// Without a preference Guigui runs gsettings or xfconf-query.
+		c.SetPreferredKeyBindingMode(guigui.KeyBindingModeControlDefault)
+	}
 	if v.speaks.desktop == "" {
 		v.speaks.begin(c)
 		v.check(v.paths)

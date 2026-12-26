@@ -55,7 +55,7 @@ internal/
 │   ├── screen.go           # control (button), canvas (text and graphics), focusRing (Tab order; Guigui has none)
 │   ├── flags/              # one flag for each interface language, from flag-icons
 │   └── palette.go typography.go icons.go   # the only source of colours, fonts and icons
-├── deliver/                # gives finished files to other programs: Drag() is an XDND source with its own X11 connection (Linux only); Show() opens the file manager
+├── deliver/                # gives finished files to other programs: Drag() is an XDND source with its own X11 connection (Linux only); Show() opens the file manager through D-Bus on Linux and AppKit on macOS
 ├── appearance/             # light or dark preference of the Linux desktop, from its portal
 ├── locale/                 # interface texts: locale.Say(i18n.Message{...}); texts/active.<code>.json
 ├── fonts/                  # CJK font, unpacked only for Chinese, Japanese and Korean
@@ -166,6 +166,7 @@ Pass 4: volume (pre-gain, when clamped) → alimiter (levelling limiter, peak re
 
 ## Code style
 
+- **No other programs:** never start a command line tool from the application. Use D-Bus, `purego` or a Go library. Two calls inside dependencies remain: Ebitengine runs `glxinfo` when the window opens on Linux, and `colorprofile` runs `tmux info` in a terminal inside tmux. The `just` recipes and packaging scripts can use tools
 - **Build requirement:** Always use `just build` - never `go build` directly (requires `CGO_ENABLED=1` + ldflags version injection)
 - **FFmpeg types:** All prefixed with `AV*` (e.g., `AVCodecContext`, `AVFrame`)
 - **C strings:** Use `ffmpeg.ToCStr()` and call `.Free()` when done

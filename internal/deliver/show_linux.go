@@ -4,42 +4,14 @@ import (
 	"context"
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 
 	"github.com/godbus/dbus/v5"
 )
 
-// Show opens each folder that has some of the files, in the file manager. The
-// desktop portal also works in a Flatpak, and selects the first file.
+// Show opens each folder that has some of the files, and selects the first of
+// them. It asks the desktop over D-Bus, and never runs a program itself.
 func Show(ctx context.Context, paths []string) error {
-	seen := map[string]bool{}
-	for _, path := range paths {
-		folder := filepath.Dir(path)
-		if seen[folder] {
-			continue
-		}
-		seen[folder] = true
-		if portal(ctx, path) == nil {
-			continue
-		}
-		// It can be the file manager itself, which stays when Vocals quits.
-		open := exec.CommandContext(context.WithoutCancel(ctx), "xdg-open", folder) //nolint:gosec // A folder of the person.
-		if err := open.Start(); err != nil {
-			return err
-		}
-		go func() { _ = open.Wait() }()
-	}
-	return nil
-}
-
-// portal asks the desktop to show a file, and waits until it has done so.
-func portal(ctx context.Context, path string) error {
-	file, err := os.Open(path) //nolint:gosec // A file that Vocals wrote.
-	if err != nil {
-		return err
-	}
-	defer file.Close()
 	conn, err := dbus.SessionBusPrivateNoAutoStartup(dbus.WithContext(ctx))
 	if err != nil {
 		return err
@@ -51,12 +23,40 @@ func portal(ctx context.Context, path string) error {
 	if err := conn.Hello(); err != nil {
 		return err
 	}
-	const answer = "org.freedesktop.portal.Request"
-	if err := conn.AddMatchSignalContext(ctx, dbus.WithMatchInterface(answer), dbus.WithMatchMember("Response")); err != nil {
+	seen := map[string]bool{}
+	for _, path := range paths {
+		folder := filepath.Dir(path)
+		if seen[folder] {
+			continue
+		}
+		seen[folder] = true
+		if portal(ctx, conn, path) == nil {
+			continue
+		}
+		// A desktop without the portal can still have a file manager.
+		if err := conn.Object("org.freedesktop.FileManager1", "/org/freedesktop/FileManager1").
+			CallWithContext(ctx, "org.freedesktop.FileManager1.ShowItems", 0, []string{uri(path)}, "").Err; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// portal asks the desktop portal to show a file, and waits until it has done so.
+// The portal also works in a Flatpak.
+func portal(ctx context.Context, conn *dbus.Conn, path string) error {
+	file, err := os.Open(path) //nolint:gosec // A file that Vocals wrote.
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	match := []dbus.MatchOption{dbus.WithMatchInterface("org.freedesktop.portal.Request"), dbus.WithMatchMember("Response")}
+	if err := conn.AddMatchSignalContext(ctx, match...); err != nil {
 		return err
 	}
 	answers := make(chan *dbus.Signal, 4)
 	conn.Signal(answers)
+	defer conn.RemoveSignal(answers)
 	var request dbus.ObjectPath
 	handle := dbus.UnixFD(file.Fd()) //nolint:gosec // Descriptors are small.
 	if err := conn.Object("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop").
