@@ -16,7 +16,12 @@ cp packaging/Info.plist "$app/Contents/"
 plutil -insert CFBundleShortVersionString -string "$version" "$app/Contents/Info.plist"
 plutil -insert CFBundleVersion -string "$version" "$app/Contents/Info.plist"
 
-cp internal/desktop/icons/jive-vocals.png "$icons/icon_128x128.png"
+# The icon has no size of its own. Give it the largest one, so that sips never enlarges a bitmap.
+sed 's/<svg /<svg width="1024" height="1024" /' pages/icon.svg >"$stage/icon.svg"
+for size in 16 32 128 256 512; do
+    sips -s format png -z "$size" "$size" "$stage/icon.svg" --out "$icons/icon_${size}x${size}.png"
+    sips -s format png -z "$((size * 2))" "$((size * 2))" "$stage/icon.svg" --out "$icons/icon_${size}x${size}@2x.png"
+done
 iconutil -c icns "$icons" -o "$resources/JiveVocals.icns"
 cp internal/desktop/fonts/*-OFL.txt internal/fonts/NotoSansCJK-OFL.txt "$resources/"
 cp internal/desktop/icons/OFL.txt "$resources/FontAwesome-OFL.txt"
