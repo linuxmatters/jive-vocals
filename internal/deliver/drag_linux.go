@@ -239,7 +239,8 @@ func (d *drag) listen() {
 				d.accepts, d.waiting = e.Data.Data32[1]&1 != 0, false
 			case d.atoms.finished:
 				d.finished = true
-				d.refused = d.version >= 5 && e.Data.Data32[1]&1 == 0
+				// The protocol has a flag in bit 0, but GLFW sends the size of the text.
+				d.refused = d.version >= 5 && e.Data.Data32[1] == 0
 			}
 		}
 	}
