@@ -49,7 +49,7 @@ pkgs.buildGoModule {
   # Build from the module cache, so cgo reads the headers in the replaced
   # ffmpeg-statigo directory.
   proxyVendor = true;
-  vendorHash = "sha256-E9f0A/gXylfon0eYuW+o8Mql65j1yLoOvFSDD/MUb+k=";
+  vendorHash = "sha256-FbZ/Aksg6J18LXFkLjuHRljmt0NzarlUtgQv42/vfmQ=";
   subPackages = [ "cmd/jive-vocals" ];
   # Link libffmpeg.a from the store, because the sandbox cannot download it.
   env = {
