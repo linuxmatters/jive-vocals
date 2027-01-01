@@ -179,5 +179,8 @@ swatches:
   - path: cubic.yaml
     alteration: first-fit
 
+  - path: .github/workflows/tailor-vendor-hash.yml
+    alteration: always
+
   - path: .tailor.yml
     alteration: first-fit
