@@ -214,9 +214,31 @@ jobs:
           sarif_file: govulncheck.sarif
           category: govulncheck
 
+  nix:
+    name: Nix ❄️ (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      - name: Build the package
+        run: nix build --no-link --print-build-logs .#default
+      - name: Enter the development shell
+        if: ${{ !cancelled() }}
+        run: nix develop --command true
+
   sentinel:
     name: Sentinel 👁️
-    needs: [lint-code, lint-actions, coverage, test, security]
+    needs: [lint-code, lint-actions, coverage, test, security, nix]
     if: always()
     runs-on: ubuntu-slim
     permissions: {}
