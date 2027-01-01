@@ -37,7 +37,7 @@ jobs:
         run: |
           go install github.com/gordonklaus/ineffassign@v0.2.0
           ineffassign ./...
-      - uses: golangci/golangci-lint-action@v9
+      - uses: golangci/golangci-lint-action@v10
         with:
           version: v2.16.0
 
@@ -133,7 +133,7 @@ jobs:
           "GO_BIN=$goBin" | Out-File -Append $env:GITHUB_ENV -Encoding utf8
       - name: Set up MSYS2
         if: matrix.os == 'windows'
-        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
         with:
           msystem: UCRT64
           update: true
@@ -208,7 +208,7 @@ jobs:
           output-file: govulncheck.sarif
 
       - name: Upload SARIF
-        uses: github/codeql-action/upload-sarif@v4.39.5
+        uses: github/codeql-action/upload-sarif@v4.39.7
         if: always()
         with:
           sarif_file: govulncheck.sarif
@@ -281,7 +281,7 @@ jobs:
           "GO_BIN=$goBin" | Out-File -Append $env:GITHUB_ENV -Encoding utf8
       - name: Set up MSYS2
         if: matrix.os == 'windows'
-        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
         with:
           msystem: UCRT64
           update: true
