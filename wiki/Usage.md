@@ -69,7 +69,7 @@ Processing needs a terminal. A cron or CI job on Linux has none, so supply one:
 script -qec 'jive-vocals --headless presenter1.flac' /dev/null
 ```
 
-These also use the terminal: `--analysis-only`, `--diagnostics`, `--debug`, every command on Windows, an SSH session on macOS, and a Linux computer without an X11 display or its graphics libraries.
+These also use the terminal: `--analysis-only`, `--diagnostics`, `--debug`, every command on Windows, an SSH session on macOS, a Mac without a screen that is awake, and a Linux computer without an X11 display or its graphics libraries.
 
 The files are the same from the window and from the terminal. The Flatpak accepts the same flags after `flatpak run sh.linuxmatters.jive-vocals`.
 
