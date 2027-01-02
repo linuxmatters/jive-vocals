@@ -95,6 +95,11 @@ func OpenAudioFile(filename string) (*Reader, *Metadata, error) {
 		SampleRate: decCtx.SampleRate(),
 		Channels:   decCtx.ChLayout().NbChannels(),
 	}
+	// FFmpeg opens some text files as audio without a sample rate.
+	if metadata.SampleRate <= 0 || metadata.Channels <= 0 {
+		cleanup()
+		return nil, nil, fmt.Errorf("no readable audio in file: %s", filename)
+	}
 
 	frame := ffmpeg.AVFrameAlloc()
 	if frame == nil {
