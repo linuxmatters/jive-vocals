@@ -132,14 +132,11 @@ func examine(path string) candidate {
 		return c
 	}
 	reader, meta, err := audio.OpenAudioFile(c.path)
-	if err == nil {
-		reader.Close()
-	}
-	// FFmpeg opens some text files as audio without a sample rate.
-	if err != nil || meta.SampleRate <= 0 || meta.Channels <= 0 {
+	if err != nil {
 		c.reason = notRecording
 		return c
 	}
+	reader.Close()
 	c.meta = meta
 	return c
 }
