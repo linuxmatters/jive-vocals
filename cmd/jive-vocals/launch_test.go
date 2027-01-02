@@ -24,6 +24,7 @@ func TestOpensDesktop(t *testing.T) {
 		{"no display", CLI{}, "linux", nil, works, false},
 		{"only Wayland", CLI{}, "linux", map[string]string{"WAYLAND_DISPLAY": "wayland-0"}, works, false},
 		{"Mac", CLI{}, "darwin", nil, works, true},
+		{"Mac without a display", CLI{}, "darwin", nil, func() bool { return false }, false},
 		{"Mac with headless", CLI{Headless: true}, "darwin", nil, works, false},
 		{"Mac over SSH", CLI{}, "darwin", map[string]string{"SSH_CONNECTION": "192.0.2.1 50000 192.0.2.2 22"}, works, false},
 		{"Windows", CLI{}, "windows", x11, works, false},

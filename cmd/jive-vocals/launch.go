@@ -16,7 +16,7 @@ func opensDesktop(args *CLI, goos string, getenv func(string) string, displayWor
 		// Ebitengine needs X11. It crashes with only a Wayland socket.
 		return getenv("DISPLAY") != "" && displayWorks()
 	case "darwin":
-		return getenv("SSH_CONNECTION") == "" && getenv("SSH_CLIENT") == "" && getenv("SSH_TTY") == ""
+		return getenv("SSH_CONNECTION") == "" && getenv("SSH_CLIENT") == "" && getenv("SSH_TTY") == "" && displayWorks()
 	}
 	return false
 }

@@ -36,6 +36,7 @@ Go CLI tool for podcast audio preprocessing using embedded FFmpeg. Transforms ra
 ```
 cmd/jive-vocals/main.go          # CLI entry, Kong flags, desktop or terminal, ctx + cancel(), starts TUI; runAnalysisOnly() / runAnalysisOnlyWithDeps(); exits 1 when any file fails (cancellation exits 0)
 cmd/jive-vocals/launch*.go       # opensDesktop() - the launch rules; runDesktop() (Linux and macOS only, so the Windows build contains no Guigui)
+cmd/jive-vocals/display_darwin.go # displayWorks() - finds a screen that is awake
 cmd/jive-vocals/display_linux.go # displayWorks() - connects to the X11 server and finds the graphics libraries before Ebitengine starts
 internal/
 ├── desktop/                # the window; Guigui widgets that draw through canvas in screen.go
