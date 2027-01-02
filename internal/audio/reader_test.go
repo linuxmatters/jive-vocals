@@ -102,6 +102,24 @@ func TestOpenAudioFile_NotAudioData(t *testing.T) {
 	}
 }
 
+// TestOpenAudioFile_TextNamedFLAC verifies that text with an audio file name is
+// rejected. FFmpeg selects the FLAC demuxer from the name alone and reports no
+// error, and the filter graph then crashed on the missing sample format.
+func TestOpenAudioFile_TextNamedFLAC(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "bad.flac")
+	if err := os.WriteFile(path, []byte("this is a text file, not audio\n"), 0o600); err != nil {
+		t.Fatalf("writing text fixture: %v", err)
+	}
+
+	r, _, err := OpenAudioFile(path)
+	if err == nil {
+		r.Close()
+		t.Fatalf("OpenAudioFile(%q): want error on text, got nil", path)
+	}
+}
+
 // TestOpenAudioFile_EmptyPath guards the empty-string input: it must error, not
 // panic, and return nil Reader and Metadata.
 func TestOpenAudioFile_EmptyPath(t *testing.T) {
